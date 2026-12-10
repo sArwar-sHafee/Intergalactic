@@ -1,5 +1,5 @@
 import { audioEngine } from './audio.js';
-import { aimAtGalaxy, enterFreeFlight, enterGalaxyOverview, enterOrbitMode, jumpToGalaxy, warpToDestination } from './flight.js';
+import { aimAtGalaxy, centerFlightAim, enterFreeFlight, enterGalaxyOverview, enterOrbitMode, jumpToGalaxy, setFlightAim, warpToDestination } from './flight.js';
 import {
   buildGalaxyModalGrid, showToast, stopAutoTour, updateModeUI,
   updatePassportUI, updateTelemetryUI, updateTelemetryVisibility
@@ -64,6 +64,7 @@ export function bindEvents() {
   document.getElementById('btn-audio').addEventListener('click', () => {
     state.audioEnabled = !state.audioEnabled;
     audioEngine.setEnabled(state.audioEnabled);
+    document.getElementById('btn-audio').setAttribute('aria-pressed', String(state.audioEnabled));
     document.getElementById('icon-audio-off').classList.toggle('hidden', state.audioEnabled);
     document.getElementById('icon-audio-on').classList.toggle('hidden', !state.audioEnabled);
     if (state.audioEnabled) audioEngine.playClick();
@@ -145,6 +146,7 @@ export function bindEvents() {
     const d = getDestination(state.currentTargetId);
     state.orbitYaw = 0.65;
     state.orbitPitch = 0.22;
+    state.orbitTilt = 0;
     state.targetOrbitDist = d.orbitDist;
     if (state.flightMode !== 'orbit') enterOrbitMode();
   });
@@ -185,20 +187,34 @@ export function bindEvents() {
   boostBtn.addEventListener('pointerleave', () => { state.touchThrust.boost = false; });
   boostBtn.addEventListener('pointercancel', () => { state.touchThrust.boost = false; });
 
-  container.addEventListener('pointerdown', (e) => {
-    state.isDragging = true;
+  function recordPointer(e) {
     state.lastPointerX = e.clientX;
     state.lastPointerY = e.clientY;
+  }
+
+  container.addEventListener('pointerenter', recordPointer);
+  container.addEventListener('pointerdown', (e) => {
+    state.isDragging = true;
+    if (state.flightMode === 'free') centerFlightAim();
+    recordPointer(e);
     state.lastInteractionTime = Date.now();
     container.setPointerCapture(e.pointerId);
   });
 
   container.addEventListener('pointermove', (e) => {
-    if (!state.isDragging) return;
     const dx = e.clientX - state.lastPointerX;
     const dy = e.clientY - state.lastPointerY;
-    state.lastPointerX = e.clientX;
-    state.lastPointerY = e.clientY;
+    recordPointer(e);
+    if (!state.isDragging) {
+      if (e.pointerType === 'mouse' && state.flightMode === 'free' && webglAvailable) {
+        const rect = container.getBoundingClientRect();
+        const x = 2 * (e.clientX - rect.left) / rect.width - 1;
+        const y = 1 - 2 * (e.clientY - rect.top) / rect.height;
+        setFlightAim(Math.max(-1, Math.min(1, x)), Math.max(-1, Math.min(1, y)));
+        container.classList.add('flight-mouse-aim');
+      }
+      return;
+    }
     state.lastInteractionTime = Date.now();
 
     if (state.flightMode === 'orbit') {
@@ -208,14 +224,18 @@ export function bindEvents() {
       state.overviewYaw -= dx * 0.005;
       state.overviewPitch = Math.max(0.15, Math.min(1.48, state.overviewPitch + dy * 0.005));
     } else {
-      state.freeYaw -= dx * 0.0038;
-      state.freePitch = Math.max(-1.35, Math.min(1.35, state.freePitch - dy * 0.0038));
+      const cos = Math.cos(state.freeRoll);
+      const sin = Math.sin(state.freeRoll);
+      state.freeYaw -= (dx * cos + dy * sin) * 0.0038;
+      state.freePitch = Math.max(-1.35, Math.min(1.35, state.freePitch - (dy * cos - dx * sin) * 0.0038));
     }
   });
 
   const endDrag = () => { state.isDragging = false; };
   container.addEventListener('pointerup', endDrag);
   container.addEventListener('pointercancel', endDrag);
+  container.addEventListener('lostpointercapture', endDrag);
+  container.addEventListener('pointerleave', () => container.classList.remove('flight-mouse-aim'));
 
   container.addEventListener('wheel', (e) => {
     e.preventDefault();
@@ -264,6 +284,11 @@ export function bindEvents() {
 
   window.addEventListener('keyup', (e) => {
     state.keys[e.code] = false;
+  });
+  window.addEventListener('blur', () => {
+    state.keys = {};
+    state.isDragging = false;
+    container.classList.remove('flight-mouse-aim');
   });
 
   window.addEventListener('resize', () => {

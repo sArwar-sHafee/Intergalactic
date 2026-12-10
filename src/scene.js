@@ -52,9 +52,11 @@ export function initThreeRenderer() {
     color: 0x7dd3fc,
     transparent: true,
     opacity: 0.0,
+    depthWrite: false,
     blending: THREE.AdditiveBlending
   });
   warpLines = new THREE.LineSegments(streakGeo, streakMat);
+  warpLines.visible = false;
   warpLines.frustumCulled = false;
   scene.add(warpLines);
   distantStars = createDistantStars();
@@ -298,8 +300,9 @@ function initFallback2D() {
 
 export function updateWarpStreaks(intensity) {
   if (!warpLines || !camera) return;
+  warpLines.visible = intensity > 0.02;
+  if (!warpLines.visible) return;
   warpLines.material.opacity = Math.min(0.85, intensity * 0.9);
-  if (intensity <= 0.02) return;
 
   const forward = new THREE.Vector3();
   camera.getWorldDirection(forward);

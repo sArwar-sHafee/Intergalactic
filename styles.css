@@ -111,6 +111,9 @@ html, body {
 .reticle.visible {
   opacity: 0.78;
 }
+body:has(.reticle.visible) #space-container.flight-mouse-aim:not(:active) {
+  cursor: none;
+}
 input[type="range"].space-slider {
   -webkit-appearance: none;
   appearance: none;

@@ -27,12 +27,19 @@ Open **Galaxies**, check **Set a Free Fly course**, and select a galaxy. The shi
 | Action | Control |
 | --- | --- |
 | Orbit a destination | Drag the sky or use the arrow keys. Scroll or use the zoom buttons to change distance. |
-| Look around in free flight | Drag the sky. |
-| Fly forward, backward, or sideways | Use W/S and A/D. These keys also engage free flight. In free flight the arrow keys work too. |
+| Look around in free flight | Move the mouse over the sky to aim. The view eases toward the reticle, more slowly between galaxies. Click and drag for direct steering anywhere, or drag on a touchscreen. |
+| Fly forward, backward, or sideways | Aim with the mouse reticle. W/S thrust along or against its direction, and A/D strafe across it. In free flight the arrow keys work too. |
+| Tilt around the horizontal axis | Hold Z to pitch up or X to pitch down. In Orbit and Galaxy View, the camera circles the selected body or galaxy while keeping it centered. |
 | Ascend, descend, or boost | Use E to ascend, Q to descend, and hold Shift while moving to boost. On touchscreens, hold the on-screen thrust or boost controls. |
 | Browse destinations | Use `[` and `]` for the previous and next stops. Keys 1–9 select the corresponding stop when available in the current galaxy. |
 | View the whole galaxy | Select the galaxy overview, then drag to rotate or scroll to zoom. |
 | Hide or restore the interface | Press H for cinematic view. |
+
+### Soundtrack
+
+Use **Toggle Space Audio** to start the current galaxy's ambient loop. The tracks crossfade when the active galaxy changes. Each of the 50 mixes combines original synthesized pads with excerpts from six licensed recordings. [Soundtrack credits](./assets/audio/credits.html)
+
+To rebuild the loops, run `python3 scripts/build_soundtracks.py /path/to/recordings` with NumPy, Node.js, FFmpeg, and MP3 copies of the six source titles named in the credits.
 
 ## How it works
 

@@ -1,7 +1,8 @@
 import { addAsteroidFields } from './asteroids.js';
+import { addPulsar } from './pulsar.js';
 import { createOrbit } from './physics.js';
 import {
-  createGlowSpriteTexture, createRadialRingMesh, generateCloudTexture,
+  createGlowSpriteTexture, createOrbitLine, createRadialRingMesh, generateCloudTexture,
   getPlanetTexture, getSculptedRockGeometry, getSoftPointTexture, mulberry32
 } from './space-assets.js';
 
@@ -20,9 +21,7 @@ export function addDestinations(galaxyRoot, destinations, physics, animatedHooks
       const trackColor = isBelt ? 0xa8a29e : 0x38bdf8;
       const orbit = createOrbit(dest, physics);
       const path = Array.from({ length: 129 }, (_, i) => orbit.positionAt(i * Math.PI / 64, new THREE.Vector3()));
-      const geometry = new THREE.BufferGeometry().setFromPoints(path);
-      const material = new THREE.LineBasicMaterial({ color: trackColor, transparent: true, opacity: isBelt ? 0.1 : 0.16 });
-      galaxyRoot.add(new THREE.Line(geometry, material));
+      galaxyRoot.add(createOrbitLine(path, trackColor, isBelt ? 0.1 : 0.16));
       orbit.advance(0, group.position);
       animatedHooks.push((dt) => orbit.advance(dt, group.position));
     }
@@ -76,25 +75,7 @@ export function addDestinations(galaxyRoot, destinations, physics, animatedHooks
         nucleus.rotation.x += 0.3 * dt;
       });
     } else if (dest.kind === 'pulsar') {
-      const pulsarGroup = new THREE.Group();
-      pulsarGroup.rotation.z = THREE.MathUtils.degToRad(dest.tiltDeg);
-      pulsarGroup.add(new THREE.Mesh(new THREE.SphereGeometry(dest.radius, 36, 28), new THREE.MeshBasicMaterial({ color: 0xe0f2fe })));
-      const halo = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: createGlowSpriteTexture('rgba(255,255,255,0.95)', 'rgba(34,211,238,0.65)', 'rgba(6,182,212,0.0)'),
-        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
-      }));
-      halo.scale.set(dest.radius * 4.5, dest.radius * 4.5, 1);
-      pulsarGroup.add(halo);
-
-      const beamMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.52, blending: THREE.AdditiveBlending, depthWrite: false });
-      const beamTop = new THREE.Mesh(new THREE.ConeGeometry(4.0, 42, 24, 1, true), beamMat);
-      beamTop.position.set(0, 23, 0); beamTop.rotation.x = Math.PI;
-      const beamBot = new THREE.Mesh(new THREE.ConeGeometry(4.0, 42, 24, 1, true), beamMat);
-      beamBot.position.set(0, -23, 0);
-      pulsarGroup.add(beamTop, beamBot);
-
-      group.add(pulsarGroup);
-      animatedHooks.push((dt) => { pulsarGroup.rotation.y += 3.2 * dt; });
+      addPulsar(group, dest, animatedHooks);
     } else if (dest.kind === 'binary') {
       const binPivot = new THREE.Group();
       for (const star of dest.stars) {

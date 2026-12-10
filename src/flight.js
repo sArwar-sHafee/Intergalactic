@@ -26,11 +26,20 @@ const warpAnim = {
 };
 
 const orbitTargetMotion = new THREE.Vector3();
+const galaxyCenter = new THREE.Vector3();
 const flightAngles = new THREE.Euler(0, 0, 0, 'YXZ');
-const forward = new THREE.Vector3();
+const aimDirection = new THREE.Vector3();
+const hoverDirection = new THREE.Vector3();
+const viewDirection = new THREE.Vector3();
+const inverseView = new THREE.Quaternion();
 const right = new THREE.Vector3();
 const up = new THREE.Vector3(0, 1, 0);
+const screenUp = new THREE.Vector3();
 const thrust = new THREE.Vector3();
+const pitchRate = 1.25;
+const localLookRate = 0.55;
+const intergalacticLookRate = localLookRate / 5;
+let hoverAim = null;
 let jumpTimer;
 let arrivalTimer;
 
@@ -42,6 +51,13 @@ function computeOrbitOffset(yaw, pitch, dist) {
   );
 }
 
+function lookAtOrbitTarget(target, yaw, pitch) {
+  // The tangent stays continuous as the camera travels over either pole.
+  camera.up.set(-Math.sin(pitch) * Math.sin(yaw), Math.cos(pitch), -Math.sin(pitch) * Math.cos(yaw));
+  camera.lookAt(target);
+  camera.up.copy(up);
+}
+
 function updateFlightAngles() {
   flightAngles.setFromQuaternion(camera.quaternion, 'YXZ');
   state.freeYaw = flightAngles.y;
@@ -49,17 +65,81 @@ function updateFlightAngles() {
   state.freeRoll = flightAngles.z;
 }
 
+function positionFlightReticle(x, y) {
+  if (state.aimX === x && state.aimY === y) return;
+  state.aimX = x;
+  state.aimY = y;
+  const reticle = document.getElementById('flight-reticle');
+  reticle.style.left = `${50 + x * 50}%`;
+  reticle.style.top = `${50 - y * 50}%`;
+}
+
+function trackHoverDirection(direction) {
+  hoverAim = {
+    yaw: Math.atan2(-direction.x, -direction.z),
+    pitch: Math.asin(THREE.MathUtils.clamp(direction.y, -1, 1))
+  };
+}
+
+export function setFlightAim(x, y) {
+  const tangent = Math.tan(camera.fov * Math.PI / 360);
+  hoverDirection.set(x * tangent * camera.aspect, y * tangent, -1)
+    .normalize().applyQuaternion(camera.quaternion);
+  trackHoverDirection(hoverDirection);
+  positionFlightReticle(x, y);
+}
+
+export function centerFlightAim() {
+  hoverAim = null;
+  positionFlightReticle(0, 0);
+}
+
+function followFlightAim(rate, dt) {
+  if (!hoverAim) return;
+  const delta = hoverAim.yaw - state.freeYaw;
+  const yaw = Math.atan2(Math.sin(delta), Math.cos(delta));
+  const pitch = hoverAim.pitch - state.freePitch;
+  if (Math.hypot(yaw, pitch) < 0.001) {
+    state.freeYaw = hoverAim.yaw;
+    state.freePitch = hoverAim.pitch;
+    centerFlightAim();
+    return;
+  }
+  const amount = -Math.expm1(-rate * dt);
+  state.freeYaw += yaw * amount;
+  state.freePitch += pitch * amount;
+}
+
+function projectFlightReticle() {
+  if (!hoverAim) return;
+  viewDirection.copy(hoverDirection).applyQuaternion(inverseView.copy(camera.quaternion).invert());
+  const tangent = Math.tan(camera.fov * Math.PI / 360);
+  positionFlightReticle(
+    THREE.MathUtils.clamp(viewDirection.x / (-viewDirection.z * tangent * camera.aspect), -1, 1),
+    THREE.MathUtils.clamp(viewDirection.y / (-viewDirection.z * tangent), -1, 1)
+  );
+}
+
+function updateFlightAxes() {
+  if (hoverAim) aimDirection.copy(hoverDirection);
+  else aimDirection.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  screenUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  right.crossVectors(aimDirection, screenUp).normalize();
+}
+
 export function aimAtGalaxy(galaxyId = state.flightCourseId) {
   if (!webglAvailable || galaxyId === state.currentGalaxyId) return;
   if (state.flightMode !== 'free') enterFreeFlight();
-  camera.getWorldDirection(forward);
-  const course = findGalaxyAhead(state.currentGalaxyId, camera.position, forward, galaxyId);
+  updateFlightAxes();
+  const course = findGalaxyAhead(state.currentGalaxyId, camera.position, aimDirection, galaxyId);
   state.flightCourseId = course.galaxy.id;
   camera.lookAt(course.localCenter);
+  centerFlightAim();
   updateFlightAngles();
 }
 
 function refreshGalaxyControls(target) {
+  audioEngine.playGalaxy(state.currentGalaxyId);
   buildGalaxyQuickBar(jumpToGalaxy);
   buildDestinationDock(warpToDestination);
   updateModeUI();
@@ -69,7 +149,11 @@ function refreshGalaxyControls(target) {
 }
 
 function crossIntoGalaxy(previous, galaxy) {
+  if (hoverAim) {
+    viewDirection.copy(hoverDirection).applyQuaternion(inverseView.copy(camera.quaternion).invert());
+  }
   rebaseShip(previous.id, galaxy.id, camera, state.freeVelocity);
+  if (hoverAim) trackHoverDirection(hoverDirection.copy(viewDirection).applyQuaternion(camera.quaternion));
   updateFlightAngles();
   const target = galaxy.destinations[0];
   state.currentGalaxyId = galaxy.id;
@@ -84,10 +168,11 @@ function crossIntoGalaxy(previous, galaxy) {
 export function positionCameraForOrbit(dest, snap) {
   if (!camera) return;
   const target = getDestinationPosition(dest);
-  const desired = computeOrbitOffset(state.orbitYaw, state.orbitPitch, state.orbitDist).add(target);
+  const pitch = state.orbitPitch + state.orbitTilt;
+  const desired = computeOrbitOffset(state.orbitYaw, pitch, state.orbitDist).add(target);
   if (snap) camera.position.copy(desired);
   else camera.position.lerp(desired, 0.12);
-  camera.lookAt(target);
+  lookAtOrbitTarget(target, state.orbitYaw, pitch);
 }
 
 export function enterGalaxyOverview() {
@@ -96,6 +181,7 @@ export function enterGalaxyOverview() {
   state.flightMode = 'overview';
   state.overviewYaw = 0.4;
   state.overviewPitch = 1.38;
+  state.overviewTilt = 0;
   state.overviewDist = getOverviewDistance();
   camera.fov = 58;
   camera.updateProjectionMatrix();
@@ -136,6 +222,7 @@ export function jumpToGalaxy(galaxyId, targetDestId) {
     state.isWarping = false;
     state.orbitYaw = 0.65;
     state.orbitPitch = 0.22;
+    state.orbitTilt = 0;
     state.orbitDist = targetDest.orbitDist;
     state.targetOrbitDist = targetDest.orbitDist;
 
@@ -202,7 +289,7 @@ export function warpToDestination(id) {
   }
 
   warpAnim.startPos.copy(camera.position);
-  const orbitOffset = computeOrbitOffset(state.orbitYaw, state.orbitPitch, dest.orbitDist);
+  const orbitOffset = computeOrbitOffset(state.orbitYaw, state.orbitPitch + state.orbitTilt, dest.orbitDist);
   warpAnim.endPos.copy(getDestinationPosition(dest)).add(orbitOffset);
 
   const currentDir = new THREE.Vector3();
@@ -240,6 +327,7 @@ function animate(now) {
 
   const speedEl = document.getElementById('header-speed');
   const badgeEl = document.getElementById('status-badge-text');
+  const pitchStep = (Number(Boolean(state.keys.KeyZ)) - Number(Boolean(state.keys.KeyX))) * pitchRate * worldDt;
 
   if (state.isWarping) {
     warpAnim.elapsed += worldDt;
@@ -247,7 +335,8 @@ function animate(now) {
     const t = rawT < 0.5 ? 16 * rawT * rawT * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 5) / 2;
 
     warpAnim.endLook.copy(getDestinationPosition(target));
-    warpAnim.endPos.copy(computeOrbitOffset(state.orbitYaw, state.orbitPitch, target.orbitDist)).add(warpAnim.endLook);
+    const pitch = state.orbitPitch + state.orbitTilt;
+    warpAnim.endPos.copy(computeOrbitOffset(state.orbitYaw, pitch, target.orbitDist)).add(warpAnim.endLook);
     warpAnim.controlPos.copy(warpAnim.startPos).lerp(warpAnim.endPos, 0.5);
     warpAnim.controlPos.y += 38;
     warpAnim.controlPos.z += 35;
@@ -258,7 +347,7 @@ function animate(now) {
       inv * inv * warpAnim.startPos.y + 2 * inv * t * warpAnim.controlPos.y + t * t * warpAnim.endPos.y,
       inv * inv * warpAnim.startPos.z + 2 * inv * t * warpAnim.controlPos.z + t * t * warpAnim.endPos.z
     );
-    camera.lookAt(new THREE.Vector3().lerpVectors(warpAnim.startLook, warpAnim.endLook, Math.min(1, t * 1.15)));
+    lookAtOrbitTarget(new THREE.Vector3().lerpVectors(warpAnim.startLook, warpAnim.endLook, Math.min(1, t * 1.15)), state.orbitYaw, pitch);
 
     const warpIntensity = Math.sin(rawT * Math.PI);
     camera.fov = 58 + warpIntensity * 34;
@@ -276,17 +365,19 @@ function animate(now) {
       speedEl.textContent = target.orbitalVelKms > 0 ? `${target.orbitalVelKms} km/s` : 'Orbital Hold';
     }
   } else if (state.flightMode === 'overview') {
-    if (!state.isDragging) state.overviewYaw += 0.08 * dt;
-    const desired = new THREE.Vector3(
-      state.overviewDist * Math.cos(state.overviewPitch) * Math.sin(state.overviewYaw),
-      state.overviewDist * Math.sin(state.overviewPitch),
-      state.overviewDist * Math.cos(state.overviewPitch) * Math.cos(state.overviewYaw)
-    );
+    state.overviewTilt = (state.overviewTilt - pitchStep) % (Math.PI * 2);
+    if (!state.isDragging && !pitchStep) state.overviewYaw += 0.08 * dt;
+    const pitch = state.overviewPitch + state.overviewTilt;
+    const desired = computeOrbitOffset(state.overviewYaw, pitch, state.overviewDist);
     camera.position.lerp(desired, 0.08);
-    camera.lookAt(0, 0, 0);
+    lookAtOrbitTarget(galaxyCenter, state.overviewYaw, pitch);
     updateWarpStreaks(0);
     speedEl.textContent = 'Galactic Scale';
   } else if (state.flightMode === 'orbit') {
+    if (pitchStep) {
+      state.orbitTilt = (state.orbitTilt - pitchStep) % (Math.PI * 2);
+      state.lastInteractionTime = Date.now();
+    }
     if (state.keys['ArrowLeft']) { state.orbitYaw -= 1.5 * dt; state.lastInteractionTime = Date.now(); }
     if (state.keys['ArrowRight']) { state.orbitYaw += 1.5 * dt; state.lastInteractionTime = Date.now(); }
     if (state.keys['ArrowUp']) { state.orbitPitch = Math.min(1.25, state.orbitPitch + 1.2 * dt); state.lastInteractionTime = Date.now(); }
@@ -310,22 +401,29 @@ function animate(now) {
     }
   } else {
     // FREE-FLIGHT MODE (Arrows + WASD + Q/E + Shift Boost)
+    let galaxy = getCurrentGalaxy();
+    const edge = galaxyRadius(galaxy);
+    const distanceFromCenter = camera.position.length();
+    const flightDt = Math.min(worldDt, 0.1);
+    const lookRate = distanceFromCenter <= edge ? localLookRate : intergalacticLookRate;
+    if (pitchStep) centerFlightAim();
+    else followFlightAim(lookRate, flightDt);
     flightAngles.set(state.freePitch, state.freeYaw, state.freeRoll);
     camera.quaternion.setFromEuler(flightAngles);
-    forward.set(0, 0, -1).applyQuaternion(camera.quaternion);
-    right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+    if (pitchStep) {
+      camera.rotateX(pitchStep);
+      updateFlightAngles();
+    }
+    updateFlightAxes();
     const isBoost = !!(state.keys['ShiftLeft'] || state.keys['ShiftRight'] || state.touchThrust.boost);
-    let galaxy = getCurrentGalaxy();
     const { physics } = galaxy;
-    const edge = galaxyRadius(galaxy);
-    const intergalactic = THREE.MathUtils.smoothstep(camera.position.length(), edge + 300, edge + 2100);
-    const flightDt = Math.min(worldDt, 0.1);
+    const intergalactic = THREE.MathUtils.smoothstep(distanceFromCenter, edge + 300, edge + 2100);
     const accel = (isBoost ? 280 * (1 + 5 * intergalactic) : 72 * (1 + 2 * intergalactic))
       * state.warpSpeedMultiplier * physics.thrust;
     thrust.set(0, 0, 0);
 
-    if (state.keys['KeyW'] || state.keys['ArrowUp'] || state.touchThrust.forward) thrust.add(forward);
-    if (state.keys['KeyS'] || state.keys['ArrowDown'] || state.touchThrust.backward) thrust.sub(forward);
+    if (state.keys['KeyW'] || state.keys['ArrowUp'] || state.touchThrust.forward) thrust.add(aimDirection);
+    if (state.keys['KeyS'] || state.keys['ArrowDown'] || state.touchThrust.backward) thrust.sub(aimDirection);
     if (state.keys['KeyD'] || state.keys['ArrowRight'] || state.touchThrust.right) thrust.add(right);
     if (state.keys['KeyA'] || state.keys['ArrowLeft'] || state.touchThrust.left) thrust.sub(right);
     if (state.keys['KeyE'] || state.touchThrust.up) thrust.add(up);
@@ -344,10 +442,10 @@ function animate(now) {
     if (entered) {
       crossIntoGalaxy(galaxy, entered);
       galaxy = entered;
-      forward.set(0, 0, -1).applyQuaternion(camera.quaternion);
+      updateFlightAxes();
     }
 
-    const nav = findGalaxyAhead(galaxy.id, camera.position, forward, state.flightCourseId);
+    const nav = findGalaxyAhead(galaxy.id, camera.position, aimDirection, state.flightCourseId);
     const courseLabel = document.getElementById('galaxy-course-label');
     const range = nav.distance >= 1000 ? `${(nav.distance / 1000).toFixed(1)}k` : String(Math.round(nav.distance));
     const courseText = `${nav.inSight ? 'Ahead' : 'Aim'} · ${nav.galaxy.name} · ${range} units`;
@@ -357,6 +455,7 @@ function animate(now) {
     const boostRatio = Math.min(1, speedMag / 190);
     camera.fov = 58 + boostRatio * 20;
     camera.updateProjectionMatrix();
+    projectFlightReticle();
     updateWarpStreaks(isBoost && speedMag > 25 ? boostRatio : 0);
 
     if (isBoost && speedMag > 25) {
@@ -407,6 +506,7 @@ export function enterFreeFlight() {
   document.getElementById('warp-vignette').classList.remove('active');
   state.flightMode = 'free';
   state.freeVelocity.set(0, 0, 0);
+  centerFlightAim();
   if (camera) updateFlightAngles();
   updateModeUI();
   audioEngine.playClick();

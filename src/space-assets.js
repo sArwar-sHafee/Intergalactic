@@ -378,6 +378,14 @@ export function createRadialRingMesh(innerR, outerR, style, additive) {
   return new THREE.Mesh(geo, mat);
 }
 
+export function createOrbitLine(points, color, opacity) {
+  const geometry = new THREE.BufferGeometry().setFromPoints(points);
+  const material = new THREE.LineBasicMaterial({
+    color, opacity, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+  });
+  return new THREE.Line(geometry, material);
+}
+
 export function createOrbitCircleLine(center, radius, colorHex, opacity) {
   const pts = [];
   const segs = 128;
@@ -385,6 +393,5 @@ export function createOrbitCircleLine(center, radius, colorHex, opacity) {
     const a = (i / segs) * Math.PI * 2;
     pts.push(new THREE.Vector3(center[0] + Math.cos(a) * radius, center[1], center[2] + Math.sin(a) * radius));
   }
-  const geo = new THREE.BufferGeometry().setFromPoints(pts);
-  return new THREE.Line(geo, new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: opacity }));
+  return createOrbitLine(pts, colorHex, opacity);
 }

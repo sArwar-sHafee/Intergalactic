@@ -1,5 +1,27 @@
 import { state } from './state.js';
 
+const fadeSeconds = 2;
+let currentTrack;
+let pendingTrack;
+let fadingTrack;
+let fadeTimer;
+let muteTimer;
+
+function ramp(gain, value, now, duration) {
+  gain.cancelScheduledValues(now);
+  gain.setValueAtTime(gain.value, now);
+  gain.linearRampToValueAtTime(value, now + duration);
+}
+
+function releaseTrack(track) {
+  if (!track) return;
+  track.media.pause();
+  track.media.removeAttribute('src');
+  track.media.load();
+  track.source.disconnect();
+  track.gain.disconnect();
+}
+
 export const audioEngine = {
   ctx: null,
   masterGain: null,
@@ -12,30 +34,8 @@ export const audioEngine = {
       if (!AudioCtx) return;
       this.ctx = new AudioCtx();
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = 0.0001;
+      this.masterGain.gain.value = 0;
       this.masterGain.connect(this.ctx.destination);
-
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.value = 180;
-      filter.connect(this.masterGain);
-
-      const osc1 = this.ctx.createOscillator();
-      osc1.type = 'sine';
-      osc1.frequency.value = 55;
-
-      const osc2 = this.ctx.createOscillator();
-      osc2.type = 'triangle';
-      osc2.frequency.value = 82.41;
-
-      const droneGain = this.ctx.createGain();
-      droneGain.gain.value = 0.22;
-
-      osc1.connect(droneGain);
-      osc2.connect(droneGain);
-      droneGain.connect(filter);
-      osc1.start();
-      osc2.start();
       this.initialized = true;
     } catch (e) {}
   },
@@ -43,10 +43,60 @@ export const audioEngine = {
   setEnabled(enabled) {
     if (enabled && !this.initialized) this.init();
     if (!this.ctx || !this.masterGain) return;
-    if (this.ctx.state === 'suspended') this.ctx.resume();
-    const now = this.ctx.currentTime;
-    this.masterGain.gain.cancelScheduledValues(now);
-    this.masterGain.gain.setTargetAtTime(enabled ? 0.35 : 0.0001, now, 0.25);
+    clearTimeout(muteTimer);
+    ramp(this.masterGain.gain, enabled ? 0.72 : 0, this.ctx.currentTime, 0.3);
+    if (enabled) {
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      this.playGalaxy(state.currentGalaxyId);
+      return;
+    }
+    releaseTrack(pendingTrack);
+    pendingTrack = null;
+    muteTimer = setTimeout(() => currentTrack?.media.pause(), 350);
+  },
+
+  playGalaxy(galaxyId) {
+    if (!state.audioEnabled || !this.ctx) return;
+    if (pendingTrack?.galaxyId === galaxyId) return;
+    releaseTrack(pendingTrack);
+    pendingTrack = null;
+    if (currentTrack?.galaxyId === galaxyId) {
+      if (currentTrack.media.paused) currentTrack.media.play().catch(() => {});
+      return;
+    }
+
+    const media = new Audio(new URL(`../assets/audio/${galaxyId}.mp3`, import.meta.url));
+    media.loop = true;
+    const source = this.ctx.createMediaElementSource(media);
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0;
+    source.connect(gain);
+    gain.connect(this.masterGain);
+    const next = { galaxyId, media, source, gain };
+    pendingTrack = next;
+
+    media.play().then(() => {
+      if (pendingTrack !== next) return;
+      pendingTrack = null;
+      clearTimeout(fadeTimer);
+      releaseTrack(fadingTrack);
+      const now = this.ctx.currentTime;
+      fadingTrack = currentTrack;
+      if (fadingTrack) {
+        ramp(fadingTrack.gain.gain, 0, now, fadeSeconds);
+        fadeTimer = setTimeout(() => {
+          releaseTrack(fadingTrack);
+          fadingTrack = null;
+        }, (fadeSeconds + 0.15) * 1000);
+      }
+      currentTrack = next;
+      ramp(next.gain.gain, 0.8, now, fadeSeconds);
+    }).catch((error) => {
+      if (pendingTrack !== next) return;
+      pendingTrack = null;
+      releaseTrack(next);
+      console.warn('Galaxy soundtrack could not play:', galaxyId, error);
+    });
   },
 
   playWarp(intergalactic) {
@@ -68,7 +118,7 @@ export const audioEngine = {
       filter.frequency.exponentialRampToValueAtTime(180, now + (intergalactic ? 1.9 : 1.5));
 
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(intergalactic ? 0.32 : 0.24, now + 0.35);
+      gain.gain.linearRampToValueAtTime(intergalactic ? 0.1 : 0.075, now + 0.35);
       gain.gain.exponentialRampToValueAtTime(0.001, now + (intergalactic ? 1.95 : 1.55));
 
       osc.connect(filter);
@@ -88,7 +138,7 @@ export const audioEngine = {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(680, now);
       osc.frequency.exponentialRampToValueAtTime(420, now + 0.06);
-      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.setValueAtTime(0.045, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
       osc.connect(gain);
       gain.connect(this.masterGain);
