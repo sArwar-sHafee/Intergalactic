@@ -14,6 +14,11 @@ export function addAsteroidFields(galaxyRoot, group, destination, orbitalSpeed, 
   function createField(count, geometryIndex, orbitRadius, width, thickness, angularSpeed) {
     const field = new THREE.InstancedMesh(getSculptedRockGeometry(geometryIndex), material, count);
     field.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    const extent = orbitRadius + width / 2 + 1;
+    field.userData.pickBounds = new THREE.Box3(
+      new THREE.Vector3(-extent, -thickness / 2 - 1, -extent),
+      new THREE.Vector3(extent, thickness / 2 + 1, extent)
+    );
     const rocks = Array.from({ length: count }, () => {
       const scale = 0.12 + Math.pow(random(), 2.5) * 0.55;
       const radius = orbitRadius + (random() - 0.5) * width;
@@ -49,11 +54,14 @@ export function addAsteroidFields(galaxyRoot, group, destination, orbitalSpeed, 
   const nearby = createField(150, 0, 16, 23, 8, 0.085);
   nearby.name = 'Nearby asteroids';
   group.add(nearby);
+  const fields = [nearby];
 
   if (destination.orbitAround && destination.orbitRingR) {
     const belt = createField(240, 2, destination.orbitRingR, 24, 10, orbitalSpeed / destination.orbitRingR);
     belt.name = 'Orbiting asteroid belt';
     belt.position.fromArray(destination.orbitAround);
     galaxyRoot.add(belt);
+    fields.push(belt);
   }
+  return fields;
 }

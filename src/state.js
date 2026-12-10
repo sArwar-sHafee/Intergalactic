@@ -1,28 +1,62 @@
 import { ALL_DESTINATIONS, GALAXIES } from '../components/index.js';
 
 const THREE = window.THREE;
+const chartedDestinationsById = new Map(ALL_DESTINATIONS.map((destination) => [destination.id, destination]));
+let localDestinationsById = new Map();
+
+const preferencesKey = 'astralis_preferences_v1';
+export const preferences = {
+  startupMode: 'free',
+  audioEnabled: true,
+  warpSpeedMultiplier: 1.25,
+  showFlightReticle: false,
+  showGalaxyView: false,
+  showGalaxyBar: false,
+  showDestinationBar: false,
+  showFlightModes: false,
+  showExplorationCounter: false,
+  showFreeFlyHelm: false,
+  showScannerControls: false
+};
+
+try {
+  const saved = JSON.parse(localStorage.getItem(preferencesKey));
+  if (saved?.startupMode === 'orbit') preferences.startupMode = 'orbit';
+  const speed = saved?.warpSpeedMultiplier;
+  if (Number.isFinite(speed) && speed >= 0.5 && speed <= 3) {
+    preferences.warpSpeedMultiplier = Math.round(speed * 4) / 4;
+  }
+  for (const key of Object.keys(preferences)) {
+    if (typeof preferences[key] === 'boolean' && typeof saved?.[key] === 'boolean') {
+      preferences[key] = saved[key];
+    }
+  }
+} catch (e) {}
+
+export function savePreferences() {
+  try {
+    localStorage.setItem(preferencesKey, JSON.stringify(preferences));
+  } catch (e) {}
+}
 
 export const state = {
   currentGalaxyId: 'milky_way',
   currentTargetId: 'earth',
   flightMode: 'orbit', // 'orbit' | 'free' | 'overview'
   isWarping: false,
-  warpSpeedMultiplier: 1.25,
-  audioEnabled: false,
   hudVisible: true,
-  telemetryOpen: window.innerWidth >= 1024,
+  telemetryOpen: true,
   autoTour: false,
   autoTourTimer: 0,
-  propulsion: 'light',
   visitedIds: new Set(['earth']),
   orbitYaw: 0.65,
   orbitPitch: 0.22,
-  orbitTilt: 0,
+  orbitRoll: 0,
   orbitDist: 16.5,
   targetOrbitDist: 16.5,
   overviewYaw: 0.4,
   overviewPitch: 0.68,
-  overviewTilt: 0,
+  overviewRoll: 0,
   overviewDist: 1350,
   freeVelocity: new THREE.Vector3(),
   freeYaw: 0,
@@ -35,6 +69,7 @@ export const state = {
   touchThrust: { forward: false, backward: false, left: false, right: false, up: false, down: false, boost: false },
   nearestBodyId: 'earth',
   isDragging: false,
+  pointerOnSky: false,
   lastPointerX: 0,
   lastPointerY: 0,
   lastInteractionTime: Date.now()
@@ -46,7 +81,7 @@ try {
     const parsed = JSON.parse(saved);
     if (Array.isArray(parsed)) {
       parsed.forEach((id) => {
-        if (ALL_DESTINATIONS.some((d) => d.id === id)) state.visitedIds.add(id);
+        if (chartedDestinationsById.has(id)) state.visitedIds.add(id);
       });
     }
   }
@@ -63,5 +98,9 @@ export function getCurrentGalaxy() {
 }
 
 export function getDestination(id) {
-  return ALL_DESTINATIONS.find((d) => d.id === id) || getCurrentGalaxy().destinations[0];
+  return chartedDestinationsById.get(id) ?? localDestinationsById.get(id) ?? getCurrentGalaxy().destinations[0];
+}
+
+export function setLocalDestinations(destinations) {
+  localDestinationsById = new Map(destinations.map((destination) => [destination.id, destination]));
 }

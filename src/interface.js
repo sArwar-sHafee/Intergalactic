@@ -1,57 +1,75 @@
 import { ALL_DESTINATIONS, GALAXIES } from '../components/index.js';
-import { getCurrentGalaxy, state } from './state.js';
+import { getDestinationDetails } from './destination-details.js';
+import { renderGalaxyCard } from './galaxy-card.js';
+import { getCurrentGalaxy, preferences, state } from './state.js';
+import { setStreamText, streamText } from './text-stream.js';
 
-function formatTravelTime(dest, propulsion) {
-  if (dest.id === 'earth') return { speed: '0 km (Origin)', time: 'Home Base' };
-  let speedKms = 299792.458, speedLabel = '299,792 km/s';
-  if (propulsion === 'rocket') { speedKms = 11.2; speedLabel = '11.2 km/s (Escape Vel.)'; }
-  else if (propulsion === 'warp') { speedKms = 299792.458 * 1000; speedLabel = '1,000× Light Speed'; }
+const scannerSpeeds = { rocket: 11.2, light: 299792.458 };
+const scannerCharacterInterval = 6;
+let scannerTarget = null;
+let displayedScannerTarget = null;
+let cancelScannerStream;
 
-  const seconds = dest.distFromEarthKm / speedKms;
-  if (seconds < 60) return { speed: speedLabel, time: `${seconds.toFixed(1)} sec` };
-  if (seconds < 3600) return { speed: speedLabel, time: `${(seconds / 60).toFixed(1)} min` };
-  if (seconds < 86400) return { speed: speedLabel, time: `${(seconds / 3600).toFixed(1)} hrs` };
+function formatTravelTime(distance, speed) {
+  if (!Number.isFinite(distance)) return 'Unmeasured';
+  if (distance === 0) return 'Home Base';
+  const seconds = distance / speed;
+  if (seconds < 60) return `${seconds.toFixed(1)} sec`;
+  if (seconds < 3600) return `${(seconds / 60).toFixed(1)} min`;
+  if (seconds < 86400) return `${(seconds / 3600).toFixed(1)} hrs`;
   const days = seconds / 86400;
-  if (days < 365.25) return { speed: speedLabel, time: `${days.toFixed(1)} days` };
+  if (days < 365.25) return `${days.toFixed(1)} days`;
   const years = days / 365.25;
-  if (years < 1000) return { speed: speedLabel, time: `${years.toFixed(1)} yrs` };
-  if (years < 1e6) return { speed: speedLabel, time: `${(years / 1000).toFixed(1)}k yrs` };
-  if (years < 1e9) return { speed: speedLabel, time: `${(years / 1e6).toFixed(1)}M yrs` };
-  return { speed: speedLabel, time: `${(years / 1e9).toFixed(1)}B yrs` };
+  if (years < 1000) return `${years.toFixed(1)} yrs`;
+  if (years < 1e6) return `${(years / 1e3).toFixed(1)}k yrs`;
+  if (years < 1e9) return `${(years / 1e6).toFixed(1)}M yrs`;
+  return `${(years / 1e9).toFixed(1)}B yrs`;
 }
 
-export function updateTelemetryUI(dest) {
+export function updateTargetUI(dest) {
   const galaxy = getCurrentGalaxy();
   document.getElementById('header-galaxy-name').textContent = galaxy.name;
   document.getElementById('header-target-name').textContent = dest.name;
   if (!state.isWarping && state.flightMode === 'orbit') {
     document.getElementById('header-speed').textContent = dest.orbitalVelKms > 0 ? `${dest.orbitalVelKms} km/s` : 'Orbital Hold';
   }
+}
 
-  document.getElementById('info-dot').style.backgroundColor = dest.color;
+function renderScanner(dest) {
+  const details = getDestinationDetails(dest, getCurrentGalaxy());
   document.getElementById('info-type').textContent = dest.type;
   document.getElementById('info-name').textContent = dest.name;
-  document.getElementById('info-desc').textContent = dest.desc;
+  const fields = {
+    'info-desc': dest.desc,
+    'info-notes': details.note,
+    'info-context': details.context,
+    'stat-diam-label': dest.diamLabel ?? (/\b(?:km|ly)\b/.test(dest.diameter) ? 'Size' : 'Feature'),
+    'stat-diameter': dest.diameter,
+    'stat-dist-label': dest.distLabel,
+    'stat-distance': dest.distance,
+    'stat-temp': dest.temp,
+    'stat-grav-label': dest.gravLabel,
+    'stat-gravity': dest.gravity,
+    'stat-orbit-label': dest.orbitLabel,
+    'stat-orbit': dest.orbit,
+    'stat-moons-label': dest.moonsLabel,
+    'stat-moons': dest.moons,
+    'travel-time-rocket': formatTravelTime(dest.distFromEarthKm, scannerSpeeds.rocket),
+    'travel-time-light': formatTravelTime(dest.distFromEarthKm, scannerSpeeds.light)
+  };
+  for (const [id, text] of Object.entries(fields)) {
+    setStreamText(document.getElementById(id), text);
+  }
 
-  document.getElementById('stat-diameter').textContent = dest.diameter;
-  document.getElementById('stat-dist-label').textContent = dest.distLabel;
-  document.getElementById('stat-distance').textContent = dest.distance;
-  document.getElementById('stat-temp').textContent = dest.temp;
-  document.getElementById('stat-grav-label').textContent = dest.gravLabel;
-  document.getElementById('stat-gravity').textContent = dest.gravity;
-  document.getElementById('stat-orbit-label').textContent = dest.orbitLabel;
-  document.getElementById('stat-orbit').textContent = dest.orbit;
-  document.getElementById('stat-moons-label').textContent = dest.moonsLabel;
-  document.getElementById('stat-moons').textContent = dest.moons;
-
-  const travel = formatTravelTime(dest, state.propulsion);
-  document.getElementById('travel-speed-label').textContent = travel.speed;
-  document.getElementById('travel-time-value').textContent = travel.time;
+  document.getElementById('info-dot').style.backgroundColor = dest.color;
+  const source = document.getElementById('info-source');
+  source.hidden = !details.source;
+  if (details.source) source.href = details.source;
+  else source.removeAttribute('href');
 }
 
 export function buildGalaxyQuickBar(onChooseGalaxy) {
   const bar = document.getElementById('galaxy-quick-bar');
-  document.getElementById('galaxy-count').textContent = GALAXIES.length;
   bar.innerHTML = '';
   GALAXIES.forEach((g) => {
     const btn = document.createElement('button');
@@ -68,6 +86,11 @@ export function buildGalaxyQuickBar(onChooseGalaxy) {
     });
     bar.appendChild(btn);
   });
+  revealActiveGalaxyChip();
+}
+
+export function revealActiveGalaxyChip() {
+  const bar = document.getElementById('galaxy-quick-bar');
   const active = bar.querySelector('.active');
   if (active) bar.scrollLeft = Math.max(0, active.offsetLeft - bar.offsetLeft - 12);
 }
@@ -93,18 +116,7 @@ export function buildGalaxyModalGrid(onChooseGalaxy, query = '') {
         ? 'bg-purple-500/15 border-purple-400/60 shadow-lg shadow-purple-500/10'
         : 'bg-slate-900/65 border-slate-700/50 hover:border-purple-400/40 hover:bg-slate-800/75'
     }`;
-    card.innerHTML = `
-      <div class="flex items-center justify-between mb-1">
-        <span class="flex items-center gap-2 text-sm font-bold text-white">
-          <span class="w-2.5 h-2.5 rounded-full" style="background:${g.accent}; box-shadow:0 0 10px ${g.accent}"></span>
-          ${g.name}
-        </span>
-        <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">${g.distanceLabel}</span>
-      </div>
-      <div class="text-[10px] uppercase tracking-wider text-purple-300 font-semibold mb-1.5">${g.type} • ${g.destinations.length} charted</div>
-      <p class="text-xs mb-1 text-sky-200">${g.physics.label} physics</p>
-      <p class="text-[11px] text-slate-400 leading-relaxed">${g.desc}</p>
-    `;
+    renderGalaxyCard(card, g);
     card.addEventListener('click', () => {
       stopAutoTour();
       onChooseGalaxy(g.id);
@@ -148,10 +160,9 @@ export function updateModeUI() {
   const orbitBtn = document.getElementById('btn-mode-orbit');
   const freeBtn = document.getElementById('btn-mode-free');
   const overviewBtn = document.getElementById('btn-galaxy-overview');
-  const freeCta = document.getElementById('btn-free-fly-cta');
-  const freeCtaLabel = document.getElementById('free-fly-cta-label');
   const freePanel = document.getElementById('free-flight-panel');
   const reticle = document.getElementById('flight-reticle');
+  const modeSelect = document.getElementById('settings-flight-mode');
 
   const isOrbit = state.flightMode === 'orbit';
   const isFree = state.flightMode === 'free';
@@ -167,25 +178,47 @@ export function updateModeUI() {
     isOverview ? 'bg-sky-500/30 border-sky-400/70 text-white' : 'text-sky-200'
   }`;
 
-  freeCtaLabel.textContent = isFree ? 'Return to Orbit' : 'Move Freely';
-  freeCta.className = `glass-pill rounded-full px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer ${
-    !isFree
-      ? 'text-emerald-200 border-emerald-400/40 bg-emerald-500/15 hover:bg-emerald-500/25'
-      : 'text-sky-200 border-sky-400/50 bg-sky-500/20 hover:bg-sky-500/30'
-  }`;
-
-  freePanel.classList.toggle('hidden', !isFree);
-  reticle.classList.toggle('visible', isFree);
+  freePanel.hidden = !isFree || !preferences.showFreeFlyHelm;
+  reticle.classList.toggle('visible', isFree && preferences.showFlightReticle);
+  document.getElementById('space-container').classList.toggle('free-flight', isFree);
+  modeSelect.querySelector('option[value="overview"]').hidden = !isOverview;
+  modeSelect.value = state.flightMode;
 }
 
 export function updateTelemetryVisibility() {
-  document.getElementById('telemetry-panel').classList.toggle('hidden', !state.telemetryOpen);
+  const panel = document.getElementById('telemetry-panel');
+  const toggle = document.getElementById('btn-toggle-telemetry');
+  const destination = state.telemetryOpen ? scannerTarget : null;
+  panel.hidden = !destination;
+  toggle.disabled = !scannerTarget;
+  toggle.title = scannerTarget ? 'Toggle Cosmic Scanner' : 'Approach a charted object to use the Cosmic Scanner';
+  toggle.setAttribute('aria-expanded', String(Boolean(destination)));
+  if (destination === displayedScannerTarget) return;
+
+  displayedScannerTarget = destination;
+  cancelScannerStream?.();
+  cancelScannerStream = undefined;
+  if (destination) {
+    document.getElementById('scanner-scroll').scrollTop = 0;
+    renderScanner(destination);
+    cancelScannerStream = streamText(panel, scannerCharacterInterval);
+  }
+}
+
+export function setScannerTarget(destination) {
+  if (scannerTarget === destination) return;
+  scannerTarget = destination;
+  updateTelemetryVisibility();
+}
+
+export function getDisplayedScannerTarget() {
+  return state.hudVisible ? displayedScannerTarget : null;
 }
 
 export function updatePassportUI(onChooseDestination) {
   const count = state.visitedIds.size;
   const total = ALL_DESTINATIONS.length;
-  document.getElementById('passport-summary').textContent = `Visit ${total} charted destinations across ${GALAXIES.length} galaxies, or explore unnamed systems in Free Fly.`;
+  document.getElementById('passport-summary').textContent = `Visit ${total} charted destinations across ${GALAXIES.length} galaxies, or explore survey systems in Free Fly.`;
   document.getElementById('passport-counter').textContent = `${count} / ${total} Explored`;
   document.getElementById('passport-bar').style.width = `${(count / total) * 100}%`;
 

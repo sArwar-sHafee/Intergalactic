@@ -5,6 +5,7 @@ import { mulberry32 } from './space-assets.js';
 
 const THREE = window.THREE;
 const boundaryRadius = 44500;
+const galaxyEntryMargin = 360;
 
 function buildFrames() {
   const frames = new Map();
@@ -43,11 +44,9 @@ const inverse = new THREE.Quaternion();
 export function createGalaxyAtlas() {
   const atlas = new THREE.Group();
   atlas.name = 'Charted galaxies';
-  for (const { galaxy, radius, center, rotation } of frames.values()) {
+  for (const { galaxy, center, rotation } of frames.values()) {
     const light = createGalaxyLight(galaxy, 3300);
     light.name = galaxy.name;
-    light.userData.galaxyId = galaxy.id;
-    light.userData.radius = radius;
     light.position.copy(center);
     light.quaternion.copy(rotation);
     atlas.add(light);
@@ -60,7 +59,7 @@ export function setAtlasOrigin(atlas, galaxyId) {
   atlas.quaternion.copy(frame.rotation).invert();
   atlas.position.copy(frame.center).negate().applyQuaternion(atlas.quaternion);
   for (const galaxy of atlas.children) {
-    galaxy.visible = galaxy.userData.galaxyId !== galaxyId;
+    galaxy.visible = galaxy.userData.galaxy.id !== galaxyId;
   }
   atlas.updateMatrixWorld(true);
 }
@@ -98,7 +97,7 @@ export function locateGalaxy(galaxyId, position) {
   const frame = frames.get(galaxyId);
   worldPoint.copy(position).applyQuaternion(frame.rotation).add(frame.center);
   for (const entry of frames.values()) {
-    if (entry !== frame && entry.center.distanceToSquared(worldPoint) < (entry.radius + 360) ** 2) {
+    if (entry !== frame && entry.center.distanceToSquared(worldPoint) < (entry.radius + galaxyEntryMargin) ** 2) {
       return entry.galaxy;
     }
   }
@@ -109,15 +108,19 @@ export function getSkyRegion(galaxyId, position) {
   const frame = frames.get(galaxyId);
   worldPoint.copy(position).applyQuaternion(frame.rotation).add(frame.center);
   let nearest = frame;
-  let distanceRatioSquared = position.lengthSq() / frame.radius ** 2;
+  const activeDistanceSquared = position.lengthSq();
+  let distanceRatioSquared = activeDistanceSquared / frame.radius ** 2;
+  let insideGalaxy = activeDistanceSquared < (frame.radius + galaxyEntryMargin) ** 2;
   for (const entry of frames.values()) {
-    const ratioSquared = entry.center.distanceToSquared(worldPoint) / entry.radius ** 2;
+    const distanceSquared = entry.center.distanceToSquared(worldPoint);
+    const ratioSquared = distanceSquared / entry.radius ** 2;
+    insideGalaxy ||= distanceSquared < (entry.radius + galaxyEntryMargin) ** 2;
     if (ratioSquared < distanceRatioSquared) {
       nearest = entry;
       distanceRatioSquared = ratioSquared;
     }
   }
-  return { galaxyId: nearest.galaxy.id, distanceRatio: Math.sqrt(distanceRatioSquared) };
+  return { galaxyId: nearest.galaxy.id, distanceRatio: Math.sqrt(distanceRatioSquared), insideGalaxy };
 }
 
 export function rebaseShip(fromId, toId, camera, velocity) {

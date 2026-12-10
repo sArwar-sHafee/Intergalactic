@@ -1,14 +1,34 @@
 import { addDestinations } from './destination-meshes.js';
 import { catalogSeed } from '../components/physics-profiles.js';
+import { getObjectCategory } from './destination-details.js';
+import { renderGalaxyCard } from './galaxy-card.js';
 import { createGalaxyLight, galaxyRadius, setGalaxyAppearance } from './galaxy-light.js';
 import { sampleGalaxy } from './galaxy-shape.js';
-import { createGlowSpriteTexture, createOrbitCircleLine, createRadialRingMesh, getSoftPointTexture, mulberry32 } from './space-assets.js';
+import { createGlowSpriteTexture, getSoftPointTexture, mulberry32 } from './space-assets.js';
 import { createDistantStars } from './starfield.js';
+import { streamText } from './text-stream.js';
+import { addSurveySystems } from './survey-systems.js';
 import { createGalaxyAtlas, getSkyRegion, setAtlasOrigin } from './universe.js';
-import { getDestination, state } from './state.js';
+import { getDestination, setLocalDestinations, state } from './state.js';
 
 const THREE = window.THREE;
 const remoteCenter = new THREE.Vector3();
+const hoverRay = new THREE.Raycaster();
+const hoverPointer = new THREE.Vector2();
+const hoverHits = [];
+const galaxyHits = [];
+const hoverPoint = new THREE.Vector3();
+const asteroidBounds = new THREE.Box3();
+const asteroidHits = [];
+const hoverGalaxyCenter = new THREE.Vector3();
+const hoverSphere = new THREE.Sphere();
+const hoverLabel = document.getElementById('destination-hover-label');
+const hoverLabelWidth = hoverLabel.querySelector('.destination-hover-width');
+const hoverLabelText = hoverLabel.querySelector('.destination-hover-text');
+const galaxyHoverCard = document.getElementById('galaxy-hover-card');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const hoverCharacterInterval = 45;
+const galaxyCharacterInterval = 10;
 
 export const container = document.getElementById('space-container');
 export let camera, renderer;
@@ -23,6 +43,18 @@ let overviewSystemCenter;
 let overviewRadius;
 let animatedHooks = [];
 let destinationMeshes = new Map();
+let localBodies = new Map();
+let activeDestinations = [];
+let asteroidFields = [];
+let updateSurveyLight;
+let hoveredDestination;
+let hoverMeshes = [];
+let hoverRegions = [];
+let lastHoverPosition;
+let activeBodyLabel;
+let activeHoverGalaxy;
+let cancelGalaxyStream;
+let hoverStartedAt = 0;
 let warpLines = null;
 let warpLinePositions = null;
 export let drawFallback2D;
@@ -71,11 +103,173 @@ export function getOverviewDistance() {
 }
 
 export function getDestinationPosition(destination) {
+  const local = localBodies.get(destination.id);
+  if (local) return local.object.getWorldPosition(local.position);
   return destinationMeshes.get(destination.id)?.position ?? new THREE.Vector3(...destination.pos);
+}
+
+export function getActiveDestinations() {
+  return activeDestinations;
+}
+
+export function getHoveredDestination() {
+  return state.pointerOnSky && !state.isDragging && state.hudVisible ? hoveredDestination : undefined;
+}
+
+export function getScannerDistance(destination, position, centerDistance) {
+  if (destination.kind !== 'asteroids' || !destination.orbitRingR || !destination.orbitAround) return centerDistance;
+  const [x, y, z] = destination.orbitAround;
+  const radial = Math.hypot(position.x - x, position.z - z);
+  return Math.min(centerDistance, Math.hypot(radial - destination.orbitRingR, position.y - y));
 }
 
 export function advanceScene(dt) {
   for (const animate of animatedHooks) animate(dt);
+}
+
+function setHoverRay(x, y) {
+  hoverPointer.set(2 * x / window.innerWidth - 1, 1 - 2 * y / window.innerHeight);
+  hoverRay.setFromCamera(hoverPointer, camera);
+  hoverRay.near = camera.near;
+  hoverRay.far = camera.far;
+}
+
+export function pickSkyTarget(x, y) {
+  setHoverRay(x, y);
+  return pickBodyOnHoverRay();
+}
+
+function pickBodyOnHoverRay() {
+  hoverHits.length = 0;
+  hoverRay.intersectObjects(hoverMeshes, false, hoverHits);
+  const hit = hoverHits[0];
+  let target = hit?.object.userData.hoverTarget;
+  let hitDistance = hit?.distance ?? camera.far;
+  for (const { radius, position, hoverTarget } of hoverRegions) {
+    hoverSphere.set(position, radius);
+    if (!hoverRay.ray.intersectSphere(hoverSphere, hoverPoint)) continue;
+    const distance = hoverRay.ray.origin.distanceTo(hoverPoint);
+    if (distance >= hoverRay.near && distance < hitDistance) {
+      target = hoverTarget;
+      hitDistance = distance;
+    }
+  }
+  const origin = hoverRay.ray.origin;
+  const rockReach = 100;
+  for (const { field, destination } of asteroidFields) {
+    if (getScannerDistance(destination, origin, origin.distanceTo(getDestinationPosition(destination))) > rockReach) continue;
+    asteroidBounds.copy(field.userData.pickBounds).applyMatrix4(field.matrixWorld);
+    if (!asteroidBounds.containsPoint(origin)) {
+      if (!hoverRay.ray.intersectBox(asteroidBounds, hoverPoint) || origin.distanceToSquared(hoverPoint) > rockReach ** 2) continue;
+    }
+    asteroidHits.length = 0;
+    hoverRay.far = Math.min(hitDistance, rockReach);
+    field.raycast(hoverRay, asteroidHits);
+    for (const hit of asteroidHits) {
+      if (hit.distance >= hitDistance) continue;
+      target = field.userData.hoverTarget;
+      hitDistance = hit.distance;
+    }
+  }
+  hoverRay.far = camera.far;
+  return target;
+}
+
+function pickVisibleGalaxy() {
+  let target;
+  let closestDistance = camera.far;
+  const halfPixelScale = Math.tan(camera.fov * Math.PI / 360) / window.innerHeight;
+
+  for (const light of [galaxyPoints, ...galaxyAtlas.children]) {
+    if (!light.visible || (light !== galaxyPoints && !galaxyAtlas.visible)) continue;
+    const { galaxy, haze } = light.userData;
+    hoverGalaxyCenter.setFromMatrixPosition(light.matrixWorld);
+    const distance = hoverRay.ray.origin.distanceTo(hoverGalaxyCenter);
+    // The glow has a fixed pixel size, so the ray's tolerance grows with distance.
+    hoverRay.params.Points.threshold = distance * halfPixelScale * (haze.material.size + 4);
+    galaxyHits.length = 0;
+    haze.raycast(hoverRay, galaxyHits);
+    for (const hit of galaxyHits) {
+      if (hit.distance >= closestDistance) continue;
+      target = galaxy;
+      closestDistance = hit.distance;
+    }
+  }
+  return target;
+}
+
+function positionSkyHover(element, x, y, changed) {
+  const { innerWidth: width, innerHeight: height } = window;
+  const previous = lastHoverPosition;
+  if (!changed && previous?.element === element && previous.x === x && previous.y === y
+    && previous.width === width && previous.height === height) return;
+
+  const cardWidth = element.offsetWidth;
+  const cardHeight = element.offsetHeight;
+  const left = x + cardWidth + 20 <= width ? x + 14 : Math.max(4, x - cardWidth - 12);
+  const top = y + cardHeight + 18 <= height ? y + 12 : Math.max(4, y - cardHeight - 8);
+  element.style.transform = `translate3d(${left}px, ${top}px, 0)`;
+  lastHoverPosition = { element, x, y, width, height };
+}
+
+function hideGalaxyHover() {
+  if (galaxyHoverCard.hidden) return;
+  cancelGalaxyStream?.();
+  galaxyHoverCard.hidden = true;
+}
+
+function showBodyHover(target, x, y) {
+  const label = `${target.name} · ${target.type}`;
+  const starting = hoverLabel.hidden || activeBodyLabel !== label;
+  const now = performance.now();
+  if (starting) {
+    hoverStartedAt = now;
+    activeBodyLabel = label;
+    hoverLabelWidth.textContent = label;
+    hoverLabel.hidden = false;
+  }
+  const count = reducedMotion.matches ? label.length : 1 + Math.floor((now - hoverStartedAt) / hoverCharacterInterval);
+  const visibleText = label.slice(0, count);
+  if (hoverLabelText.textContent !== visibleText) hoverLabelText.textContent = visibleText;
+  positionSkyHover(hoverLabel, x, y, starting);
+}
+
+function showGalaxyHover(galaxy, x, y) {
+  const changed = galaxyHoverCard.hidden || activeHoverGalaxy !== galaxy;
+  if (changed) {
+    cancelGalaxyStream?.();
+    activeHoverGalaxy = galaxy;
+    renderGalaxyCard(galaxyHoverCard, galaxy);
+    galaxyHoverCard.hidden = false;
+    cancelGalaxyStream = streamText(galaxyHoverCard, galaxyCharacterInterval);
+  }
+  positionSkyHover(galaxyHoverCard, x, y, changed);
+}
+
+function updateSkyHover(outsideGalaxies) {
+  hoveredDestination = undefined;
+  if (!state.pointerOnSky || state.isDragging || state.isWarping || !state.hudVisible) {
+    if (!hoverLabel.hidden) hoverLabel.hidden = true;
+    hideGalaxyHover();
+    return;
+  }
+
+  const { lastPointerX: x, lastPointerY: y } = state;
+  setHoverRay(x, y);
+  const galaxy = outsideGalaxies && pickVisibleGalaxy();
+  if (galaxy) {
+    if (!hoverLabel.hidden) hoverLabel.hidden = true;
+    showGalaxyHover(galaxy, x, y);
+    return;
+  }
+  hideGalaxyHover();
+  const body = pickBodyOnHoverRay();
+  if (body) {
+    hoveredDestination = body.destination;
+    showBodyHover(body, x, y);
+  } else if (!hoverLabel.hidden) {
+    hoverLabel.hidden = true;
+  }
 }
 
 export function renderScene() {
@@ -89,12 +283,12 @@ export function renderScene() {
   galaxyAtlas.visible = backgroundExposure > 0.001 || region.galaxyId !== state.currentGalaxyId;
   if (galaxyAtlas.visible) {
     for (const galaxy of galaxyAtlas.children) {
-      const { galaxyId, radius } = galaxy.userData;
-      if (galaxyId === state.currentGalaxyId) continue;
+      const { galaxy: entry, radius } = galaxy.userData;
+      if (entry.id === state.currentGalaxyId) continue;
       const distance = camera.position.distanceTo(galaxy.getWorldPosition(remoteCenter));
       const brightness = 1 - 0.24 * THREE.MathUtils.smoothstep(distance, radius + 360, radius * 3.5);
       // Keep the approaching galaxy in view while its surroundings grow fainter.
-      const exposure = galaxyId === region.galaxyId ? 1 : backgroundExposure;
+      const exposure = entry.id === region.galaxyId ? 1 : backgroundExposure;
       setGalaxyAppearance(galaxy, distance, brightness * exposure);
     }
   }
@@ -107,7 +301,9 @@ export function renderScene() {
     stars.material.opacity = stars.userData.flightOpacity * (inOverview ? 0.48 : 1 - 0.37 * farView);
     stars.geometry.setDrawRange(0, Math.ceil(stars.geometry.attributes.position.count * (inOverview ? 0.32 : 1 - 0.53 * farView)));
   });
+  updateSurveyLight(camera.position);
   renderer.render(scene, camera);
+  updateSkyHover(state.flightMode === 'free' && !region.insideGalaxy);
 }
 
 function disposeGalaxy(root) {
@@ -183,94 +379,43 @@ export function buildGalaxyScene(galaxy) {
     galaxyRoot.add(sp);
   }
 
-  // -----------------------------------------------------------------------
-  // B. PROCEDURAL PLANETARY SYSTEMS IN AND AROUND THE DISK
-  // -----------------------------------------------------------------------
-  const starColors = ['#fde047', '#93c5fd', '#fdba74', '#f87171', '#e0f2fe', '#fcd34d'];
-  const planetPalette = ['#38bdf8', '#f59e0b', '#10b981', '#a78bfa', '#fb7185', '#94a3b8', '#f97316', '#2dd4bf', '#eab308', '#60a5fa'];
-  const sharedSphereGeo = new THREE.SphereGeometry(1, 20, 16);
-  const starGlowTex = createGlowSpriteTexture('rgba(255,255,255,0.85)', 'rgba(186,230,253,0.3)', 'rgba(0,0,0,0)');
-
-  const systemCandidates = 28;
-  const systemsPerHemisphere = 6;
-  const positions = [];
-  for (let i = 0; i < systemCandidates; i++) {
-    const [x, y, z] = sampleGalaxy(galaxy.shape, arms, i, rand);
-    if (Math.hypot(x, y, z) < 240 || Math.hypot(x - galaxy.systemCenter[0], y, z - galaxy.systemCenter[2]) < 390) continue;
-    positions.push([x, y, z]);
+  localBodies = new Map();
+  hoveredDestination = undefined;
+  function registerBody(destination, object) {
+    object.name = destination.name;
+    object.userData.hoverTarget = {
+      destination, name: destination.name, type: getObjectCategory(destination.kind) ?? destination.type
+    };
+    localBodies.set(destination.id, { destination, object, position: new THREE.Vector3() });
   }
 
-  // Distribute nearby systems across azimuth so either hemisphere has visible landmarks.
-  const [systemX, systemY, systemZ] = galaxy.systemCenter;
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < systemsPerHemisphere; i++) {
-      const angle = (i + (side > 0 ? 0.5 : 0)) * Math.PI * 2 / systemsPerHemisphere + (rand() - 0.5) * 0.25;
-      const radius = 260 + rand() * 240;
-      const height = 510 + rand() * 310;
-      positions.push([
-        systemX + Math.cos(angle) * radius,
-        systemY + height * side,
-        systemZ + Math.sin(angle) * radius
-      ]);
+  updateSurveyLight = addSurveySystems(galaxyRoot, galaxy, rand, animatedHooks, registerBody);
+  ({ meshes: destinationMeshes, asteroidFields } = addDestinations(galaxyRoot, galaxy, animatedHooks, registerBody));
+  for (const { field, destination } of asteroidFields) {
+    field.userData.hoverTarget = { destination, name: destination.name, type: getObjectCategory(destination.kind) };
+  }
+  const localDestinations = Array.from(localBodies.values(), ({ destination }) => destination);
+  setLocalDestinations(localDestinations);
+  activeDestinations = [...galaxy.destinations, ...localDestinations];
+
+  const pickableMeshes = new Set();
+  hoverRegions = [];
+  for (const destination of activeDestinations) {
+    const group = destinationMeshes.get(destination.id) ?? localBodies.get(destination.id).object;
+    const hoverTarget = { destination, name: destination.name, type: getObjectCategory(destination.kind) ?? destination.type };
+    if (destination.kind === 'nebula' || destination.kind === 'asteroids') {
+      const radius = destination.kind === 'nebula' ? Math.max(22, destination.radius) : destination.radius;
+      hoverRegions.push({ radius, position: group.position, hoverTarget });
+      continue;
     }
-  }
-
-  for (const position of positions) {
-    const sysGroup = new THREE.Group();
-    sysGroup.name = 'Procedural planetary system';
-    sysGroup.position.fromArray(position);
-    // Tilt the star system as a whole so the orbit tracks and planets share a plane.
-    sysGroup.rotation.set((rand() - 0.5) * 2.4, 0, (rand() - 0.5) * 2.4);
-
-    const starCol = starColors[Math.floor(rand() * starColors.length)];
-    const starRad = 5.5 + rand() * 5.5;
-    const starMesh = new THREE.Mesh(sharedSphereGeo, new THREE.MeshBasicMaterial({ color: starCol }));
-    starMesh.scale.setScalar(starRad);
-    sysGroup.add(starMesh);
-
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: starGlowTex, color: starCol, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
-    }));
-    glow.scale.set(starRad * 5.5, starRad * 5.5, 1);
-    sysGroup.add(glow);
-
-    // 2 to 5 circular orbiting planets around this unnamed star
-    const pCount = 2 + Math.floor(rand() * 4);
-    for (let p = 0; p < pCount; p++) {
-      const pOrbitR = starRad * 2.4 + p * (14 + rand() * 8);
-      const pRad = 1.4 + rand() * 2.8;
-      const pCol = planetPalette[Math.floor(rand() * planetPalette.length)];
-      const pPivot = new THREE.Group();
-      pPivot.rotation.y = rand() * Math.PI * 2;
-
-      const pMesh = new THREE.Mesh(
-        sharedSphereGeo,
-        new THREE.MeshStandardMaterial({ color: pCol, roughness: 0.72, metalness: 0.06 })
-      );
-      pMesh.scale.setScalar(pRad);
-      pMesh.position.set(pOrbitR, 0, 0);
-      pPivot.add(pMesh);
-
-      // Occasional subtle ring on an unnamed gas giant
-      if (pRad > 3.1 && rand() > 0.55) {
-        const pRing = createRadialRingMesh(pRad * 1.35, pRad * 2.0, 'uranus', false);
-        pRing.position.set(pOrbitR, 0, 0);
-        pRing.rotation.x = Math.PI / 2;
-        pRing.rotation.y = 0.35;
-        pPivot.add(pRing);
+    group.traverse((object) => {
+      if (object.isMesh && (!object.material.transparent || object.geometry.type === 'RingGeometry')) {
+        object.userData.hoverTarget ??= hoverTarget;
+        pickableMeshes.add(object);
       }
-
-      sysGroup.add(pPivot);
-      sysGroup.add(createOrbitCircleLine([0, 0, 0], pOrbitR, 0x94a3b8, 0.12));
-
-      const orbitSpeed = (0.18 * galaxy.physics.orbitRate / (p + 1)) * (rand() > 0.1 ? 1 : -1);
-      animatedHooks.push((dt) => { pPivot.rotation.y += orbitSpeed * dt; });
-    }
-
-    galaxyRoot.add(sysGroup);
+    });
   }
-
-  destinationMeshes = addDestinations(galaxyRoot, galaxy.destinations, galaxy.physics, animatedHooks);
+  hoverMeshes = [...pickableMeshes];
   scene.add(galaxyRoot);
 }
 

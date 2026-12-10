@@ -1,11 +1,11 @@
-import { jumpToGalaxy, positionCameraForOrbit, startFlightLoop, warpToDestination } from './flight.js';
+import { enterFreeFlight, jumpToGalaxy, positionCameraForOrbit, startFlightLoop, warpToDestination } from './flight.js';
 import { bindEvents } from './input.js';
 import {
-  buildDestinationDock, buildGalaxyQuickBar, updateModeUI, updatePassportUI,
-  updateTelemetryUI, updateTelemetryVisibility
+  buildDestinationDock, buildGalaxyQuickBar, setScannerTarget, updateModeUI, updatePassportUI,
+  updateTargetUI
 } from './interface.js';
-import { buildGalaxyScene, initThreeRenderer } from './scene.js';
-import { getCurrentGalaxy, getDestination, state } from './state.js';
+import { buildGalaxyScene, initThreeRenderer, webglAvailable } from './scene.js';
+import { getCurrentGalaxy, getDestination, preferences, state } from './state.js';
 
 export function startApplication() {
   if (window.lucide) window.lucide.createIcons();
@@ -14,9 +14,11 @@ export function startApplication() {
   positionCameraForOrbit(getDestination(state.currentTargetId), true);
   buildGalaxyQuickBar(jumpToGalaxy);
   buildDestinationDock(warpToDestination);
-  updateTelemetryUI(getDestination(state.currentTargetId));
-  updateModeUI();
-  updateTelemetryVisibility();
+  const target = getDestination(state.currentTargetId);
+  updateTargetUI(target);
+  if (webglAvailable && preferences.startupMode === 'free') enterFreeFlight({ announce: false });
+  else updateModeUI();
+  if (!webglAvailable) setScannerTarget(target);
   updatePassportUI(warpToDestination);
   bindEvents();
   startFlightLoop();

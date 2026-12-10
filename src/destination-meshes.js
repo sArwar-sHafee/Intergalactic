@@ -1,4 +1,5 @@
 import { addAsteroidFields } from './asteroids.js';
+import { createBinaryComponent, createMoonDestination } from './local-destinations.js';
 import { addPulsar } from './pulsar.js';
 import { createOrbit } from './physics.js';
 import {
@@ -8,8 +9,10 @@ import {
 
 const THREE = window.THREE;
 
-export function addDestinations(galaxyRoot, destinations, physics, animatedHooks) {
+export function addDestinations(galaxyRoot, galaxy, animatedHooks, registerBody) {
+  const { destinations, physics } = galaxy;
   const meshes = new Map();
+  const asteroidFields = [];
   destinations.forEach((dest) => {
     const group = new THREE.Group();
     group.name = dest.id;
@@ -27,7 +30,9 @@ export function addDestinations(galaxyRoot, destinations, physics, animatedHooks
     }
 
     if (dest.kind === 'asteroids') {
-      addAsteroidFields(galaxyRoot, group, dest, orbitalSpeed, animatedHooks);
+      for (const field of addAsteroidFields(galaxyRoot, group, dest, orbitalSpeed, animatedHooks)) {
+        asteroidFields.push({ field, destination: dest });
+      }
     } else if (dest.kind === 'comet') {
       // Sculpted icy comet nucleus + glowing cyan coma + elongated particle tail
       const nucleus = new THREE.Mesh(
@@ -78,7 +83,7 @@ export function addDestinations(galaxyRoot, destinations, physics, animatedHooks
       addPulsar(group, dest, animatedHooks);
     } else if (dest.kind === 'binary') {
       const binPivot = new THREE.Group();
-      for (const star of dest.stars) {
+      for (const [index, star] of dest.stars.entries()) {
         const geometry = new THREE.SphereGeometry(star.radius, star.widthSegments, star.heightSegments);
         const material = new THREE.MeshBasicMaterial({ map: getPlanetTexture(star) });
         const mesh = new THREE.Mesh(geometry, material);
@@ -90,6 +95,7 @@ export function addDestinations(galaxyRoot, destinations, physics, animatedHooks
         glow.scale.set(star.glowSize, star.glowSize, 1);
         mesh.add(glow);
         binPivot.add(mesh);
+        registerBody(createBinaryComponent(galaxy, dest, star, index), mesh);
       }
       group.add(binPivot);
       animatedHooks.push((dt) => { binPivot.rotation.y += dest.angularSpeed * dt; });
@@ -165,17 +171,19 @@ export function addDestinations(galaxyRoot, destinations, physics, animatedHooks
         group.add(atmo);
       }
 
-      for (const moon of dest.satellites ?? []) {
+      for (const [index, moon] of (dest.satellites ?? []).entries()) {
+        const satellite = createMoonDestination(galaxy, dest, moon, index);
         const moonPivot = new THREE.Group();
         moonPivot.rotation.y = moon.initialAngle;
-        const moonMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(moon.radius, 24, 20),
-          new THREE.MeshStandardMaterial({ map: getPlanetTexture({ id: 'moon', kind: 'planet' }), roughness: 0.9 })
-        );
+        const geometry = satellite.irregular ? getSculptedRockGeometry(index) : new THREE.SphereGeometry(1, 30, 22);
+        const texture = getPlanetTexture({ id: `satellite-surface-${satellite.surface}`, surface: satellite.surface });
+        const moonMesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: texture, roughness: 0.92 }));
+        moonMesh.scale.setScalar(satellite.radius);
         moonMesh.position.set(dest.radius * moon.orbitRadiusMultiplier, moon.orbitHeight, 0);
         moonPivot.add(moonMesh);
         group.add(moonPivot);
         animatedHooks.push((dt) => { moonPivot.rotation.y += moon.angularSpeed * dt; });
+        registerBody(satellite, moonMesh);
       }
 
       if (dest.rings) {
@@ -210,5 +218,5 @@ export function addDestinations(galaxyRoot, destinations, physics, animatedHooks
     galaxyRoot.add(group);
     meshes.set(dest.id, group);
   });
-  return meshes;
+  return { meshes, asteroidFields };
 }

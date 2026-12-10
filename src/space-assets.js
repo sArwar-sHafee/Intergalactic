@@ -98,6 +98,77 @@ const surfaceTextures = new Map();
 const maxSurfaceTextures = 32;
 let cloudTexture;
 
+const rockyPalettes = {
+  basalt: [[44, 43, 43], [163, 158, 149]],
+  'dark-rock': [[32, 26, 24], [116, 96, 78]],
+  dust: [[68, 49, 32], [184, 151, 111]],
+  sulfur: [[109, 53, 24], [239, 205, 117]],
+  'fractured-ice': [[72, 88, 97], [205, 214, 209]],
+  'ice-rock': [[60, 66, 69], [182, 188, 182]],
+  haze: [[89, 53, 26], [205, 153, 74]]
+};
+
+const photospherePalettes = {
+  star: [[204, 88, 17], [255, 239, 161]],
+  star_blue: [[89, 125, 218], [221, 239, 255]],
+  star_red: [[147, 39, 16], [255, 181, 95]]
+};
+
+function paintLocalSurface(ctx, width, height, surface, rand) {
+  const gas = surface === 'gas';
+  const photosphere = photospherePalettes[surface];
+  const [dark, bright] = photosphere ?? (gas ? [[85, 64, 50], [222, 195, 148]] : rockyPalettes[surface]);
+  const offset = rand() * 30;
+  const image = ctx.createImageData(width, height);
+  for (let y = 0; y < height; y++) {
+    const latitude = (y + 0.5) / height * Math.PI;
+    const axial = Math.cos(latitude);
+    const radius = Math.sin(latitude);
+    for (let x = 0; x < width; x++) {
+      const longitude = x / width * Math.PI * 2;
+      const sx = radius * Math.cos(longitude);
+      const sz = radius * Math.sin(longitude);
+      const broad = fbm3(sx * 3.2 + offset, axial * 3.2 + 7, sz * 3.2 + 13, 3);
+      const fine = fbm3(sx * 12 + 21, axial * 12 + offset, sz * 12 + 4, 2);
+      const band = 0.5 + 0.5 * Math.sin(latitude * 23 + broad * 2.3 + fine * 0.6);
+      const shaded = (broad - 0.5) * 1.25 + (fine - 0.4) * 0.44 + 0.55;
+      const fissure = surface === 'fractured-ice' && Math.abs(fine - 0.43) < 0.012 ? 0.12 : 0;
+      let level = gas ? band * 0.51 + broad * 0.42 + fine * 0.14 : shaded - fissure;
+      if (photosphere) {
+        const granulation = noise3(sx * 37 + offset, axial * 37 + 10, sz * 37 + 20);
+        const magneticRegion = Math.max(0, 0.38 - broad) * Math.max(0, 0.44 - fine);
+        level = 0.78 + (granulation - 0.5) * 0.22 + (broad - 0.5) * 0.26 - magneticRegion * 4;
+      }
+      const tone = Math.max(0, Math.min(1, level));
+      const pixel = (y * width + x) * 4;
+      for (let channel = 0; channel < 3; channel++) {
+        image.data[pixel + channel] = dark[channel] + (bright[channel] - dark[channel]) * tone;
+      }
+      image.data[pixel + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+
+  if (photosphere || gas || surface === 'haze' || surface === 'sulfur') return;
+  const craters = surface === 'fractured-ice' ? 22 : 80;
+  for (let i = 0; i < craters; i++) {
+    const x = rand() * width;
+    const y = height * (0.1 + rand() * 0.8);
+    const radius = 0.7 + rand() ** 2.3 * width * 0.035;
+    for (const wrap of [-width, 0, width]) {
+      const center = x + wrap;
+      if (center + radius < 0 || center - radius > width) continue;
+      const rim = ctx.createRadialGradient(center - radius * 0.28, y - radius * 0.25, 0, center, y, radius);
+      rim.addColorStop(0, 'rgba(16,20,26,0.39)');
+      rim.addColorStop(0.72, 'rgba(34,36,41,0.27)');
+      rim.addColorStop(0.88, 'rgba(238,231,212,0.27)');
+      rim.addColorStop(1, 'rgba(238,231,212,0)');
+      ctx.fillStyle = rim;
+      ctx.fillRect(center - radius, y - radius, radius * 2, radius * 2);
+    }
+  }
+}
+
 export function getPlanetTexture(dest) {
   const key = dest.id;
   const cached = surfaceTextures.get(key);
@@ -107,12 +178,14 @@ export function getPlanetTexture(dest) {
     return cached;
   }
 
-  const c = createCanvas(512, 256);
+  const c = dest.surface ? createCanvas(256, 128) : createCanvas(512, 256);
   const ctx = c.getContext('2d');
   const rand = mulberry32(key.split('').reduce((a, ch) => a + ch.charCodeAt(0) * 31, 17));
   const kind = dest.kind;
 
-  if (kind === 'star' || kind === 'star_blue' || kind === 'star_red') {
+  if (dest.surface) {
+    paintLocalSurface(ctx, c.width, c.height, dest.surface, rand);
+  } else if (kind === 'star' || kind === 'star_blue' || kind === 'star_red') {
     const g = ctx.createLinearGradient(0, 0, 0, 256);
     if (kind === 'star_blue') {
       g.addColorStop(0, '#1d4ed8'); g.addColorStop(0.5, '#e0f2fe'); g.addColorStop(1, '#2563eb');

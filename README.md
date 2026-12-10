@@ -1,6 +1,6 @@
 # ASTRALIS
 
-ASTRALIS is a browser-based 3D space explorer. Start in orbit around Earth and explore 212 charted destinations across 50 galaxies. The Milky Way, Andromeda, Whirlpool, and Sombrero are joined by 46 fictional galaxies. Browse the [galaxy roster](./GALAXIES.md) for their shapes and physics profiles.
+ASTRALIS is a browser-based 3D space explorer. Start in Free Fly near Earth and explore 212 charted destinations across 50 galaxies. The Milky Way, Andromeda, Whirlpool, and Sombrero are joined by 46 fictional galaxies. Browse the [galaxy roster](./GALAXIES.md) for their shapes and physics profiles.
 
 ## Run locally
 
@@ -14,30 +14,37 @@ Open [ASTRALIS on localhost](http://localhost:8000/) in a WebGL-capable browser.
 
 ## First flight
 
-1. Select **Saturn** in the destination strip at the bottom of the screen. After the jump, drag across the sky to see how the rings change shape with your viewing angle. Scroll to move closer.
-2. Find **Travel Time From Earth** in the **Cosmic Scanner**. If the panel is closed, open it with the scanner button in the top bar. Switch between **Rocket**, **Light (1c)**, and **Warp 1000c**. Each divides Saturn’s catalog distance from Earth by the selected speed. With the light preset, the result is about 71 minutes. The on-screen jump has its own cinematic duration.
-3. Switch to free flight and fly away from Saturn, or open the galaxy map and search by name, shape, or physics. Try Winter Crown to see a ring galaxy with steeply tilted orbits. The autopilot tour cycles through the current galaxy. The exploration log stores discoveries in this browser’s local storage.
+1. To visit Saturn, open **Settings**, turn on **Destination bar**, then select **Saturn** at the bottom of the screen. After the jump, drag across the sky to see how the rings change shape with your viewing angle. Scroll to move closer.
+2. The **Cosmic Scanner** opens near Saturn and types a single stream of text. It shows the description, readings, and Rocket and Light travel times before **Object details**. At light speed the trip takes about 71 minutes. The on-screen jump has its own cinematic duration.
+3. Select **Free Fly** in **Settings** to fly away from Saturn, or open **Galaxy Map** in Settings to search by name, shape, or physics. Try Winter Crown to see a ring galaxy with steeply tilted orbits. Open the **Exploration Log** from Settings to review your discoveries.
+
+Settings saves your startup mode, speed, audio, and cockpit display options in this browser. Enable **Free Fly helm** for on-screen thrust controls, or **Scanner controls** for Auto Tour, zoom buttons, and camera reset.
 
 ### Fly between galaxies
 
-Open **Galaxies**, check **Set a Free Fly course**, and select a galaxy. The ship points toward it. Hold **W** and **Shift** to fly there. The distance indicator counts down in scene units, and the destination's local systems appear as you enter. Press **G** in Free Fly to aim at your selected course or, with no course set, a galaxy ahead. With the course box cleared, selecting a galaxy jumps there directly.
+Open **Galaxy Map** in Settings, check **Set a Free Fly course**, and select a galaxy. The ship points toward it. Hold **W** and **Shift** to fly there. The distance indicator in the optional Free Fly helm counts down in scene units, and the destination's local systems appear as you enter. Press **G** in Free Fly to aim at your selected course or, with no course set, a galaxy ahead. With the course box cleared, selecting a galaxy jumps there directly.
+
+Between galaxies, hover over a galaxy's glow to read its Galaxy Map card beside the cursor.
+
+Inside a galaxy, fly close to a moon, a binary star component, or a named survey system to read its scanner entry and orbit it. Survey stars and planets use simulated catalog names. Discovering them keeps the Exploration Log's charted progress tied to the original destinations.
 
 ### Controls
 
 | Action | Control |
 | --- | --- |
 | Orbit a destination | Drag the sky or use the arrow keys. Scroll or use the zoom buttons to change distance. |
-| Look around in free flight | Move the mouse over the sky to aim. The view eases toward the reticle, more slowly between galaxies. Click and drag for direct steering anywhere, or drag on a touchscreen. |
-| Fly forward, backward, or sideways | Aim with the mouse reticle. W/S thrust along or against its direction, and A/D strafe across it. In free flight the arrow keys work too. |
-| Tilt around the horizontal axis | Hold Z to pitch up or X to pitch down. In Orbit and Galaxy View, the camera circles the selected body or galaxy while keeping it centered. |
+| Look around in free flight | Move the mouse crosshair over the sky to aim. Click and drag for direct steering, or drag on a touchscreen. Enable **Aiming ring** in Settings to see the selected direction as the view turns toward it. |
+| Identify and orbit an object | Hover over a charted object to see its name and type beside the cursor. In Free Fly, double-click the object shown in the Cosmic Scanner to enter Orbit immediately, or stay close and keep its center on-screen for two seconds. After leaving orbit, fly out of range before it can engage automatically again. |
+| Fly forward, backward, or sideways | W/S thrust along or against the selected aim direction, and A/D strafe across it. In Free Fly the arrow keys work too. |
+| Roll the view | Hold Z to roll left or X to roll right around the view axis. The roll builds speed as you hold the key and eases to a stop when you release it. |
 | Ascend, descend, or boost | Use E to ascend, Q to descend, and hold Shift while moving to boost. On touchscreens, hold the on-screen thrust or boost controls. |
 | Browse destinations | Use `[` and `]` for the previous and next stops. Keys 1–9 select the corresponding stop when available in the current galaxy. |
-| View the whole galaxy | Select the galaxy overview, then drag to rotate or scroll to zoom. |
+| View the whole galaxy | Enable **Galaxy View button** in Settings, then select **Galaxy View**. Drag to rotate or scroll to zoom. |
 | Hide or restore the interface | Press H for cinematic view. |
 
 ### Soundtrack
 
-Use **Toggle Space Audio** to start the current galaxy's ambient loop. The tracks crossfade when the active galaxy changes. Each of the 50 mixes combines original synthesized pads with excerpts from six licensed recordings. [Soundtrack credits](./assets/audio/credits.html)
+Space audio starts after your first click, tap, or key press. To mute it, turn off **Space audio** in Settings. The tracks crossfade when the active galaxy changes. Each of the 50 mixes combines original synthesized pads with excerpts from six licensed recordings. [Soundtrack credits](./assets/audio/credits.html)
 
 To rebuild the loops, run `python3 scripts/build_soundtracks.py /path/to/recordings` with NumPy, Node.js, FFmpeg, and MP3 copies of the six source titles named in the credits.
 

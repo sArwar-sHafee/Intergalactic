@@ -1,4 +1,4 @@
-import { state } from './state.js';
+import { preferences, state } from './state.js';
 
 const fadeSeconds = 2;
 let currentTrack;
@@ -56,7 +56,7 @@ export const audioEngine = {
   },
 
   playGalaxy(galaxyId) {
-    if (!state.audioEnabled || !this.ctx) return;
+    if (!preferences.audioEnabled || !this.ctx) return;
     if (pendingTrack?.galaxyId === galaxyId) return;
     releaseTrack(pendingTrack);
     pendingTrack = null;
@@ -100,7 +100,7 @@ export const audioEngine = {
   },
 
   playWarp(intergalactic) {
-    if (!state.audioEnabled || !this.ctx || !this.masterGain) return;
+    if (!preferences.audioEnabled || !this.ctx || !this.masterGain) return;
     try {
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -130,7 +130,7 @@ export const audioEngine = {
   },
 
   playClick() {
-    if (!state.audioEnabled || !this.ctx || !this.masterGain) return;
+    if (!preferences.audioEnabled || !this.ctx || !this.masterGain) return;
     try {
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();

@@ -1,23 +1,23 @@
 import { audioEngine } from './audio.js';
-import { aimAtGalaxy, centerFlightAim, enterFreeFlight, enterGalaxyOverview, enterOrbitMode, jumpToGalaxy, setFlightAim, warpToDestination } from './flight.js';
+import {
+  aimAtGalaxy, centerFlightAim, enterFreeFlight, enterGalaxyOverview, enterOrbitMode, jumpToGalaxy,
+  orbitScannedDestination, setFlightAim, warpToDestination
+} from './flight.js';
 import {
   buildGalaxyModalGrid, showToast, stopAutoTour, updateModeUI,
-  updatePassportUI, updateTelemetryUI, updateTelemetryVisibility
+  updatePassportUI, updateTelemetryVisibility
 } from './interface.js';
-import { camera, container, getOverviewDistance, renderer, webglAvailable } from './scene.js';
+import { camera, container, getOverviewDistance, pickSkyTarget, renderer, webglAvailable } from './scene.js';
+import { bindSettings } from './settings.js';
 import { getCurrentGalaxy, getDestination, saveVisited, state } from './state.js';
 
 export function bindEvents() {
   const overviewZoomLimit = () => Math.min(19200, getOverviewDistance() * 1.4);
   document.getElementById('btn-mode-orbit').addEventListener('click', enterOrbitMode);
-  document.getElementById('btn-mode-free').addEventListener('click', enterFreeFlight);
+  document.getElementById('btn-mode-free').addEventListener('click', () => enterFreeFlight());
   document.getElementById('btn-galaxy-overview').addEventListener('click', () => {
     if (state.flightMode === 'overview') enterOrbitMode();
     else enterGalaxyOverview();
-  });
-  document.getElementById('btn-free-fly-cta').addEventListener('click', () => {
-    if (state.flightMode === 'free') enterOrbitMode();
-    else enterFreeFlight();
   });
 
   const gModal = document.getElementById('galaxy-modal');
@@ -27,48 +27,40 @@ export function bindEvents() {
   document.getElementById('btn-aim-galaxy').classList.toggle('hidden', !webglAvailable);
   const closeGalaxyMap = () => {
     gModal.classList.add('hidden');
-    document.getElementById('btn-galaxy-map').focus();
+    document.getElementById('btn-settings').focus();
   };
   const chooseGalaxy = (id) => {
     closeGalaxyMap();
     if (setCourse.checked) aimAtGalaxy(id);
     else jumpToGalaxy(id);
   };
-  document.getElementById('btn-galaxy-map').addEventListener('click', () => {
+  const openGalaxyMap = () => {
+    state.keys = {};
     galaxySearch.value = '';
     setCourse.checked = false;
     buildGalaxyModalGrid(chooseGalaxy);
     gModal.classList.remove('hidden');
     galaxySearch.focus();
     audioEngine.playClick();
-  });
+  };
   galaxySearch.addEventListener('input', () => buildGalaxyModalGrid(chooseGalaxy, galaxySearch.value));
   document.getElementById('btn-close-galaxy-modal').addEventListener('click', closeGalaxyMap);
   document.getElementById('btn-done-galaxy-modal').addEventListener('click', closeGalaxyMap);
   gModal.addEventListener('click', (e) => { if (e.target === gModal) closeGalaxyMap(); });
   gModal.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeGalaxyMap(); });
 
-  document.getElementById('btn-prev-dest').addEventListener('click', () => {
+  function stepChartedDestination(direction) {
     stopAutoTour();
     const list = getCurrentGalaxy().destinations;
-    const idx = list.findIndex((d) => d.id === state.currentTargetId);
-    warpToDestination(list[(idx - 1 + list.length) % list.length].id);
-  });
-  document.getElementById('btn-next-dest').addEventListener('click', () => {
-    stopAutoTour();
-    const list = getCurrentGalaxy().destinations;
-    const idx = list.findIndex((d) => d.id === state.currentTargetId);
-    warpToDestination(list[(idx + 1) % list.length].id);
-  });
-
-  document.getElementById('btn-audio').addEventListener('click', () => {
-    state.audioEnabled = !state.audioEnabled;
-    audioEngine.setEnabled(state.audioEnabled);
-    document.getElementById('btn-audio').setAttribute('aria-pressed', String(state.audioEnabled));
-    document.getElementById('icon-audio-off').classList.toggle('hidden', state.audioEnabled);
-    document.getElementById('icon-audio-on').classList.toggle('hidden', !state.audioEnabled);
-    if (state.audioEnabled) audioEngine.playClick();
-  });
+    const target = getDestination(state.currentTargetId);
+    const index = list.findIndex((destination) =>
+      destination.id === target.id || (target.charted === false && destination.id === target.primaryId)
+    );
+    const next = index < 0 ? (direction > 0 ? 0 : list.length - 1) : (index + direction + list.length) % list.length;
+    warpToDestination(list[next].id);
+  }
+  document.getElementById('btn-prev-dest').addEventListener('click', () => stepChartedDestination(-1));
+  document.getElementById('btn-next-dest').addEventListener('click', () => stepChartedDestination(1));
 
   document.getElementById('btn-toggle-telemetry').addEventListener('click', () => {
     state.telemetryOpen = !state.telemetryOpen;
@@ -88,41 +80,33 @@ export function bindEvents() {
   document.getElementById('btn-hide-hud').addEventListener('click', () => toggleHud(false));
   document.getElementById('btn-restore-hud').addEventListener('click', () => toggleHud(true));
 
-  const modal = document.getElementById('passport-modal');
-  document.getElementById('btn-passport').addEventListener('click', () => {
+  const passport = document.getElementById('passport-modal');
+  const closePassportButton = document.getElementById('btn-close-passport');
+  let passportOpener;
+  const openPassport = () => {
+    passportOpener = document.activeElement;
+    state.keys = {};
     updatePassportUI(warpToDestination);
-    modal.classList.remove('hidden');
+    passport.classList.remove('hidden');
+    closePassportButton.focus();
     audioEngine.playClick();
-  });
-  document.getElementById('btn-close-passport').addEventListener('click', () => modal.classList.add('hidden'));
-  document.getElementById('btn-done-passport').addEventListener('click', () => modal.classList.add('hidden'));
+  };
+  const closePassport = () => {
+    passport.classList.add('hidden');
+    passportOpener?.focus();
+  };
+  document.getElementById('btn-passport').addEventListener('click', openPassport);
+  closePassportButton.addEventListener('click', closePassport);
+  document.getElementById('btn-done-passport').addEventListener('click', closePassport);
   document.getElementById('btn-reset-passport').addEventListener('click', () => {
     state.visitedIds = new Set([state.currentTargetId]);
     saveVisited();
     updatePassportUI(warpToDestination);
     showToast('Exploration log reset.', 'sky');
   });
-  modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
-
-  const slider = document.getElementById('warp-speed-slider');
-  slider.addEventListener('input', () => {
-    state.warpSpeedMultiplier = parseFloat(slider.value);
-    document.getElementById('warp-speed-readout').textContent = `${state.warpSpeedMultiplier.toFixed(2)}x`;
-  });
-
-  document.querySelectorAll('.prop-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.propulsion = btn.dataset.propulsion;
-      document.querySelectorAll('.prop-btn').forEach((b) => {
-        const active = b.dataset.propulsion === state.propulsion;
-        b.className = `prop-btn px-2 py-1 rounded-lg text-[10px] font-medium border transition-all cursor-pointer ${
-          active ? 'bg-sky-500/25 border-sky-400/50 text-sky-200' : 'border-slate-700/60 text-slate-400 hover:text-white'
-        }`;
-      });
-      updateTelemetryUI(getDestination(state.currentTargetId));
-      audioEngine.playClick();
-    });
-  });
+  passport.addEventListener('click', (e) => { if (e.target === passport) closePassport(); });
+  passport.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePassport(); });
+  const settingsDialog = bindSettings(openPassport, openGalaxyMap);
 
   document.getElementById('btn-zoom-in').addEventListener('click', () => {
     if (state.flightMode === 'overview') {
@@ -146,7 +130,7 @@ export function bindEvents() {
     const d = getDestination(state.currentTargetId);
     state.orbitYaw = 0.65;
     state.orbitPitch = 0.22;
-    state.orbitTilt = 0;
+    state.orbitRoll = 0;
     state.targetOrbitDist = d.orbitDist;
     if (state.flightMode !== 'orbit') enterOrbitMode();
   });
@@ -190,9 +174,11 @@ export function bindEvents() {
   function recordPointer(e) {
     state.lastPointerX = e.clientX;
     state.lastPointerY = e.clientY;
+    state.pointerOnSky = e.pointerType === 'mouse';
   }
 
   container.addEventListener('pointerenter', recordPointer);
+  container.addEventListener('pointerleave', () => { state.pointerOnSky = false; });
   container.addEventListener('pointerdown', (e) => {
     state.isDragging = true;
     if (state.flightMode === 'free') centerFlightAim();
@@ -207,11 +193,9 @@ export function bindEvents() {
     recordPointer(e);
     if (!state.isDragging) {
       if (e.pointerType === 'mouse' && state.flightMode === 'free' && webglAvailable) {
-        const rect = container.getBoundingClientRect();
-        const x = 2 * (e.clientX - rect.left) / rect.width - 1;
-        const y = 1 - 2 * (e.clientY - rect.top) / rect.height;
+        const x = 2 * e.clientX / window.innerWidth - 1;
+        const y = 1 - 2 * e.clientY / window.innerHeight;
         setFlightAim(Math.max(-1, Math.min(1, x)), Math.max(-1, Math.min(1, y)));
-        container.classList.add('flight-mouse-aim');
       }
       return;
     }
@@ -235,7 +219,13 @@ export function bindEvents() {
   container.addEventListener('pointerup', endDrag);
   container.addEventListener('pointercancel', endDrag);
   container.addEventListener('lostpointercapture', endDrag);
-  container.addEventListener('pointerleave', () => container.classList.remove('flight-mouse-aim'));
+
+  const orbitOnDoubleClick = (e) => {
+    if (e.button !== 0 || !webglAvailable || state.flightMode !== 'free' || e.target.closest('button, a')) return;
+    orbitScannedDestination(pickSkyTarget(e.clientX, e.clientY)?.destination);
+  };
+  container.addEventListener('dblclick', orbitOnDoubleClick);
+  document.getElementById('telemetry-panel').addEventListener('dblclick', orbitOnDoubleClick);
 
   container.addEventListener('wheel', (e) => {
     e.preventDefault();
@@ -251,11 +241,12 @@ export function bindEvents() {
   }, { passive: false });
 
   window.addEventListener('keydown', (e) => {
-    if (!gModal.classList.contains('hidden') || e.target === galaxySearch || e.key === 'Escape') return;
+    if (settingsDialog.open || !passport.classList.contains('hidden') || !gModal.classList.contains('hidden') || e.key === 'Escape') return;
+    if (e.target.closest?.('#scanner-scroll') && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', 'Space'].includes(e.code)) return;
     state.keys[e.code] = true;
 
     if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code) && state.flightMode !== 'free' && !state.isWarping) {
-      enterFreeFlight();
+      enterFreeFlight({ showHint: state.flightMode !== 'orbit' });
     }
 
     if (e.code === 'KeyH') {
@@ -263,15 +254,9 @@ export function bindEvents() {
     } else if (e.code === 'KeyG' && state.flightMode === 'free' && !e.repeat) {
       aimAtGalaxy();
     } else if (e.code === 'BracketRight') {
-      stopAutoTour();
-      const list = getCurrentGalaxy().destinations;
-      const idx = list.findIndex((d) => d.id === state.currentTargetId);
-      warpToDestination(list[(idx + 1) % list.length].id);
+      stepChartedDestination(1);
     } else if (e.code === 'BracketLeft') {
-      stopAutoTour();
-      const list = getCurrentGalaxy().destinations;
-      const idx = list.findIndex((d) => d.id === state.currentTargetId);
-      warpToDestination(list[(idx - 1 + list.length) % list.length].id);
+      stepChartedDestination(-1);
     } else if (e.key >= '1' && e.key <= '9') {
       const list = getCurrentGalaxy().destinations;
       const target = list[parseInt(e.key, 10) - 1];
@@ -288,7 +273,7 @@ export function bindEvents() {
   window.addEventListener('blur', () => {
     state.keys = {};
     state.isDragging = false;
-    container.classList.remove('flight-mouse-aim');
+    state.pointerOnSky = false;
   });
 
   window.addEventListener('resize', () => {

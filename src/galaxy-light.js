@@ -87,7 +87,7 @@ export function createGalaxyLight(galaxy, count, rand = mulberry32(catalogSeed(g
   const haze = points(new Float32Array(hazePositions), new Float32Array(hazeColors));
   const light = new THREE.Group();
   light.add(haze, stars);
-  light.userData = { stars, haze, detail: count / 9000 };
+  light.userData = { galaxy, radius: galaxyRadius(galaxy), stars, haze, detail: count / 9000 };
   return light;
 }
 
