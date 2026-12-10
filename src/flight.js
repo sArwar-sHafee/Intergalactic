@@ -3,7 +3,7 @@ import { audioEngine } from './audio.js';
 import { galaxyRadius } from './galaxy-light.js';
 import { applyFlightGravity } from './physics.js';
 import {
-  buildDestinationDock, buildGalaxyQuickBar, getDisplayedScannerTarget, setScannerTarget, showToast, stopAutoTour,
+  buildDestinationDock, buildGalaxyQuickBar, getDisplayedScannerTarget, setFlightStatus, setScannerTarget, showToast, stopAutoTour,
   updateDockUI, updateModeUI, updatePassportUI, updateTargetUI
 } from './interface.js';
 import {
@@ -28,6 +28,8 @@ const warpAnim = {
 const orbitTargetMotion = new THREE.Vector3();
 const captureOffset = new THREE.Vector3();
 const captureScreenPoint = new THREE.Vector3();
+const captureTargetPosition = new THREE.Vector3();
+const captureTargetVelocity = new THREE.Vector3();
 const previousOrbitView = new THREE.Quaternion();
 const orbitDwellSeconds = 2;
 const scannerRangeMultiplier = 2.2;
@@ -54,6 +56,7 @@ let captureTarget = null;
 let captureElapsed = 0;
 let releasedOrbitTargetId = null;
 let orbitSettleTime = 0;
+let orbitApproach = null;
 
 function computeOrbitOffset(yaw, pitch, dist) {
   return new THREE.Vector3(
@@ -201,6 +204,7 @@ export function positionCameraForOrbit(dest, snap) {
 
 export function enterGalaxyOverview() {
   stopAutoTour();
+  orbitApproach = null;
   state.isWarping = false;
   state.flightMode = 'overview';
   setScannerTarget(null);
@@ -212,7 +216,7 @@ export function enterGalaxyOverview() {
   camera.updateProjectionMatrix();
   updateModeUI();
   audioEngine.playClick();
-  document.getElementById('status-badge-text').textContent = 'GALAXY VIEW';
+  setFlightStatus('GALAXY VIEW');
   showToast(`Viewing ${getCurrentGalaxy().name} — drag to inspect its star systems.`, 'purple');
 }
 
@@ -228,6 +232,7 @@ export function jumpToGalaxy(galaxyId, targetDestId) {
   clearTimeout(jumpTimer);
   jumpTimer = null;
   clearTimeout(arrivalTimer);
+  orbitApproach = null;
   const flash = document.getElementById('galaxy-flash');
   if (isSameGalaxy) {
     flash.classList.remove('active');
@@ -238,7 +243,7 @@ export function jumpToGalaxy(galaxyId, targetDestId) {
   audioEngine.playWarp(true);
   setScannerTarget(null);
   flash.classList.add('active');
-  document.getElementById('status-badge-text').textContent = 'INTERGALACTIC JUMP';
+  setFlightStatus('INTERGALACTIC JUMP');
 
   jumpTimer = setTimeout(() => {
     jumpTimer = null;
@@ -265,15 +270,11 @@ export function jumpToGalaxy(galaxyId, targetDestId) {
 
     refreshGalaxyControls(targetDest);
     drawFallback2D?.();
+    setFlightStatus('IN ORBIT');
 
     showToast(`Arrived inside ${galaxy.name} (${galaxy.distanceLabel})`, 'purple');
 
-    arrivalTimer = setTimeout(() => {
-      flash.classList.remove('active');
-      if (state.flightMode === 'orbit' && !state.isWarping) {
-        document.getElementById('status-badge-text').textContent = 'IN ORBIT';
-      }
-    }, 260);
+    arrivalTimer = setTimeout(() => flash.classList.remove('active'), 260);
   }, 360);
 }
 
@@ -287,6 +288,7 @@ export function warpToDestination(id) {
   }
 
   audioEngine.playWarp(false);
+  orbitApproach = null;
   orbitSettleTime = 0;
   setScannerTarget(webglAvailable ? null : dest);
   state.currentTargetId = dest.id;
@@ -333,33 +335,89 @@ export function warpToDestination(id) {
   state.isWarping = true;
 
   document.getElementById('warp-vignette').classList.add('active');
-  document.getElementById('status-badge-text').textContent = 'WARP ENGAGED';
+  setFlightStatus('WARP ENGAGED');
 }
 
-function captureNearbyOrbit(destination) {
+function prepareOrbitApproach(offset, minimumDistance) {
+  const distance = offset.length();
+  const viewBack = new THREE.Vector3(0, 0, 1).applyQuaternion(camera.quaternion);
+  const away = distance > 0 ? offset.clone().divideScalar(distance) : viewBack;
+  // The path follows the moving target, so coast with the velocity relative to it.
+  const velocity = state.freeVelocity.clone().sub(captureTargetVelocity);
+  const speed = velocity.length();
+  const turnAngle = viewBack.angleTo(away);
+  const clearance = Math.min(distance, minimumDistance * 0.8);
+  const duration = Math.min(9, 4.5 + 2 * turnAngle
+    + Math.min(3, 1.5 * speed / Math.max(distance, 8))
+    + Math.max(0, 1 - distance / minimumDistance));
+
+  // Keep the initial velocity where there is room to coast.
+  const inwardSpeed = -velocity.dot(away);
+  if (inwardSpeed > 0 && distance === clearance) velocity.addScaledVector(away, inwardSpeed);
+  const clearanceTime = inwardSpeed > 0 && distance > clearance ? (distance - clearance) / inwardSpeed : Infinity;
+  const coastTime = Math.min(duration / 4, distance * 0.45 / (velocity.length() || 1), clearanceTime);
+
+  return {
+    offset: offset.clone(), velocity, coastTime, clearance, duration, elapsed: 0,
+    startView: camera.quaternion.clone(), startFov: camera.fov
+  };
+}
+
+function captureNearbyOrbit(destination, automatic = false) {
   trackFlyby(destination);
   setScannerTarget(destination);
   captureOffset.subVectors(camera.position, getDestinationPosition(destination));
+  const minimumDistance = destination.radius * 1.4;
+  orbitApproach = automatic ? prepareOrbitApproach(captureOffset, minimumDistance) : null;
+  if (orbitApproach) captureOffset.addScaledVector(orbitApproach.velocity, orbitApproach.coastTime);
   state.orbitYaw = Math.atan2(captureOffset.x, captureOffset.z);
   const horizontal = Math.hypot(captureOffset.x, captureOffset.z);
   state.orbitPitch = THREE.MathUtils.clamp(Math.atan2(captureOffset.y, horizontal), -1.25, 1.25);
   state.orbitRoll = state.freeRoll;
-  const distance = Math.max(destination.radius * 1.4, captureOffset.length());
+  const distance = Math.max(minimumDistance, captureOffset.length());
   state.orbitDist = distance;
   state.targetOrbitDist = distance;
   state.flightMode = 'orbit';
   state.lastInteractionTime = Date.now();
   state.freeVelocity.set(0, 0, 0);
   centerFlightAim();
-  orbitSettleTime = 0.5;
+  orbitSettleTime = automatic ? 0 : 0.5;
+  document.getElementById('warp-vignette').classList.remove('active');
 
   updateModeUI();
   updateTargetUI(destination);
-  document.getElementById('status-badge-text').textContent = 'IN ORBIT';
+  setFlightStatus(automatic ? 'ENTERING ORBIT' : 'IN ORBIT');
+  if (automatic) document.getElementById('header-speed').textContent = 'Coasting';
+}
+
+function advanceOrbitApproach(destination, dt) {
+  const approach = orbitApproach;
+  approach.elapsed += dt;
+  const blend = THREE.MathUtils.smootherstep(approach.elapsed, 0, approach.duration);
+  const coast = approach.coastTime > 0 ? approach.coastTime * -Math.expm1(-approach.elapsed / approach.coastTime) : 0;
+  const { orbitYaw, orbitPitch, orbitRoll, orbitDist } = state;
+  const target = getDestinationPosition(destination);
+  const goal = computeOrbitOffset(orbitYaw, orbitPitch, orbitDist);
+  captureOffset.copy(approach.offset).addScaledVector(approach.velocity, coast).lerp(goal, blend);
+  if (captureOffset.lengthSq() < approach.clearance ** 2) captureOffset.setLength(approach.clearance);
+  camera.position.copy(target).add(captureOffset);
+  lookAtOrbitTarget(target, orbitYaw, orbitPitch, orbitRoll);
+  previousOrbitView.copy(approach.startView).slerp(camera.quaternion, blend);
+  camera.quaternion.copy(previousOrbitView);
+  camera.fov = THREE.MathUtils.lerp(approach.startFov, 58, blend);
+  camera.updateProjectionMatrix();
+
+  if (blend >= 1) {
+    orbitApproach = null;
+    state.lastInteractionTime = Date.now();
+    setFlightStatus('IN ORBIT');
+    updateTargetUI(destination);
+  }
 }
 
 export function orbitScannedDestination(destination) {
-  if (!destination || state.flightMode !== 'free' || jumpTimer !== null || getDisplayedScannerTarget() !== destination) return;
+  if (!destination || (state.flightMode !== 'free' && !orbitApproach)
+    || jumpTimer !== null || getDisplayedScannerTarget() !== destination) return;
   const range = destination.orbitDist * scannerRangeMultiplier;
   const distance = camera.position.distanceTo(getDestinationPosition(destination));
   if (getScannerDistance(destination, camera.position, distance) > range) return;
@@ -436,10 +494,14 @@ function updateNearbyDestination(dt) {
   if (candidate !== captureTarget || !candidate) {
     captureTarget = candidate;
     captureElapsed = 0;
+    if (candidate) captureTargetPosition.copy(getDestinationPosition(candidate));
     return;
   }
+  const position = getDestinationPosition(candidate);
+  captureTargetVelocity.subVectors(position, captureTargetPosition).divideScalar(dt || 1);
+  captureTargetPosition.copy(position);
   captureElapsed += dt;
-  if (captureElapsed >= orbitDwellSeconds) captureNearbyOrbit(candidate);
+  if (captureElapsed >= orbitDwellSeconds) captureNearbyOrbit(candidate, true);
 }
 
 let lastTime = performance.now();
@@ -454,7 +516,7 @@ function animate(now) {
   if (!webglAvailable) return;
 
   const target = getDestination(state.currentTargetId);
-  const followsTarget = !state.isWarping && state.flightMode === 'orbit';
+  const followsTarget = !state.isWarping && !orbitApproach && state.flightMode === 'orbit';
   if (followsTarget) orbitTargetMotion.copy(getDestinationPosition(target)).negate();
   advanceScene(worldDt);
   if (followsTarget) {
@@ -463,7 +525,6 @@ function animate(now) {
   }
 
   const speedEl = document.getElementById('header-speed');
-  const badgeEl = document.getElementById('status-badge-text');
   const rollStep = advanceRoll(worldDt);
 
   if (state.isWarping) {
@@ -499,7 +560,7 @@ function animate(now) {
       camera.updateProjectionMatrix();
       updateWarpStreaks(0);
       document.getElementById('warp-vignette').classList.remove('active');
-      badgeEl.textContent = 'IN ORBIT';
+      setFlightStatus('IN ORBIT');
       speedEl.textContent = target.orbitalVelKms > 0 ? `${target.orbitalVelKms} km/s` : 'Orbital Hold';
     }
   } else if (state.flightMode === 'overview') {
@@ -521,16 +582,20 @@ function animate(now) {
     if (state.keys['ArrowUp']) { state.orbitPitch = Math.min(1.25, state.orbitPitch + 1.2 * dt); state.lastInteractionTime = Date.now(); }
     if (state.keys['ArrowDown']) { state.orbitPitch = Math.max(-1.25, state.orbitPitch - 1.2 * dt); state.lastInteractionTime = Date.now(); }
 
-    if (!state.isDragging && Date.now() - state.lastInteractionTime > 2500) {
+    if (!orbitApproach && !state.isDragging && Date.now() - state.lastInteractionTime > 2500) {
       state.orbitYaw += 0.14 * dt;
     }
     state.orbitDist += (state.targetOrbitDist - state.orbitDist) * Math.min(1, dt * 8);
-    if (orbitSettleTime > 0) previousOrbitView.copy(camera.quaternion);
-    positionCameraForOrbit(target, false);
-    if (orbitSettleTime > 0) {
-      previousOrbitView.slerp(camera.quaternion, -Math.expm1(-12 * worldDt));
-      camera.quaternion.copy(previousOrbitView);
-      orbitSettleTime -= worldDt;
+    if (orbitApproach) {
+      advanceOrbitApproach(target, worldDt);
+    } else {
+      if (orbitSettleTime > 0) previousOrbitView.copy(camera.quaternion);
+      positionCameraForOrbit(target, false);
+      if (orbitSettleTime > 0) {
+        previousOrbitView.slerp(camera.quaternion, -Math.expm1(-12 * worldDt));
+        camera.quaternion.copy(previousOrbitView);
+        orbitSettleTime -= worldDt;
+      }
     }
     const nearTarget = camera.position.distanceToSquared(getDestinationPosition(target))
       <= (target.orbitDist * scannerRangeMultiplier) ** 2;
@@ -596,21 +661,19 @@ function animate(now) {
 
     const speedMag = state.freeVelocity.length();
     const boostRatio = Math.min(1, speedMag / 190);
+    const boosting = isBoost && speedMag > 25;
     camera.fov = 58 + boostRatio * 20;
     camera.updateProjectionMatrix();
     if (preferences.showFlightReticle) projectFlightReticle();
-    updateWarpStreaks(isBoost && speedMag > 25 ? boostRatio : 0);
+    updateWarpStreaks(boosting ? boostRatio : 0);
 
-    if (isBoost && speedMag > 25) {
-      document.getElementById('warp-vignette').classList.add('active');
-      badgeEl.textContent = intergalactic > 0.6 ? 'INTERGALACTIC BOOST' : 'HYPER-BOOST';
-      speedEl.textContent = `${(speedMag * 2.4).toFixed(1)}× c`;
-    } else {
-      document.getElementById('warp-vignette').classList.remove('active');
-      badgeEl.textContent = intergalactic > 0.35 ? 'INTERGALACTIC FLIGHT' : 'FREE FLY';
-      speedEl.textContent = `${(speedMag * 1200).toFixed(0)} km/s`;
+    document.getElementById('warp-vignette').classList.toggle('active', boosting);
+    speedEl.textContent = boosting ? `${(speedMag * 2.4).toFixed(1)}× c` : `${(speedMag * 1200).toFixed(0)} km/s`;
+    if (jumpTimer === null) {
+      let status = intergalactic > 0.35 ? 'INTERGALACTIC FLIGHT' : 'FREE FLY';
+      if (boosting) status = intergalactic > 0.6 ? 'INTERGALACTIC BOOST' : 'HYPER-BOOST';
+      setFlightStatus(atBoundary ? 'CHART LIMIT' : status);
     }
-    if (atBoundary) badgeEl.textContent = 'CHART LIMIT';
 
     updateNearbyDestination(worldDt);
   }
@@ -623,6 +686,7 @@ function animate(now) {
 export function enterFreeFlight({ announce = true, showHint = announce } = {}) {
   if (!webglAvailable) return;
   releasedOrbitTargetId = announce && state.flightMode === 'orbit' ? state.currentTargetId : null;
+  orbitApproach = null;
   captureTarget = null;
   captureElapsed = 0;
   stopAutoTour();

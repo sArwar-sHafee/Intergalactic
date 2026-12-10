@@ -1,11 +1,17 @@
 import { ALL_DESTINATIONS, GALAXIES } from '../components/index.js';
 import { getDestinationDetails } from './destination-details.js';
 import { renderGalaxyCard } from './galaxy-card.js';
-import { getCurrentGalaxy, preferences, state } from './state.js';
+import { getGalaxyObjectCount } from './scene.js';
+import { getCurrentGalaxy, getObservedDestinations, preferences, state } from './state.js';
 import { setStreamText, streamText } from './text-stream.js';
 
 const scannerSpeeds = { rocket: 11.2, light: 299792.458 };
 const scannerCharacterInterval = 6;
+const flightStatus = document.getElementById('flight-status');
+const flightStatusBadge = document.getElementById('status-badge-text');
+let displayedGalaxyId;
+let displayedTargetId;
+let flightStatusTimer;
 let scannerTarget = null;
 let displayedScannerTarget = null;
 let cancelScannerStream;
@@ -26,10 +32,37 @@ function formatTravelTime(distance, speed) {
   return `${(years / 1e9).toFixed(1)}B yrs`;
 }
 
+function refreshFlightStatus() {
+  flightStatus.classList.remove('is-idle');
+  clearTimeout(flightStatusTimer);
+  flightStatusTimer = setTimeout(() => flightStatus.classList.add('is-idle'), 5000);
+}
+
+export function setFlightStatus(status) {
+  if (flightStatusBadge.textContent === status) return;
+  flightStatusBadge.textContent = status;
+  refreshFlightStatus();
+}
+
+export function updateGalaxyObjectCount() {
+  const count = getGalaxyObjectCount();
+  document.getElementById('header-galaxy-count').textContent = `${count.toLocaleString()} ${count === 1 ? 'object' : 'objects'}`;
+}
+
 export function updateTargetUI(dest) {
   const galaxy = getCurrentGalaxy();
-  document.getElementById('header-galaxy-name').textContent = galaxy.name;
-  document.getElementById('header-target-name').textContent = dest.name;
+  const galaxyChanged = displayedGalaxyId !== galaxy.id;
+  const targetChanged = displayedTargetId !== dest.id;
+  if (galaxyChanged) {
+    displayedGalaxyId = galaxy.id;
+    document.getElementById('header-galaxy-name').textContent = galaxy.name;
+    updateGalaxyObjectCount();
+  }
+  if (targetChanged) {
+    displayedTargetId = dest.id;
+    document.getElementById('header-target-name').textContent = dest.name;
+  }
+  if (galaxyChanged || targetChanged) refreshFlightStatus();
   if (!state.isWarping && state.flightMode === 'orbit') {
     document.getElementById('header-speed').textContent = dest.orbitalVelKms > 0 ? `${dest.orbitalVelKms} km/s` : 'Orbital Hold';
   }
@@ -128,7 +161,7 @@ export function buildGalaxyModalGrid(onChooseGalaxy, query = '') {
 export function buildDestinationDock(onChooseDestination) {
   const dock = document.getElementById('destination-dock');
   dock.innerHTML = '';
-  const list = getCurrentGalaxy().destinations;
+  const list = [...getCurrentGalaxy().destinations, ...getObservedDestinations()];
   list.forEach((d, idx) => {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -137,7 +170,7 @@ export function buildDestinationDock(onChooseDestination) {
     btn.title = `Warp to ${d.name}${idx < 9 ? ` (Key ${idx + 1})` : ''}`;
     btn.innerHTML = `
       <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${d.color}; box-shadow: 0 0 8px ${d.color}88;"></span>
-      <span>${d.shortName}</span>
+      <span>${d.shortName ?? d.name}</span>
     `;
     btn.addEventListener('click', () => {
       stopAutoTour();
@@ -162,7 +195,7 @@ export function updateModeUI() {
   const overviewBtn = document.getElementById('btn-galaxy-overview');
   const freePanel = document.getElementById('free-flight-panel');
   const reticle = document.getElementById('flight-reticle');
-  const modeSelect = document.getElementById('settings-flight-mode');
+  const modeSwitch = document.getElementById('settings-flight-mode');
 
   const isOrbit = state.flightMode === 'orbit';
   const isFree = state.flightMode === 'free';
@@ -181,8 +214,8 @@ export function updateModeUI() {
   freePanel.hidden = !isFree || !preferences.showFreeFlyHelm;
   reticle.classList.toggle('visible', isFree && preferences.showFlightReticle);
   document.getElementById('space-container').classList.toggle('free-flight', isFree);
-  modeSelect.querySelector('option[value="overview"]').hidden = !isOverview;
-  modeSelect.value = state.flightMode;
+  modeSwitch.checked = isFree;
+  document.getElementById('settings-current-mode').textContent = isFree ? 'Free Fly' : isOverview ? 'Galaxy View' : 'Orbit';
 }
 
 export function updateTelemetryVisibility() {
@@ -218,7 +251,7 @@ export function getDisplayedScannerTarget() {
 export function updatePassportUI(onChooseDestination) {
   const count = state.visitedIds.size;
   const total = ALL_DESTINATIONS.length;
-  document.getElementById('passport-summary').textContent = `Visit ${total} charted destinations across ${GALAXIES.length} galaxies, or explore survey systems in Free Fly.`;
+  document.getElementById('passport-summary').textContent = `Visit ${total} charted destinations across ${GALAXIES.length} galaxies.`;
   document.getElementById('passport-counter').textContent = `${count} / ${total} Explored`;
   document.getElementById('passport-bar').style.width = `${(count / total) * 100}%`;
 

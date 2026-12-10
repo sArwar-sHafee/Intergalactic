@@ -1,8 +1,8 @@
 import { audioEngine } from './audio.js';
 import { enterFreeFlight, enterOrbitMode } from './flight.js';
-import { revealActiveGalaxyChip, updateDockUI, updateModeUI } from './interface.js';
-import { webglAvailable } from './scene.js';
-import { preferences, savePreferences, state } from './state.js';
+import { revealActiveGalaxyChip, updateDockUI, updateGalaxyObjectCount, updateModeUI } from './interface.js';
+import { setSimulatedObjectsVisible, webglAvailable } from './scene.js';
+import { preferences, resetPreferences, savePreferences, state } from './state.js';
 
 const cockpitControls = {
   showGalaxyView: 'btn-galaxy-overview',
@@ -16,6 +16,10 @@ const cockpitControls = {
 export function bindSettings(openExplorationLog, openGalaxyMap) {
   const dialog = document.getElementById('settings-dialog');
   const mode = document.getElementById('settings-flight-mode');
+  const startupMode = document.getElementById('settings-startup-mode');
+  const updateStartupMode = () => {
+    startupMode.textContent = preferences.startupMode === 'free' ? 'Starts in Free Fly' : 'Starts in Orbit';
+  };
   mode.disabled = !webglAvailable;
 
   document.getElementById('btn-settings').addEventListener('click', () => {
@@ -23,29 +27,25 @@ export function bindSettings(openExplorationLog, openGalaxyMap) {
     dialog.showModal();
   });
   mode.addEventListener('change', () => {
-    if (mode.value === 'free') enterFreeFlight();
-    else enterOrbitMode();
-  });
-
-  const startupMode = document.getElementById('settings-startup-mode');
-  startupMode.value = preferences.startupMode;
-  startupMode.addEventListener('change', () => {
-    preferences.startupMode = startupMode.value;
+    preferences.startupMode = mode.checked ? 'free' : 'orbit';
+    updateStartupMode();
     savePreferences();
+    if (mode.checked) enterFreeFlight();
+    else enterOrbitMode();
   });
 
   const slider = document.getElementById('warp-speed-slider');
   const speedReadout = document.getElementById('warp-speed-readout');
-  slider.value = preferences.warpSpeedMultiplier;
-  speedReadout.value = `${preferences.warpSpeedMultiplier.toFixed(2)}×`;
+  const updateSpeedReadout = () => {
+    speedReadout.value = `${preferences.warpSpeedMultiplier.toFixed(2)}×`;
+  };
   slider.addEventListener('input', () => {
     preferences.warpSpeedMultiplier = slider.valueAsNumber;
-    speedReadout.value = `${preferences.warpSpeedMultiplier.toFixed(2)}×`;
+    updateSpeedReadout();
     savePreferences();
   });
 
   const audio = document.getElementById('settings-audio');
-  audio.checked = preferences.audioEnabled;
   audio.addEventListener('change', () => {
     preferences.audioEnabled = audio.checked;
     audioEngine.setEnabled(audio.checked);
@@ -63,28 +63,48 @@ export function bindSettings(openExplorationLog, openGalaxyMap) {
     window.addEventListener('keydown', startAudio, options);
   }
 
-  for (const checkbox of dialog.querySelectorAll('[data-display-setting]')) {
+  const displaySettings = dialog.querySelectorAll('[data-display-setting]');
+  function applyDisplaySetting(checkbox) {
     const setting = checkbox.dataset.displaySetting;
     const controlId = cockpitControls[setting];
     const control = controlId ? document.getElementById(controlId) : null;
     checkbox.checked = preferences[setting];
+    if (control) {
+      control.hidden = !checkbox.checked || checkbox.disabled;
+      if (!control.hidden && setting === 'showGalaxyBar') revealActiveGalaxyChip();
+      if (!control.hidden && setting === 'showDestinationBar') updateDockUI();
+    } else if (setting === 'showSimulatedObjects') {
+      setSimulatedObjectsVisible(checkbox.checked);
+      updateGalaxyObjectCount();
+    } else {
+      updateModeUI();
+    }
+  }
+
+  for (const checkbox of displaySettings) {
     checkbox.disabled = checkbox.hasAttribute('data-requires-webgl') && !webglAvailable;
-    const apply = () => {
-      if (control) {
-        control.hidden = !checkbox.checked || checkbox.disabled;
-        if (!control.hidden && setting === 'showGalaxyBar') revealActiveGalaxyChip();
-        if (!control.hidden && setting === 'showDestinationBar') updateDockUI();
-      } else {
-        updateModeUI();
-      }
-    };
-    apply();
     checkbox.addEventListener('change', () => {
-      preferences[setting] = checkbox.checked;
-      apply();
+      preferences[checkbox.dataset.displaySetting] = checkbox.checked;
+      applyDisplaySetting(checkbox);
       savePreferences();
     });
   }
+
+  function syncPreferences() {
+    updateStartupMode();
+    slider.value = preferences.warpSpeedMultiplier;
+    updateSpeedReadout();
+    audio.checked = preferences.audioEnabled;
+    displaySettings.forEach(applyDisplaySetting);
+  }
+
+  syncPreferences();
+  document.getElementById('btn-reset-settings').addEventListener('click', () => {
+    resetPreferences();
+    audioEngine.setEnabled(preferences.audioEnabled);
+    if (webglAvailable && state.flightMode !== 'orbit') enterOrbitMode();
+    syncPreferences();
+  });
 
   document.getElementById('btn-settings-passport').addEventListener('click', () => {
     dialog.close();

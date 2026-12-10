@@ -73,6 +73,18 @@ html, body {
   pointer-events: none;
   transform: translateY(6px);
 }
+#flight-status {
+  transition: opacity 0.2s ease-out;
+}
+#flight-status.is-idle:not(:hover) {
+  opacity: 0.4;
+  transition-duration: 0.55s;
+}
+@media (prefers-reduced-motion: reduce) {
+  #flight-status {
+    transition: none;
+  }
+}
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -222,6 +234,25 @@ html, body {
   accent-color: #38bdf8;
   cursor: pointer;
 }
+.settings-switch {
+  appearance: none;
+  flex: none;
+  width: 2.5rem;
+  height: 1.375rem;
+  border: 1px solid #64748b;
+  border-radius: 999px;
+  background: radial-gradient(circle, #e2e8f0 62%, transparent 66%) left 0.15rem center / 0.95rem 0.95rem no-repeat #172638;
+  cursor: pointer;
+}
+.settings-switch:checked {
+  border-color: #38bdf8;
+  background-color: #075985;
+  background-position: right 0.15rem center;
+}
+.settings-switch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 input[type="range"].space-slider {
   -webkit-appearance: none;
   appearance: none;
@@ -243,11 +274,4 @@ input[type="range"].space-slider::-webkit-slider-thumb {
 #settings-dialog :focus-visible {
   outline: 2px solid #38bdf8;
   outline-offset: 3px;
-}
-@keyframes pulseGlow {
-  0%, 100% { opacity: 0.7; }
-  50% { opacity: 1; }
-}
-.pulse-dot {
-  animation: pulseGlow 2.2s ease-in-out infinite;
 }

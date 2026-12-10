@@ -13,29 +13,31 @@
   <script type="importmap">
     {
       "imports": {
-        "./components/index.js": "./components/index.js?v=50.3",
+        "./components/index.js": "./components/index.js?v=50.20",
+        "./components/milky-way/index.js": "./components/milky-way/index.js?v=50.20",
+        "./components/milky-way/observed-systems.js": "./components/milky-way/observed-systems.js?v=50.22",
         "./src/app.js": "./src/app.js?v=50.13",
         "./src/audio.js": "./src/audio.js?v=50.12",
-        "./src/destination-details.js": "./src/destination-details.js?v=50.18",
+        "./src/destination-details.js": "./src/destination-details.js?v=50.20",
         "./src/destination-meshes.js": "./src/destination-meshes.js?v=50.18",
-        "./src/flight.js": "./src/flight.js?v=50.18",
+        "./src/flight.js": "./src/flight.js?v=50.23",
         "./src/galaxy-shape.js": "./src/galaxy-shape.js?v=50.3",
         "./src/asteroids.js": "./src/asteroids.js?v=50.18",
-        "./src/input.js": "./src/input.js?v=50.18",
-        "./src/interface.js": "./src/interface.js?v=50.18",
+        "./src/input.js": "./src/input.js?v=50.23",
+        "./src/interface.js": "./src/interface.js?v=50.23",
         "./src/local-destinations.js": "./src/local-destinations.js?v=50.18",
-        "./src/scene.js": "./src/scene.js?v=50.18",
-        "./src/settings.js": "./src/settings.js?v=50.13",
+        "./src/scene.js": "./src/scene.js?v=50.23",
+        "./src/settings.js": "./src/settings.js?v=50.23",
         "./src/space-assets.js": "./src/space-assets.js?v=50.18",
         "./src/starfield.js": "./src/starfield.js?v=50.3",
-        "./src/state.js": "./src/state.js?v=50.18",
-        "./src/survey-systems.js": "./src/survey-systems.js?v=50.18",
+        "./src/state.js": "./src/state.js?v=50.21",
+        "./src/survey-systems.js": "./src/survey-systems.js?v=50.22",
         "./src/text-stream.js": "./src/text-stream.js?v=50.17",
         "./src/universe.js": "./src/universe.js?v=50.17"
       }
     }
   </script>
-  <link rel="stylesheet" href="./styles.css?v=50.12" />
+  <link rel="stylesheet" href="./styles.css?v=50.24" />
 </head>
 <body class="antialiased selection:bg-sky-500/30">
   <!-- 3D Viewport -->
@@ -76,26 +78,15 @@
 
     <!-- TOP NAVIGATION BAR -->
     <header class="hud-layer hud-fade pointer-events-auto flex items-center justify-between gap-2 flex-wrap sm:flex-nowrap">
-      <!-- Brand + Live Galaxy/Target Status -->
-      <div class="glass-panel rounded-2xl px-3 py-2 flex items-center gap-2.5 min-w-0">
-        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 via-indigo-500 to-purple-600 flex items-center justify-center shrink-0 shadow-lg shadow-sky-500/25">
-          <i data-lucide="orbit" class="w-4 h-4 text-white"></i>
+      <div id="flight-status" class="glass-panel rounded-xl px-3 py-2 min-w-0 max-w-full">
+        <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+          <h1 id="header-galaxy-name" class="text-xs sm:text-sm text-purple-300 font-semibold truncate">Milky Way</h1>
+          <span id="header-galaxy-count" class="text-[11px] text-slate-300 whitespace-nowrap"></span>
         </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <h1 class="text-xs sm:text-sm font-bold tracking-[0.16em] text-white uppercase">ASTRALIS</h1>
-            <span class="hidden sm:inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/25">
-              <span class="w-1.5 h-1.5 rounded-full bg-sky-400 pulse-dot"></span>
-              <span id="status-badge-text">IN ORBIT</span>
-            </span>
-          </div>
-          <div class="flex items-center gap-1.5 text-[11px] text-slate-400 truncate">
-            <span id="header-galaxy-name" class="text-purple-300 font-medium truncate">Milky Way</span>
-            <span class="text-slate-600">›</span>
-            <span id="header-target-name" class="text-slate-100 font-medium truncate">Earth</span>
-            <span class="text-slate-600 hidden sm:inline">•</span>
-            <span id="header-speed" class="font-mono text-sky-300 hidden sm:inline">29.8 km/s</span>
-          </div>
+        <div class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px]">
+          <span id="header-target-name" class="text-slate-100 font-medium truncate">Earth</span>
+          <span id="header-speed" class="font-mono text-sky-300 whitespace-nowrap">29.8 km/s</span>
+          <span id="status-badge-text" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/25 whitespace-nowrap">IN ORBIT</span>
         </div>
       </div>
 
@@ -327,31 +318,24 @@
 
       <section aria-labelledby="settings-flight-title" class="mb-4">
         <h3 id="settings-flight-title" class="text-xs font-semibold tracking-wider uppercase text-sky-300 mb-2">Flight</h3>
-        <div class="grid sm:grid-cols-2 sm:gap-x-5">
-          <div class="settings-option">
-            <label for="settings-flight-mode">Flight mode</label>
-            <select id="settings-flight-mode" class="rounded-lg border border-slate-600 bg-slate-900 px-2 py-1.5 text-sm text-white">
-              <option value="free">Free Fly</option>
-              <option value="orbit">Orbit</option>
-              <option value="overview" disabled hidden>Galaxy View</option>
-            </select>
-          </div>
-          <div class="settings-option">
-            <label for="settings-startup-mode">Start in</label>
-            <select id="settings-startup-mode" class="rounded-lg border border-slate-600 bg-slate-900 px-2 py-1.5 text-sm text-white">
-              <option value="free">Free Fly</option>
-              <option value="orbit">Orbit</option>
-            </select>
-          </div>
-        </div>
+        <label class="settings-option">
+          <span>
+            Flight mode
+            <span id="settings-startup-mode" class="settings-detail">Starts in Orbit</span>
+          </span>
+          <span class="flex items-center gap-2">
+            <span id="settings-current-mode" class="text-sm text-sky-200" aria-hidden="true">Orbit</span>
+            <input id="settings-flight-mode" type="checkbox" role="switch" aria-label="Free Fly" aria-describedby="settings-startup-mode" class="settings-switch">
+          </span>
+        </label>
         <div class="settings-option">
           <label for="warp-speed-slider">
             Flight speed
             <span class="settings-detail">Scales thrust and warp travel.</span>
           </label>
           <div class="flex items-center gap-2">
-            <input id="warp-speed-slider" type="range" min="0.5" max="3.0" step="0.25" value="1.25" class="space-slider w-16 sm:w-24">
-            <output id="warp-speed-readout" for="warp-speed-slider" class="text-xs font-mono text-sky-300 min-w-[3.25rem] text-right">1.25×</output>
+            <input id="warp-speed-slider" type="range" min="0.5" max="3.0" step="0.25" value="0.5" class="space-slider w-16 sm:w-24">
+            <output id="warp-speed-readout" for="warp-speed-slider" class="text-xs font-mono text-sky-300 min-w-[3.25rem] text-right">0.50×</output>
           </div>
         </div>
         <label class="settings-option">
@@ -401,6 +385,14 @@
         </div>
       </section>
 
+      <label class="settings-option">
+        <span>
+          <span class="block">Show simulated objects</span>
+          <span class="settings-detail">Show generated survey stars and planets in Free Fly and Galaxy View.</span>
+        </span>
+        <input type="checkbox" data-display-setting="showSimulatedObjects" data-requires-webgl class="settings-toggle">
+      </label>
+
       <footer class="flex items-center flex-wrap gap-2 mt-4">
         <button id="btn-galaxy-map" type="button" class="glass-pill rounded-xl px-3 py-2 text-xs font-semibold text-slate-100 flex items-center gap-2 cursor-pointer">
           <i data-lucide="sparkles" class="w-4 h-4 text-purple-300"></i>
@@ -410,6 +402,7 @@
           <i data-lucide="compass" class="w-4 h-4 text-amber-400"></i>
           <span>Exploration Log</span>
         </button>
+        <button id="btn-reset-settings" type="button" class="glass-pill rounded-xl px-3 py-2 text-xs font-semibold text-slate-100 cursor-pointer">Reset settings</button>
         <button type="submit" class="ml-auto px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs font-semibold cursor-pointer">Done</button>
       </footer>
     </form>

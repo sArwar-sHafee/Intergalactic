@@ -9,7 +9,7 @@ import { createDistantStars } from './starfield.js';
 import { streamText } from './text-stream.js';
 import { addSurveySystems } from './survey-systems.js';
 import { createGalaxyAtlas, getSkyRegion, setAtlasOrigin } from './universe.js';
-import { getDestination, setLocalDestinations, state } from './state.js';
+import { getCurrentGalaxy, getDestination, preferences, setLocalDestinations, state } from './state.js';
 
 const THREE = window.THREE;
 const remoteCenter = new THREE.Vector3();
@@ -35,6 +35,7 @@ export let camera, renderer;
 export let webglAvailable = true;
 let scene;
 let galaxyRoot = null;
+let simulatedSystems;
 let distantStars;
 let galaxyAtlas;
 let galaxyPoints;
@@ -49,6 +50,8 @@ let asteroidFields = [];
 let updateSurveyLight;
 let hoveredDestination;
 let hoverMeshes = [];
+let simulatedHoverMeshes = [];
+let simulatedObjectCount = 0;
 let hoverRegions = [];
 let lastHoverPosition;
 let activeBodyLabel;
@@ -112,8 +115,17 @@ export function getActiveDestinations() {
   return activeDestinations;
 }
 
+export function getGalaxyObjectCount() {
+  if (!webglAvailable) return getCurrentGalaxy().destinations.length;
+  return activeDestinations.length + (simulatedSystems?.visible ? simulatedObjectCount : 0);
+}
+
 export function getHoveredDestination() {
   return state.pointerOnSky && !state.isDragging && state.hudVisible ? hoveredDestination : undefined;
+}
+
+export function setSimulatedObjectsVisible(visible) {
+  if (simulatedSystems) simulatedSystems.visible = visible;
 }
 
 export function getScannerDistance(destination, position, centerDistance) {
@@ -142,6 +154,7 @@ export function pickSkyTarget(x, y) {
 function pickBodyOnHoverRay() {
   hoverHits.length = 0;
   hoverRay.intersectObjects(hoverMeshes, false, hoverHits);
+  if (simulatedSystems?.visible) hoverRay.intersectObjects(simulatedHoverMeshes, false, hoverHits);
   const hit = hoverHits[0];
   let target = hit?.object.userData.hoverTarget;
   let hitDistance = hit?.distance ?? camera.far;
@@ -389,7 +402,24 @@ export function buildGalaxyScene(galaxy) {
     localBodies.set(destination.id, { destination, object, position: new THREE.Vector3() });
   }
 
-  updateSurveyLight = addSurveySystems(galaxyRoot, galaxy, rand, animatedHooks, registerBody);
+  simulatedSystems = new THREE.Group();
+  simulatedSystems.name = 'Simulated systems';
+  setSimulatedObjectsVisible(preferences.showSimulatedObjects);
+  galaxyRoot.add(simulatedSystems);
+  simulatedHoverMeshes = [];
+  simulatedObjectCount = 0;
+  function registerSimulatedBody(body, mesh) {
+    simulatedObjectCount++;
+    mesh.name = body.name;
+    // A hover target without a destination cannot enter navigation or the scanner.
+    const target = { name: body.name, type: `Simulated ${getObjectCategory(body.kind)}` };
+    mesh.traverse((object) => {
+      if (!object.isMesh) return;
+      object.userData.hoverTarget = target;
+      simulatedHoverMeshes.push(object);
+    });
+  }
+  updateSurveyLight = addSurveySystems(galaxyRoot, simulatedSystems, galaxy, rand, animatedHooks, registerBody, registerSimulatedBody);
   ({ meshes: destinationMeshes, asteroidFields } = addDestinations(galaxyRoot, galaxy, animatedHooks, registerBody));
   for (const { field, destination } of asteroidFields) {
     field.userData.hoverTarget = { destination, name: destination.name, type: getObjectCategory(destination.kind) };

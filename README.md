@@ -1,6 +1,6 @@
 # ASTRALIS
 
-ASTRALIS is a browser-based 3D space explorer. Start in Free Fly near Earth and explore 212 charted destinations across 50 galaxies. The Milky Way, Andromeda, Whirlpool, and Sombrero are joined by 46 fictional galaxies. Browse the [galaxy roster](./GALAXIES.md) for their shapes and physics profiles.
+ASTRALIS is a browser-based 3D space explorer. Start in orbit around Earth and explore 212 charted destinations across 50 galaxies. The Milky Way, Andromeda, Whirlpool, and Sombrero are joined by 46 fictional galaxies. Browse the [galaxy roster](./GALAXIES.md) for their shapes and physics profiles.
 
 ## Run locally
 
@@ -18,7 +18,7 @@ Open [ASTRALIS on localhost](http://localhost:8000/) in a WebGL-capable browser.
 2. The **Cosmic Scanner** opens near Saturn and types a single stream of text. It shows the description, readings, and Rocket and Light travel times before **Object details**. At light speed the trip takes about 71 minutes. The on-screen jump has its own cinematic duration.
 3. Select **Free Fly** in **Settings** to fly away from Saturn, or open **Galaxy Map** in Settings to search by name, shape, or physics. Try Winter Crown to see a ring galaxy with steeply tilted orbits. Open the **Exploration Log** from Settings to review your discoveries.
 
-Settings saves your startup mode, speed, audio, and cockpit display options in this browser. Enable **Free Fly helm** for on-screen thrust controls, or **Scanner controls** for Auto Tour, zoom buttons, and camera reset.
+The **Flight mode** switch changes your current mode and saves it for your next visit. **Reset settings** restores Orbit, 0.5× flight speed, space audio on, and simulated objects hidden. Settings saves your choices in this browser. Enable **Free Fly helm** for on-screen thrust controls, or **Scanner controls** for Auto Tour, zoom buttons, and camera reset.
 
 ### Fly between galaxies
 
@@ -26,7 +26,9 @@ Open **Galaxy Map** in Settings, check **Set a Free Fly course**, and select a g
 
 Between galaxies, hover over a galaxy's glow to read its Galaxy Map card beside the cursor.
 
-Inside a galaxy, fly close to a moon, a binary star component, or a named survey system to read its scanner entry and orbit it. Survey stars and planets use simulated catalog names. Discovering them keeps the Exploration Log's charted progress tied to the original destinations.
+The Milky Way includes real nearby systems such as Proxima Centauri, TRAPPIST-1, and 51 Pegasi. Enable **Destination bar** in Settings for direct travel to their stars and selected planets. The scanner links to the observations, and the 3D views use artistic surfaces and scaled positions.
+
+Generated survey systems have **Simulated Star** and **Simulated Planet** hover labels and are scenery for Free Fly. Use **Show simulated objects** in Settings to control their visibility.
 
 ### Controls
 
@@ -34,7 +36,7 @@ Inside a galaxy, fly close to a moon, a binary star component, or a named survey
 | --- | --- |
 | Orbit a destination | Drag the sky or use the arrow keys. Scroll or use the zoom buttons to change distance. |
 | Look around in free flight | Move the mouse crosshair over the sky to aim. Click and drag for direct steering, or drag on a touchscreen. Enable **Aiming ring** in Settings to see the selected direction as the view turns toward it. |
-| Identify and orbit an object | Hover over a charted object to see its name and type beside the cursor. In Free Fly, double-click the object shown in the Cosmic Scanner to enter Orbit immediately, or stay close and keep its center on-screen for two seconds. After leaving orbit, fly out of range before it can engage automatically again. |
+| Identify and orbit an object | Hover over a charted object to see its name and type beside the cursor. In Free Fly, double-click the object shown in the Cosmic Scanner to enter Orbit immediately, or stay close and keep its center on-screen for two seconds to begin a gradual approach. After leaving orbit, fly out of range before it can engage automatically again. |
 | Fly forward, backward, or sideways | W/S thrust along or against the selected aim direction, and A/D strafe across it. In Free Fly the arrow keys work too. |
 | Roll the view | Hold Z to roll left or X to roll right around the view axis. The roll builds speed as you hold the key and eases to a stop when you release it. |
 | Ascend, descend, or boost | Use E to ascend, Q to descend, and hold Shift while moving to boost. On touchscreens, hold the on-screen thrust or boost controls. |

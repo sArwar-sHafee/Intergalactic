@@ -5,10 +5,10 @@ const chartedDestinationsById = new Map(ALL_DESTINATIONS.map((destination) => [d
 let localDestinationsById = new Map();
 
 const preferencesKey = 'astralis_preferences_v1';
-export const preferences = {
-  startupMode: 'free',
+const defaultPreferences = {
+  startupMode: 'orbit',
   audioEnabled: true,
-  warpSpeedMultiplier: 1.25,
+  warpSpeedMultiplier: 0.5,
   showFlightReticle: false,
   showGalaxyView: false,
   showGalaxyBar: false,
@@ -16,12 +16,14 @@ export const preferences = {
   showFlightModes: false,
   showExplorationCounter: false,
   showFreeFlyHelm: false,
-  showScannerControls: false
+  showScannerControls: false,
+  showSimulatedObjects: false
 };
+export const preferences = { ...defaultPreferences };
 
 try {
   const saved = JSON.parse(localStorage.getItem(preferencesKey));
-  if (saved?.startupMode === 'orbit') preferences.startupMode = 'orbit';
+  if (saved?.startupMode === 'orbit' || saved?.startupMode === 'free') preferences.startupMode = saved.startupMode;
   const speed = saved?.warpSpeedMultiplier;
   if (Number.isFinite(speed) && speed >= 0.5 && speed <= 3) {
     preferences.warpSpeedMultiplier = Math.round(speed * 4) / 4;
@@ -37,6 +39,11 @@ export function savePreferences() {
   try {
     localStorage.setItem(preferencesKey, JSON.stringify(preferences));
   } catch (e) {}
+}
+
+export function resetPreferences() {
+  Object.assign(preferences, defaultPreferences);
+  savePreferences();
 }
 
 export const state = {
@@ -103,4 +110,8 @@ export function getDestination(id) {
 
 export function setLocalDestinations(destinations) {
   localDestinationsById = new Map(destinations.map((destination) => [destination.id, destination]));
+}
+
+export function getObservedDestinations() {
+  return Array.from(localDestinationsById.values()).filter((destination) => destination.observed);
 }

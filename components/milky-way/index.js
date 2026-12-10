@@ -10,6 +10,7 @@ import uranus from './uranus.js';
 import neptune from './neptune.js';
 import halley_comet from './halley-comet.js';
 import sgr_a from './sgr-a.js';
+import { observedSystems } from './observed-systems.js';
 
 export default {
   id: 'milky_way',
@@ -25,6 +26,7 @@ export default {
   nebulaB: ['rgba(249,115,22,0.13)', 'rgba(168,85,247,0.05)'],
   systemCenter: [640, 0, 140],
   desc: 'Our home barred spiral galaxy — Sagittarius A* anchors the galactic core, while our Solar System and dozens of other planetary systems orbit within the spiral arms.',
+  observedSystems,
   destinations: [
     sun,
     mercury,

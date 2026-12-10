@@ -83,6 +83,13 @@ const sceneNotes = {
 };
 
 export function getDestinationDetails(destination, galaxy) {
+  if (destination.observed) {
+    return {
+      note: destination.scanNote,
+      context: `Observed object in ${galaxy.name}.`,
+      source: destination.source
+    };
+  }
   if (destination.charted === false) {
     const known = Boolean(destination.source);
     return {

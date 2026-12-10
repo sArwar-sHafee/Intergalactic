@@ -4,7 +4,7 @@ import {
   orbitScannedDestination, setFlightAim, warpToDestination
 } from './flight.js';
 import {
-  buildGalaxyModalGrid, showToast, stopAutoTour, updateModeUI,
+  buildGalaxyModalGrid, setFlightStatus, showToast, stopAutoTour, updateModeUI,
   updatePassportUI, updateTelemetryVisibility
 } from './interface.js';
 import { camera, container, getOverviewDistance, pickSkyTarget, renderer, webglAvailable } from './scene.js';
@@ -141,7 +141,10 @@ export function bindEvents() {
     } else {
       state.autoTour = true;
       state.autoTourTimer = 4.2;
-      state.flightMode = 'orbit';
+      if (state.flightMode !== 'orbit') {
+        state.flightMode = 'orbit';
+        setFlightStatus('IN ORBIT');
+      }
       updateModeUI();
       document.getElementById('icon-tour-play').classList.add('hidden');
       document.getElementById('icon-tour-pause').classList.remove('hidden');
@@ -221,7 +224,7 @@ export function bindEvents() {
   container.addEventListener('lostpointercapture', endDrag);
 
   const orbitOnDoubleClick = (e) => {
-    if (e.button !== 0 || !webglAvailable || state.flightMode !== 'free' || e.target.closest('button, a')) return;
+    if (e.button !== 0 || !webglAvailable || e.target.closest('button, a')) return;
     orbitScannedDestination(pickSkyTarget(e.clientX, e.clientY)?.destination);
   };
   container.addEventListener('dblclick', orbitOnDoubleClick);
