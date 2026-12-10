@@ -1,0 +1,138 @@
+:root {
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #02040c;
+  color: #f1f5f9;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  user-select: none;
+}
+#space-container {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  cursor: grab;
+  touch-action: none;
+}
+#space-container:active {
+  cursor: grabbing;
+}
+.glass-panel {
+  background: rgba(6, 10, 22, 0.74);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.48);
+}
+.glass-pill {
+  background: rgba(15, 23, 42, 0.68);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.glass-pill:hover {
+  background: rgba(30, 41, 59, 0.88);
+  border-color: rgba(125, 211, 252, 0.48);
+  transform: translateY(-1px);
+}
+.dest-btn.active {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(99, 102, 241, 0.3));
+  border-color: rgba(56, 189, 248, 0.85);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.3);
+  color: #ffffff;
+}
+.galaxy-chip.active {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.32), rgba(56, 189, 248, 0.28));
+  border-color: rgba(192, 132, 252, 0.85);
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(168, 85, 247, 0.3);
+}
+.hud-layer {
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.hud-hidden .hud-fade {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(6px);
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.warp-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  background: radial-gradient(circle at center, transparent 42%, rgba(56, 189, 248, 0.22) 85%, rgba(99, 102, 241, 0.38) 100%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.warp-vignette.active {
+  opacity: 1;
+}
+.galaxy-flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 15;
+  background: radial-gradient(circle at center, rgba(224, 242, 254, 0.92), rgba(168, 85, 247, 0.65) 45%, rgba(2, 4, 12, 0.95) 100%);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.galaxy-flash.active {
+  opacity: 1;
+}
+.reticle {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.reticle.visible {
+  opacity: 0.78;
+}
+input[type="range"].space-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.3);
+  outline: none;
+}
+input[type="range"].space-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+  cursor: pointer;
+}
+@keyframes pulseGlow {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+.pulse-dot {
+  animation: pulseGlow 2.2s ease-in-out infinite;
+}
