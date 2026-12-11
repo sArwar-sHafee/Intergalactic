@@ -63,8 +63,9 @@ const geology = {
 
 const destinations = {
   earth: ['rock', {
-    title: 'Alpine coast', sky: '#215e9b', haze: '#b5e0e9', land: '#275924', light: '#8e9d66', relief: 29,
-    atmosphere: 0.85, waterline: -3, vegetation: true, ridges: true
+    title: 'Alpine coast at dusk', sky: '#777ac6', haze: '#c6a8c6', land: '#294858', light: '#759c72', relief: 29,
+    atmosphere: 0.72, waterline: -3, vegetation: true, ridges: true,
+    coastalPalette: { water: ['#1653ac', '#55b7f4'], sun: [-0.20, 0.24, -1] }
   }],
   sun: ['photosphere', {
     title: 'Granulated photosphere', sky: '#120608', haze: '#f98c36', land: '#7d230b', light: '#fff0b7',
@@ -96,6 +97,10 @@ const destinations = {
   saturn: ['clouds', { title: 'Cloud deck beneath the rings', sky: '#5b4951', haze: '#f3d2a1', land: '#96734f', light: '#f9e0a8', relief: 7 }],
   uranus: ['clouds', { title: 'Pale cyan cloud deck', sky: '#255371', haze: '#99d6d9', land: '#3d859a', light: '#bfe4d7', relief: 7 }],
   neptune: ['clouds', { title: 'Blue storm bands', sky: '#24285c', haze: '#8b99ed', land: '#303e8d', light: '#728bed', storm: true }],
+  'kepler-16b': ['clouds', {
+    title: 'Cloud deck beneath two suns', sky: '#302747', haze: '#97798b', land: '#655775', light: '#f4bf95',
+    binarySunlight: true
+  }],
   'earth-satellite-1': ['basalt', { title: 'Lunar mare', land: '#393840', light: '#b8b5b3', craters: 25 }],
   'mars-satellite-1': ['dark-rock', { title: 'Impact rim', land: '#44343a', light: '#a28881', craters: 25 }],
   'mars-satellite-2': ['dust', { title: 'Dust-covered regolith', sky: '#0b0b18', land: '#57423d', light: '#a99682', atmosphere: 0, relief: 7, craters: 7, dunes: 0 }],

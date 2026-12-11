@@ -21,7 +21,7 @@ const geologyReadings = {
 };
 
 const siteReadings = {
-  earth: ['Alpine rock, forest and water', 'Daylight with high clouds', 'An inlet cuts between the wooded lower slopes. Look past the shoreline to see where trees give way to exposed rock and snow on the higher peaks.'],
+  earth: ['Alpine rock, forest and water', 'Peach and lavender dusk', 'Follow the blue inlet past groves of gold, coral and teal trees. The higher peaks catch the last warm light.'],
   sun: ['Granulated plasma', 'Glowing arc above the horizon', 'Bright convection cells are separated by dark lanes. Look for sunspots with a dark center and a lighter, streaked rim.'],
   'proxima-centauri': ['Mottled plasma', 'Bright arcs above the horizon', 'Bright patches break up the red photosphere. Look toward the horizon for a simulated magnetic loop.'],
   'trappist-1': ['Mottled plasma', 'Warm glow above the horizon', 'Small cells and bright active patches mark the darker photosphere. A modeled loop rises above the horizon.'],
@@ -33,6 +33,7 @@ const siteReadings = {
   saturn: ['Upper cloud layers', 'Golden haze beneath the rings', 'Follow the parallel ring bands above the horizon. Below them, brighter layers of cloud pass over the darker cloud deck.'],
   uranus: ['Pale cyan cloud tops', 'Blue-green haze', 'Faint streaks mark the cloud deck. Look for the narrow rings above the horizon where they cross the paler sky.'],
   neptune: ['Deep blue cloud bands', 'Blue haze', 'Look for the darker storm pattern where the blue cloud bands curve and break.'],
+  'kepler-16b': ['Upper cloud layers', 'Two suns above the horizon', 'The larger orange star appears brighter than its smaller red companion. This descent shows a modeled sky above a gas giant’s cloud tops.'],
   'earth-satellite-1': ['Basalt and loose regolith', 'Dark, airless-looking sky', 'The low light brings out craters across the lunar mare. Look up to find Earth above the ridgeline.'],
   'mars-satellite-1': ['Dark rock and crater rubble', 'Dark sky', 'The raised impact rim drops into a broad hollow. Look for the sharper scars along its edge and Mars above the horizon.'],
   'mars-satellite-2': ['Dust-covered regolith', 'Dark sky', 'Loose dust softens the edges of the shallower craters. Compare their rounded outlines with the scattered rocks in the foreground.'],
@@ -98,6 +99,7 @@ export function showSurfaceScanner(destination, profile, parent, galaxy) {
   if (details.source) source.href = details.source;
   else source.removeAttribute('href');
 
+  dock.classList.toggle('surface-scan-below-suns', Boolean(profile.binarySunlight));
   scanReady = true;
   updateSurfaceScannerVisibility();
   setOpen(true);

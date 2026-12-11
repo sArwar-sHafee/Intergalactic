@@ -8,7 +8,8 @@ import {
   buildGalaxyModalGrid, revealGalaxyObjectCounts, setFlightStatus, showToast, stopAutoTour, updateModeUI,
   updatePassportUI, updateTelemetryVisibility
 } from './interface.js';
-import { camera, container, getOverviewDistance, pickSkyTarget, renderer, webglAvailable } from './scene.js';
+import { camera, container, getOverviewDistance, pickSkyTarget, resizeSceneViewport, webglAvailable } from './scene.js';
+import { bindScienceTour } from './science-tour.js';
 import { bindSettings } from './settings.js';
 import { getCurrentGalaxy, getDestination, preferences, saveVisited, state } from './state.js';
 import { bindSurfaceScanner } from './surface-scanner.js';
@@ -20,6 +21,8 @@ const surfaceMovementKeys = new Set([
 
 export function bindEvents() {
   const overviewZoomLimit = () => Math.min(19200, getOverviewDistance() * 1.4);
+  const skyTouches = new Map();
+  let lastSkyTap;
   const flightStatus = document.getElementById('flight-status');
   for (const card of [flightStatus, document.getElementById('surface-info')]) {
     card.addEventListener('pointerenter', (e) => {
@@ -33,6 +36,7 @@ export function bindEvents() {
   flightStatus.addEventListener('focus', revealGalaxyObjectCounts);
   document.getElementById('btn-land').addEventListener('click', landOnDestination);
   document.getElementById('btn-takeoff').addEventListener('click', returnToOrbit);
+  document.getElementById('btn-touch-jump').addEventListener('click', jumpOnSurface);
   bindSurfaceScanner();
   document.querySelectorAll('[data-surface-key]').forEach((button) => {
     const key = button.dataset.surfaceKey;
@@ -185,6 +189,7 @@ export function bindEvents() {
   passport.addEventListener('click', (e) => { if (e.target === passport) closePassport(); });
   passport.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePassport(); });
   const settingsDialog = bindSettings(openPassport, openGalaxyMap);
+  const scienceTour = bindScienceTour();
 
   document.getElementById('btn-zoom-in').addEventListener('click', () => {
     if (state.flightMode === 'overview') {
@@ -258,10 +263,35 @@ export function bindEvents() {
     state.pointerOnSky = e.pointerType === 'mouse';
   }
 
+  function zoomCamera(factor) {
+    if (state.flightMode === 'overview') {
+      state.overviewDist = Math.max(350, Math.min(overviewZoomLimit(), state.overviewDist * factor));
+    } else if (state.flightMode === 'orbit') {
+      const destination = getDestination(state.currentTargetId);
+      state.targetOrbitDist = Math.max(destination.radius * 1.4,
+        Math.min(destination.orbitDist * 3.5, state.targetOrbitDist * factor));
+      state.lastInteractionTime = Date.now();
+    }
+  }
+
+  function touchSpan() {
+    const [first, second] = skyTouches.values();
+    return Math.hypot(first.x - second.x, first.y - second.y);
+  }
+
   container.addEventListener('pointerenter', recordPointer);
   container.addEventListener('pointerleave', () => { state.pointerOnSky = false; });
   container.addEventListener('pointerdown', (e) => {
     if (state.flightMode === 'surface' && e.pointerType === 'mouse') return;
+    if (e.pointerType === 'touch') {
+      skyTouches.set(e.pointerId, { x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, moved: false });
+      if (skyTouches.size > 1) {
+        for (const touch of skyTouches.values()) touch.moved = true;
+        state.isDragging = false;
+        container.setPointerCapture(e.pointerId);
+        return;
+      }
+    }
     state.isDragging = true;
     if (state.flightMode === 'free') centerFlightAim();
     recordPointer(e);
@@ -270,6 +300,18 @@ export function bindEvents() {
   });
 
   container.addEventListener('pointermove', (e) => {
+    const touch = skyTouches.get(e.pointerId);
+    if (touch) {
+      const previousSpan = skyTouches.size > 1 ? touchSpan() : 0;
+      touch.x = e.clientX;
+      touch.y = e.clientY;
+      touch.moved ||= Math.hypot(touch.x - touch.startX, touch.y - touch.startY) > 8;
+      if (previousSpan > 0) {
+        const nextSpan = touchSpan();
+        if (nextSpan > 0 && webglAvailable) zoomCamera(previousSpan / nextSpan);
+        return;
+      }
+    }
     const dx = e.clientX - state.lastPointerX;
     const dy = e.clientY - state.lastPointerY;
     const wasOnSky = state.pointerOnSky;
@@ -304,7 +346,19 @@ export function bindEvents() {
     }
   });
 
-  const endDrag = () => { state.isDragging = false; };
+  const endDrag = (event) => {
+    const touch = skyTouches.get(event.pointerId);
+    skyTouches.delete(event.pointerId);
+    state.isDragging = false;
+    if (event.type !== 'pointerup' || !touch || touch.moved || state.flightMode !== 'free' || !webglAvailable) return;
+    const now = performance.now();
+    if (lastSkyTap && now - lastSkyTap.at < 340 && Math.hypot(touch.x - lastSkyTap.x, touch.y - lastSkyTap.y) < 26) {
+      orbitScannedDestination(pickSkyTarget(touch.x, touch.y)?.destination);
+      lastSkyTap = undefined;
+    } else {
+      lastSkyTap = { x: touch.x, y: touch.y, at: now };
+    }
+  };
   container.addEventListener('pointerup', endDrag);
   container.addEventListener('pointercancel', endDrag);
   container.addEventListener('lostpointercapture', endDrag);
@@ -318,15 +372,7 @@ export function bindEvents() {
 
   container.addEventListener('wheel', (e) => {
     e.preventDefault();
-    const factor = e.deltaY > 0 ? 1.12 : 0.89;
-    if (state.flightMode === 'overview') {
-      state.overviewDist = Math.max(350, Math.min(overviewZoomLimit(), state.overviewDist * factor));
-      return;
-    }
-    if (state.flightMode !== 'orbit') return;
-    const d = getDestination(state.currentTargetId);
-    state.targetOrbitDist = Math.max(d.radius * 1.4, Math.min(d.orbitDist * 3.5, state.targetOrbitDist * factor));
-    state.lastInteractionTime = Date.now();
+    if (webglAvailable) zoomCamera(e.deltaY > 0 ? 1.12 : 0.89);
   }, { passive: false });
 
   window.addEventListener('keydown', (e) => {
@@ -345,7 +391,7 @@ export function bindEvents() {
       }
       return;
     }
-    if (settingsDialog.open || !passport.classList.contains('hidden') || !gModal.classList.contains('hidden') || e.key === 'Escape') return;
+    if (settingsDialog.open || scienceTour.open || !passport.classList.contains('hidden') || !gModal.classList.contains('hidden') || e.key === 'Escape') return;
     if (e.target.closest?.('#scanner-scroll') && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', 'Space'].includes(e.code)) return;
     if (e.code === 'Space') {
       if (e.target.closest?.('button:focus-visible, a:focus-visible')) return;
@@ -381,16 +427,13 @@ export function bindEvents() {
     state.keys[e.code] = false;
   });
   window.addEventListener('blur', () => {
+    skyTouches.clear();
+    lastSkyTap = undefined;
     state.keys = {};
     state.surfaceKeys = {};
     state.isDragging = false;
     state.pointerOnSky = false;
   });
 
-  window.addEventListener('resize', () => {
-    if (!camera || !renderer) return;
-    camera.aspect = container.clientWidth / Math.max(1, container.clientHeight);
-    camera.updateProjectionMatrix();
-    renderer.setSize(container.clientWidth, container.clientHeight);
-  });
+  window.addEventListener('resize', resizeSceneViewport);
 }

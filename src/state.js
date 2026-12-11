@@ -1,32 +1,38 @@
 import { ALL_DESTINATIONS, GALAXIES } from '../components/index.js';
 
 const THREE = window.THREE;
+const touchCockpit = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 const chartedDestinationsById = new Map(ALL_DESTINATIONS.map((destination) => [destination.id, destination]));
 let localDestinationsById = new Map();
+const lastVisitKey = 'astralis_last_visit_v1';
 
 const preferencesKey = 'astralis_preferences_v1';
 const defaultPreferences = {
   startupMode: 'orbit',
   audioEnabled: true,
+  milkyWayMusic: 'warm',
   warpSpeedMultiplier: 0.5,
   showFlightReticle: false,
   showGalaxyView: false,
   showGalaxyBar: false,
-  showDestinationBar: false,
-  showFlightModes: false,
+  showScienceTour: false,
+  showDestinationBar: touchCockpit,
+  showFlightModes: touchCockpit,
   showExplorationCounter: false,
-  showGalaxyObjectCounts: true,
-  showFreeFlyHelm: false,
+  showGalaxyObjectCounts: false,
+  showFreeFlyHelm: touchCockpit,
   showScannerControls: false,
   cinematicFullscreen: true,
   showCinematicScanner: true,
-  showSimulatedObjects: false
+  showSimulatedObjects: false,
+  showSimulatedUniverses: false
 };
 export const preferences = { ...defaultPreferences };
 
 try {
   const saved = JSON.parse(localStorage.getItem(preferencesKey));
   if (saved?.startupMode === 'orbit' || saved?.startupMode === 'free') preferences.startupMode = saved.startupMode;
+  if (saved?.milkyWayMusic === 'cinematic') preferences.milkyWayMusic = saved.milkyWayMusic;
   const speed = saved?.warpSpeedMultiplier;
   if (Number.isFinite(speed) && speed >= 0.5 && speed <= 3) {
     preferences.warpSpeedMultiplier = Math.round(speed * 4) / 4;
@@ -55,11 +61,12 @@ export const state = {
   flightMode: 'orbit', // 'orbit' | 'free' | 'overview' | 'surface'
   isWarping: false,
   hudVisible: true,
-  telemetryOpen: true,
+  telemetryOpen: !touchCockpit,
   cinematicTelemetryOpen: true,
   autoTour: false,
   autoTourTimer: 0,
   visitedIds: new Set(['earth']),
+  lastVisit: null,
   orbitYaw: 0.65,
   orbitPitch: 0.22,
   orbitRoll: 0,
@@ -98,6 +105,23 @@ try {
     }
   }
 } catch (e) {}
+
+const mostRecentCharted = chartedDestinationsById.get(Array.from(state.visitedIds).at(-1));
+state.lastVisit = { id: mostRecentCharted.id, galaxyId: mostRecentCharted.galaxyId, position: mostRecentCharted.pos };
+try {
+  const visit = JSON.parse(localStorage.getItem(lastVisitKey));
+  if (typeof visit?.id === 'string' && GALAXIES.some((galaxy) => galaxy.id === visit.galaxyId)
+    && Array.isArray(visit.position) && visit.position.length === 3 && visit.position.every(Number.isFinite)) {
+    state.lastVisit = visit;
+  }
+} catch (e) {}
+
+export function saveLastVisit(destination, position) {
+  state.lastVisit = { id: destination.id, galaxyId: destination.galaxyId, position: position.toArray() };
+  try {
+    localStorage.setItem(lastVisitKey, JSON.stringify(state.lastVisit));
+  } catch (e) {}
+}
 
 export function saveVisited() {
   try {

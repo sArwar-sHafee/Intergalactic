@@ -65,7 +65,9 @@ export const audioEngine = {
 
   playSoundtrack() {
     if (!preferences.audioEnabled || !this.ctx) return;
-    const trackId = soundtrackId ?? state.currentGalaxyId;
+    const zone = soundtrackId ?? state.currentGalaxyId;
+    const trackId = zone === 'milky_way' && preferences.milkyWayMusic === 'cinematic' ? 'milky_way-cinematic'
+      : zone === 'm87' ? 'intergalactic' : zone;
     if (pendingTrack?.trackId === trackId) return;
     releaseTrack(pendingTrack);
     pendingTrack = null;
@@ -74,7 +76,9 @@ export const audioEngine = {
       return;
     }
 
-    const media = new Audio(new URL(`../assets/audio/${trackId}.mp3`, import.meta.url));
+    const trackUrl = new URL(`../assets/audio/${trackId}.mp3`, import.meta.url);
+    if (zone === 'milky_way') trackUrl.searchParams.set('v', '51');
+    const media = new Audio(trackUrl);
     media.loop = true;
     const source = this.ctx.createMediaElementSource(media);
     const gain = this.ctx.createGain();

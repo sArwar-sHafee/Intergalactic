@@ -2,6 +2,7 @@ import { addAsteroidFields } from './asteroids.js';
 import { createBinaryComponent, createMoonDestination } from './local-destinations.js';
 import { addPulsar } from './pulsar.js';
 import { createOrbit } from './physics.js';
+import { addCrabFilaments, addMagnetar, addRelativisticJet } from './science-meshes.js';
 import {
   createGlowSpriteTexture, createOrbitLine, createRadialRingMesh, generateCloudTexture,
   getPlanetTexture, getSculptedRockGeometry, getSoftPointTexture, mulberry32
@@ -81,6 +82,8 @@ export function addDestinations(galaxyRoot, galaxy, animatedHooks, registerBody)
       });
     } else if (dest.kind === 'pulsar') {
       addPulsar(group, dest, animatedHooks);
+    } else if (dest.kind === 'magnetar') {
+      addMagnetar(group, dest, animatedHooks);
     } else if (dest.kind === 'binary') {
       const binPivot = new THREE.Group();
       for (const [index, star] of dest.stars.entries()) {
@@ -94,11 +97,14 @@ export function addDestinations(galaxyRoot, galaxy, animatedHooks, registerBody)
         }));
         glow.scale.set(star.glowSize, star.glowSize, 1);
         mesh.add(glow);
+        if (dest.id === 'kepler-16') mesh.add(new THREE.PointLight(star.color, index === 0 ? 2.1 : 0.7, 165, 0.9));
         binPivot.add(mesh);
         registerBody(createBinaryComponent(galaxy, dest, star, index), mesh);
       }
       group.add(binPivot);
       animatedHooks.push((dt) => { binPivot.rotation.y += dest.angularSpeed * dt; });
+    } else if (dest.id === 'crab-nebula') {
+      addCrabFilaments(group, dest);
     } else if (dest.kind === 'nebula') {
       const nebGroup = new THREE.Group();
       const nRand = mulberry32(404);
@@ -200,6 +206,7 @@ export function addDestinations(galaxyRoot, galaxy, animatedHooks, registerBody)
         disk.rotation.y = 0.25;
         group.add(disk);
         animatedHooks.push((dt) => { disk.rotation.z -= 0.9 * dt; });
+        if (dest.jet) addRelativisticJet(group, disk, animatedHooks);
 
         const lensMid = dest.kind === 'blackhole_violet' ? 'rgba(168,85,247,0.65)'
           : dest.kind === 'blackhole_cyan' ? 'rgba(34,211,238,0.65)'

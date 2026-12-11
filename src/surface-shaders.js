@@ -33,7 +33,8 @@ void main() {
 
 export const skyFragment = `
 varying vec3 vDirection;
-uniform vec3 uSky, uHaze, uLight, uSun, uHost, uHostDirection;
+uniform vec3 uSky, uHaze, uLight, uSun, uSecondSun, uHost, uHostDirection;
+uniform float uSecondSunWeight, uCoastalLight;
 uniform float uAtmosphere, uSeed, uTime, uRings, uHostRings, uHostSize, uMode, uTail, uPlasmaPattern;
 ${noise}
 void main() {
@@ -43,6 +44,11 @@ void main() {
   float sunlight = max(dot(ray, uSun), 0.0);
   vec3 color = mix(uSky, uHaze, horizon * uAtmosphere * 0.81);
   color += uHaze * pow(sunlight, 12.0) * (0.12 + 0.22 * uAtmosphere);
+  if (uCoastalLight > 0.5) {
+    vec3 twilight = mix(vec3(0.73, 0.57, 0.77), vec3(1.0, 0.69, 0.55), pow(sunlight, 7.0));
+    color = mix(uSky, twilight, exp(-height * 3.9) * 0.9);
+    color += vec3(0.18, 0.07, 0.025) * pow(sunlight, 20.0);
+  }
   vec2 sky = vec2(atan(ray.x, -ray.z), asin(ray.y));
   vec2 starGrid = sky * vec2(190.0, 145.0);
   float star = hash(floor(starGrid) + uSeed);
@@ -56,7 +62,11 @@ void main() {
     float cover = smoothstep(0.43, 0.73, wisps) * smoothstep(-0.05, 0.2, ray.y);
     float band = fbm(clouds * vec2(0.43, 2.8));
     if (uMode > 0.5) cover = (cover + band * (0.65 + 0.35 * horizon)) * smoothstep(-0.12, 0.12, ray.y);
-    color = mix(color, mix(uHaze * 0.55, uLight, pow(sunlight, 3.0) + 0.12), cover * (0.44 + 0.2 * uMode));
+    vec3 cloudLight = mix(uHaze * 0.55, uLight, pow(sunlight, 3.0) + 0.12);
+    if (uCoastalLight > 0.5) {
+      cloudLight = mix(vec3(0.58, 0.49, 0.75), vec3(1.0, 0.79, 0.70), 0.25 + 0.75 * pow(sunlight, 8.0));
+    }
+    color = mix(color, cloudLight, cover * (0.44 + 0.2 * uMode));
   }
 
   if (uMode > 1.5) {
@@ -92,8 +102,25 @@ void main() {
       * stream * streaks * smoothstep(-0.9, 0.0, sky.x) * 0.7;
   }
 
-  float disc = smoothstep(0.99974, 0.99984, sunlight);
-  if (uMode < 1.5) color += vec3(1.0, 0.86, 0.63) * (disc + pow(sunlight, 330.0) * 0.31);
+  if (uMode < 1.5) {
+    float disc = smoothstep(0.99974, 0.99984, sunlight);
+    vec3 primaryColor = vec3(1.0, 0.86, 0.63);
+    if (uSecondSunWeight > 0.0) {
+      disc = smoothstep(0.99922, 0.99941, sunlight);
+      primaryColor = vec3(0.92, 0.58, 0.32);
+      float companion = max(dot(ray, uSecondSun), 0.0);
+      float redDisc = smoothstep(0.99976, 0.99984, companion);
+      color += vec3(0.97, 0.19, 0.09) * (redDisc * 0.94 + pow(companion, 530.0) * 0.52);
+      color += vec3(0.21, 0.041, 0.026) * pow(companion, 35.0);
+    }
+    if (uCoastalLight > 0.5) {
+      disc = smoothstep(0.99865, 0.99900, sunlight);
+      color = mix(color, vec3(1.0, 0.93, 0.74), disc * 0.9);
+      color += vec3(0.22, 0.094, 0.04) * pow(sunlight, 180.0);
+    } else {
+      color += primaryColor * (disc + pow(sunlight, 330.0) * 0.31);
+    }
+  }
 
   if (uHostSize > 0.0 && dot(ray, uHostDirection) > 0.96) {
     vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), uHostDirection));
@@ -114,21 +141,23 @@ void main() {
       if (uHostRings > 0.5 && p.y < p.x * 0.19) color = mix(color, ringColor, ringMask * 0.8);
     }
   }
+  color += (hash(floor(gl_FragCoord.xy)) - 0.5) * 0.018 * uCoastalLight;
   gl_FragColor = vec4(color, 1.0);
 }
 `;
 
 export const groundVertex = `
 varying vec3 vPosition, vNormal;
-uniform float uTime, uMaterial;
+uniform float uTime, uMaterial, uCoastalLight;
 void main() {
   vNormal = normalize(mat3(modelMatrix) * normal);
   vec4 world = modelMatrix * vec4(position, 1.0);
   if (uMaterial == 3.0) {
     vec2 a = vec2(0.34, 0.20), b = vec2(-0.19, 0.51), c = vec2(0.56, -0.25);
-    float swell = dot(world.xz, a) - uTime * 1.23;
-    float wash = dot(world.xz, b) - uTime * 1.72;
-    float cap = dot(world.xz, c) + uTime * 1.85;
+    float time = uTime * mix(1.0, 0.61, uCoastalLight);
+    float swell = dot(world.xz, a) - time * 1.23;
+    float wash = dot(world.xz, b) - time * 1.72;
+    float cap = dot(world.xz, c) + time * 1.85;
     world.y += 0.19 * sin(swell) + 0.11 * sin(wash) + 0.06 * sin(cap);
     vec2 slope = 0.19 * a * cos(swell) + 0.11 * b * cos(wash) + 0.06 * c * cos(cap);
     vNormal = normalize(vNormal + vec3(-slope.x, 0.0, -slope.y));
@@ -140,7 +169,8 @@ void main() {
 
 export const groundFragment = `
 varying vec3 vPosition, vNormal;
-uniform vec3 uLand, uLight, uHaze, uSun, uSky;
+uniform vec3 uLand, uLight, uHaze, uSun, uSecondSun, uSky;
+uniform float uSecondSunWeight, uCoastalLight;
 uniform float uSeed, uTime, uAtmosphere, uMaterial, uStorm, uAccent, uPlasmaPattern;
 ${noise}
 
@@ -248,6 +278,15 @@ void main() {
     reflection = mix(reflection, uHaze, smoothstep(0.47, 0.73, clouds) * 0.48);
     color = mix(uLand * 0.82 + uLight * (broad * 0.22 + max(normal.x, 0.0) * 0.12), reflection, fresnel);
     color += vec3(1.0, 0.91, 0.72) * shine * 0.92;
+    if (uCoastalLight > 0.5) {
+      float swell = 0.5 + 0.5 * sin(vPosition.x * 0.36 + vPosition.z * 0.83 + detail * 5.5 - uTime * 1.25);
+      color = mix(uLand, uLight, 0.14 + 0.29 * broad + 0.16 * swell);
+      vec3 reflectionBlue = mix(vec3(0.16, 0.38, 0.78), vec3(0.36, 0.66, 0.98), clamp(reflected.y * 1.8, 0.0, 1.0));
+      color = mix(color, reflectionBlue, fresnel * 0.35);
+      float ripple = smoothstep(0.79, 0.98, 0.5 + 0.29 * rippleA + 0.19 * rippleB);
+      color += vec3(0.18, 0.38, 0.57) * ripple * (0.28 + 0.42 * broad);
+      color = mix(color, vec3(0.98, 0.70, 0.66), min(0.61, shine * 0.66));
+    }
   } else if (uMaterial == 4.0) {
     vec2 flow = p * vec2(0.036, 0.098);
     vec2 storm = (vPosition.xz - vec2(12.0, -39.0)) * vec2(0.42, 1.0);
@@ -260,6 +299,7 @@ void main() {
     color = mix(uLand, uLight, smoothstep(0.24, 0.75, cloud));
     color *= 0.75 + diffuse * 0.26;
     color += uLight * smoothstep(0.60, 0.89, fbm(flow * 1.8 + 44.0)) * 0.49;
+    color += vec3(0.20, 0.046, 0.024) * uSecondSunWeight * max(dot(normal, uSecondSun), 0.0);
   } else if (uMaterial == 5.0) {
     color = photosphereColor(vPosition.xz, detail, broad);
   }
@@ -267,11 +307,19 @@ void main() {
   if (uAccent > 0.5) {
     float grass = (1.0 - smoothstep(0.15, 0.60, slope)) * smoothstep(0.18, 0.57, detail);
     vec3 turf = mix(vec3(0.115, 0.30, 0.09), vec3(0.34, 0.57, 0.19), broad * 1.25);
+    if (uCoastalLight > 0.5) {
+      turf = mix(vec3(0.12, 0.30, 0.32), vec3(0.42, 0.57, 0.36), smoothstep(0.24, 0.73, broad));
+      color = mix(color, vec3(0.31, 0.32, 0.49), slope * 0.25);
+    }
     color = mix(color, turf * (0.71 + diffuse * 0.44 + grit * 0.13), grass * 0.86);
     float snow = smoothstep(13.0, 24.0, vPosition.y + detail * 7.0 - slope * 15.0);
-    color = mix(color, vec3(0.82, 0.88, 0.91) * (0.62 + diffuse * 0.4), snow);
+    vec3 snowTint = mix(vec3(0.82, 0.88, 0.91), mix(vec3(0.72, 0.68, 0.86), vec3(1.0, 0.82, 0.76), diffuse), uCoastalLight);
+    color = mix(color, snowTint * (0.62 + diffuse * 0.4), snow);
   }
   float fog = 1.0 - exp(-distanceToEye * (0.0006 + 0.0048 * uAtmosphere));
-  gl_FragColor = vec4(mix(color, uHaze, fog * (0.58 + 0.28 * uAtmosphere)), 1.0);
+  vec3 fogTint = uMaterial == 3.0 && uCoastalLight > 0.5 ? vec3(0.41, 0.50, 0.80) : uHaze;
+  color = mix(color, fogTint, fog * (0.58 + 0.28 * uAtmosphere));
+  color += (hash(floor(gl_FragCoord.xy)) - 0.5) * 0.018 * uCoastalLight;
+  gl_FragColor = vec4(color, 1.0);
 }
 `;

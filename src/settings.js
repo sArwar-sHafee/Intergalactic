@@ -10,6 +10,7 @@ import { preferences, resetPreferences, savePreferences, state } from './state.j
 const cockpitControls = {
   showGalaxyView: 'btn-galaxy-overview',
   showGalaxyBar: 'galaxy-quick-bar',
+  showScienceTour: 'btn-science-tour',
   showDestinationBar: 'destination-bar',
   showFlightModes: 'flight-mode-buttons',
   showExplorationCounter: 'btn-passport',
@@ -49,6 +50,12 @@ export function bindSettings(openExplorationLog, openGalaxyMap) {
   });
 
   const audio = document.getElementById('settings-audio');
+  const music = document.getElementById('settings-milky-way-music');
+  music.addEventListener('change', () => {
+    preferences.milkyWayMusic = music.value;
+    audioEngine.playSoundtrack();
+    savePreferences();
+  });
   audio.addEventListener('change', () => {
     preferences.audioEnabled = audio.checked;
     audioEngine.setEnabled(audio.checked);
@@ -102,6 +109,7 @@ export function bindSettings(openExplorationLog, openGalaxyMap) {
     slider.value = preferences.warpSpeedMultiplier;
     updateSpeedReadout();
     audio.checked = preferences.audioEnabled;
+    music.value = preferences.milkyWayMusic;
     displaySettings.forEach(applyDisplaySetting);
   }
 
