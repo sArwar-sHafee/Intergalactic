@@ -355,7 +355,7 @@ export function bindEvents() {
     recordPointer(e);
     if (state.flightMode === 'surface') {
       if (state.isDragging || (e.pointerType === 'mouse' && wasOnSky)) {
-        lookAroundSurface(dx, dy, state.isDragging);
+        lookAroundSurface(dx, e.pointerType === 'touch' ? -dy : dy, state.isDragging);
       }
       return;
     }

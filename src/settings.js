@@ -20,7 +20,7 @@ export function bindSettings(openExplorationLog) {
   const dialog = document.getElementById('settings-dialog');
   const speed = document.getElementById('quick-flight-speed');
   const speedValue = document.getElementById('quick-flight-speed-value');
-  const speeds = [0.25, 0.5, 1, 2];
+  const speeds = [0.25, 0.5, 1, 1.5, 2];
 
   function updateSpeedLabel(multiplier) {
     speedValue.value = multiplier + '×';

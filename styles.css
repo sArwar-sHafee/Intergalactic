@@ -719,26 +719,6 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
   display: none;
 }
 .surface-touch-controls { display: none; }
-@media (max-width: 600px) {
-  .surface-overview {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  #surface-scan-dock {
-    grid-column: 1;
-  }
-  .surface-scanner {
-    width: min(17.5rem, calc(100vw - 3rem));
-    max-height: min(22rem, calc(100dvh - 12rem));
-  }
-  #surface-scan-dock.surface-scan-below-suns {
-    position: absolute;
-    right: clamp(0.75rem, 3vw, 1.5rem);
-    bottom: 4.6rem;
-  }
-  .surface-scan-below-suns .surface-scanner {
-    max-height: min(21rem, 36dvh);
-  }
-}
 @media (pointer: coarse) {
   .surface-mouse-hint,
   .surface-key-hint {
@@ -749,13 +729,37 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
   }
 }
 @media (max-width: 680px), (hover: none) and (pointer: coarse) {
+  #surface-hud {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: 0.5rem;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+  .surface-overview {
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  #surface-scan-dock,
+  #surface-scan-dock.surface-scan-below-suns {
+    position: static;
+    align-self: stretch;
+    min-height: 0;
+  }
+  #surface-scan-dock .surface-scanner { max-height: 100%; }
+  .surface-scanner-scroll { min-height: 0; overscroll-behavior: contain; }
   .surface-adjustments { width: 100%; flex-wrap: wrap; }
   .surface-touch-controls { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 0.35rem; }
   .surface-touch-controls .surface-action { min-width: 2.4rem; padding-inline: 0.58rem; justify-content: center; }
 }
 @media (max-width: 600px) {
-  #surface-scan-dock.surface-scan-below-suns { bottom: 11.25rem; }
-  .surface-scan-below-suns .surface-scanner { max-height: min(20rem, 30dvh); }
+  .surface-overview {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  #surface-info { grid-row: 1; }
+  #surface-scan-dock { grid-area: 2 / 1; }
+  #surface-scan-dock .surface-scanner { width: min(17.5rem, calc(100vw - 1.5rem)); }
 }
 
 .mobile-only { display: none; }
@@ -776,7 +780,6 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
   #free-flight-panel > * { pointer-events: auto; }
   #free-flight-panel > div:first-child,
   #free-flight-panel > div:nth-last-child(2) { display: none; }
-  #free-flight-panel #btn-aim-galaxy,
   #free-flight-panel .mouse-control-key,
   #flight-directions button:not([data-thrust="up"], [data-thrust="down"]) { display: none; }
   .hud-hidden #free-flight-panel { opacity: 1; transform: none; }
@@ -788,14 +791,28 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
     background-color: #102c35;
     touch-action: none;
   }
+  #btn-touch-reverse {
+    display: inline-flex;
+    grid-area: 2 / 1;
+    justify-content: center;
+    min-height: 44px;
+    touch-action: none;
+  }
+  #free-flight-panel #btn-aim-galaxy {
+    grid-area: 3 / 1;
+    max-width: 10rem;
+    margin: 0;
+    color: #a7f3d0;
+    background-color: #102c35;
+  }
   #flight-directions button { min-height: 44px; touch-action: none; background-color: #10243aee; }
   #btn-touch-space { display: inline-flex; grid-area: 2 / 3; justify-self: end; min-height: 44px; }
 }
 
 @media (max-width: 680px), (hover: none) and (pointer: coarse) {
   .cockpit-middle:has(#free-flight-panel:not([hidden])) .first-flight-guide {
-    bottom: 6.5rem;
-    max-height: max(0px, calc(100% - 6.5rem));
+    bottom: 8.5rem;
+    max-height: max(0px, calc(100% - 8.5rem));
   }
 }
 

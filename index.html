@@ -27,11 +27,11 @@
         "./src/galaxy-light.js": "./src/galaxy-light.js?v=51.1",
         "./src/galaxy-shape.js": "./src/galaxy-shape.js?v=50.3",
         "./src/asteroids.js": "./src/asteroids.js?v=50.18",
-        "./src/input.js": "./src/input.js?v=56",
+        "./src/input.js": "./src/input.js?v=57",
         "./src/interface.js": "./src/interface.js?v=55",
         "./src/local-destinations.js": "./src/local-destinations.js?v=51",
         "./src/scene.js": "./src/scene.js?v=51.5",
-        "./src/settings.js": "./src/settings.js?v=54",
+        "./src/settings.js": "./src/settings.js?v=59",
         "./src/space-assets.js": "./src/space-assets.js?v=50.18",
         "./src/starfield.js": "./src/starfield.js?v=50.3",
         "./src/state.js": "./src/state.js?v=53",
@@ -45,7 +45,7 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="./styles.css?v=56" />
+  <link rel="stylesheet" href="./styles.css?v=58" />
 </head>
 <body class="antialiased selection:bg-sky-500/30">
   <!-- 3D Viewport -->
@@ -115,7 +115,7 @@
         </dl>
         <dl class="guide-controls guide-touch">
           <dt>Orbit</dt><dd>Drag to look around and pinch to zoom.</dd>
-          <dt>Free Fly</dt><dd>Drag to steer. Hold Boost to fly forward and tap Focus to face your last stop.</dd>
+          <dt>Free Fly</dt><dd>Drag to steer. Hold Boost to fly forward or the back arrow to reverse. Tap Focus to face your last stop.</dd>
           <dt>Travel</dt><dd>Tap a destination in the bottom strip. Double-tap a visible planet to enter its orbit.</dd>
         </dl>
         <details>
@@ -170,6 +170,10 @@
         <button id="btn-boost-hold" type="button" class="w-full py-2 rounded-xl bg-gradient-to-r from-emerald-500/30 to-sky-500/30 hover:from-emerald-500/45 hover:to-sky-500/45 border border-emerald-400/45 text-xs font-semibold text-emerald-100 flex items-center justify-center gap-1.5 transition-all cursor-pointer">
           <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-300"></i>
           <span>Boost<span class="mouse-control-key"> (Shift)</span></span>
+        </button>
+
+        <button id="btn-touch-reverse" data-thrust="backward" type="button" class="mobile-only thrust-btn surface-action" aria-label="Reverse">
+          <i data-lucide="arrow-left" aria-hidden="true"></i>
         </button>
 
         <button id="btn-touch-space" type="button" class="mobile-only surface-action" aria-label="Focus on the last visited object">Focus</button>
@@ -437,7 +441,7 @@
       <label class="settings-option">
         <span>Flight speed</span>
         <span class="settings-speed-control">
-          <input id="quick-flight-speed" type="range" class="space-slider" min="0" max="3" step="1" value="2">
+          <input id="quick-flight-speed" type="range" class="space-slider" min="0" max="4" step="1" value="2">
           <output id="quick-flight-speed-value" for="quick-flight-speed">1×</output>
         </span>
       </label>
