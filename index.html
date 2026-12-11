@@ -30,7 +30,7 @@
         "./src/input.js": "./src/input.js?v=57",
         "./src/interface.js": "./src/interface.js?v=55",
         "./src/local-destinations.js": "./src/local-destinations.js?v=51",
-        "./src/scene.js": "./src/scene.js?v=51.5",
+        "./src/scene.js": "./src/scene.js?v=60",
         "./src/settings.js": "./src/settings.js?v=59",
         "./src/space-assets.js": "./src/space-assets.js?v=50.18",
         "./src/starfield.js": "./src/starfield.js?v=50.3",
@@ -45,7 +45,7 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="./styles.css?v=58" />
+  <link rel="stylesheet" href="./styles.css?v=60" />
 </head>
 <body class="antialiased selection:bg-sky-500/30">
   <!-- 3D Viewport -->
@@ -173,8 +173,12 @@
         </button>
 
         <button id="btn-touch-reverse" data-thrust="backward" type="button" class="mobile-only thrust-btn surface-action" aria-label="Reverse">
-          <i data-lucide="arrow-left" aria-hidden="true"></i>
+          <i data-lucide="arrow-down" aria-hidden="true"></i>
         </button>
+        <div id="mobile-aim-label" class="mobile-only destination-hover-label" hidden>
+          <span class="destination-hover-width" aria-hidden="true"></span>
+          <span class="destination-hover-text"></span>
+        </div>
 
         <button id="btn-touch-space" type="button" class="mobile-only surface-action" aria-label="Focus on the last visited object">Focus</button>
         <div class="mt-2.5 pt-2 border-t border-slate-700/50 flex items-center justify-between text-[11px]">

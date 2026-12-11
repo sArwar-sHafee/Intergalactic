@@ -767,7 +767,8 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
 @media (max-width: 680px), (hover: none) and (pointer: coarse) {
   #free-flight-panel {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) min(10rem, 48%);
+    grid-template-columns: min(10rem, 42vw) minmax(0, 1fr) min(10rem, 48%);
+    grid-template-rows: auto auto minmax(2.8rem, auto);
     gap: 0.35rem;
     align-items: end;
     width: 100%;
@@ -798,12 +799,14 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
     min-height: 44px;
     touch-action: none;
   }
-  #free-flight-panel #btn-aim-galaxy {
+  #free-flight-panel #btn-aim-galaxy { display: none; }
+  #mobile-aim-label {
+    display: grid;
+    position: static;
     grid-area: 3 / 1;
-    max-width: 10rem;
-    margin: 0;
-    color: #a7f3d0;
-    background-color: #102c35;
+    max-width: min(10rem, 42vw);
+    overflow-wrap: anywhere;
+    pointer-events: none;
   }
   #flight-directions button { min-height: 44px; touch-action: none; background-color: #10243aee; }
   #btn-touch-space { display: inline-flex; grid-area: 2 / 3; justify-self: end; min-height: 44px; }
@@ -811,8 +814,8 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
 
 @media (max-width: 680px), (hover: none) and (pointer: coarse) {
   .cockpit-middle:has(#free-flight-panel:not([hidden])) .first-flight-guide {
-    bottom: 8.5rem;
-    max-height: max(0px, calc(100% - 8.5rem));
+    bottom: 9.2rem;
+    max-height: max(0px, calc(100% - 9.2rem));
   }
 }
 
