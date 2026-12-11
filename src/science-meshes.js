@@ -39,41 +39,72 @@ export function addMagnetar(group, destination, animatedHooks) {
   animatedHooks.push((dt) => { spin.rotation.y += dt * 0.48; });
 }
 
-export function addCrabFilaments(group, destination) {
+export function addCrabFilaments(group, { radius }) {
   const random = mulberry32(1054);
-  const filaments = [];
-  const colors = [];
-  const palette = [0xf2996e, 0xbc5d46, 0xe8c194, 0x7fabe5].map((value) => new THREE.Color(value));
-  for (let strand = 0; strand < 95; strand++) {
-    const { radius } = destination;
-    const r = radius * (0.55 + random() * 0.48);
-    const start = random() * fullTurn;
-    const polar = Math.acos(2 * random() - 1);
-    const phase = random() * fullTurn;
-    const tint = palette[strand % palette.length];
-    const points = Array.from({ length: 21 }, (_, index) => {
-      const t = index / 20;
-      const phi = start + t * 0.72;
-      const theta = polar + 0.30 * Math.sin(t * 3.1 + phase);
-      return [1.3 * r * Math.sin(theta) * Math.cos(phi), r * Math.cos(theta), r * Math.sin(theta) * Math.sin(phi)];
-    });
-    for (let i = 1; i < points.length; i++) {
-      filaments.push(...points[i - 1], ...points[i]);
-      colors.push(tint.r, tint.g, tint.b, tint.r, tint.g, tint.b);
-    }
+  const remnant = new THREE.Group();
+  remnant.rotation.z = -0.42;
+  group.add(remnant);
+
+  function direction() {
+    const z = 2 * random() - 1;
+    const angle = fullTurn * random();
+    const span = Math.sqrt(1 - z * z);
+    return new THREE.Vector3(span * Math.cos(angle), span * Math.sin(angle), z);
   }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(filaments, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  group.add(new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({
-    vertexColors: true, transparent: true, opacity: 0.56, depthWrite: false, blending: THREE.AdditiveBlending
-  })));
-  const plasma = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: createGlowSpriteTexture('rgba(212,232,255,0.68)', 'rgba(68,131,228,0.42)', 'rgba(0,0,0,0)'),
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+
+  function addGas(positions, colors, size, opacity) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    remnant.add(new THREE.Points(geometry, new THREE.PointsMaterial({
+      map: getSoftPointTexture(), size: size * radius, vertexColors: true,
+      transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending
+    })));
+  }
+
+  const seeds = Array.from({ length: 37 }, direction);
+  const shell = [], shellColors = [], mist = [], mistColors = [];
+  const rust = new THREE.Color(0xac4537), gold = new THREE.Color(0xffcb91);
+  const blue = new THREE.Color(0x43689c), teal = new THREE.Color(0x8ccac9);
+  const tint = new THREE.Color();
+
+  for (let i = 0; i < 42000; i++) {
+    const { x, y, z } = direction();
+    // Trace the seams where neighboring gas pockets meet on a distorted shell.
+    const ripple = Math.sin(8*x + 3*y) * Math.cos(7*z - y);
+    const u = x + 0.13 * Math.sin(5*y + 2*z) + 0.035 * ripple;
+    const v = y + 0.12 * Math.sin(6*z - x) + 0.025 * Math.sin(17*x + y);
+    const w = z + 0.11 * Math.sin(5*x + 2*y);
+    let first = -Infinity, second = -Infinity;
+    for (const seed of seeds) {
+      const dot = seed.x*u + seed.y*v + seed.z*w;
+      if (dot > first) { second = first; first = dot; }
+      else if (dot > second) second = dot;
+    }
+    const seam = (first - second) / (0.012 + 0.008 * ripple);
+    if (seam > 2 || random() > Math.exp(-seam)) continue;
+    const r = radius * (0.89 + 0.09 * Math.sin(4*x - 3*y + z) + 0.055 * ripple + 0.032 * random());
+    shell.push(1.32*r*x, r*(0.89*y + 0.09*x*x), 0.93*r*z);
+    tint.copy(rust).lerp(gold, Math.exp(-seam) * (0.5 + 0.45*ripple));
+    shellColors.push(tint.r, tint.g, tint.b);
+  }
+  addGas(shell, shellColors, 0.051, 0.85);
+
+  for (let i = 0; i < 1450; i++) {
+    const { x, y, z } = direction();
+    const r = Math.cbrt(random());
+    mist.push(radius*r*1.15*x, radius*r*(0.76*y + 0.09*Math.sin(5*x)), radius*r*0.8*z);
+    tint.copy(blue).lerp(teal, r*r);
+    mistColors.push(tint.r, tint.g, tint.b);
+  }
+  addGas(mist, mistColors, 0.30, 0.13);
+
+  const pulsar = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: getSoftPointTexture(), color: 0xdbeaff, transparent: true,
+    depthWrite: false, blending: THREE.AdditiveBlending
   }));
-  plasma.scale.set(destination.radius * 1.6, destination.radius * 1.25, 1);
-  group.add(plasma);
+  pulsar.scale.setScalar(radius * 0.075);
+  remnant.add(pulsar);
 }
 
 export function addRelativisticJet(group, disk, animatedHooks) {

@@ -12,6 +12,10 @@ python3 -m http.server 8000
 
 Open [ASTRALIS on localhost](http://localhost:8000/) in a WebGL-capable browser. The server opens `index.html` automatically. Serve the project over HTTP so the browser can load its JavaScript modules. There is no build step. The page fetches Three.js, Tailwind CSS, and Lucide icons from CDNs and the Inter font from Google Fonts, so use an internet connection for the first load. Press `Ctrl+C` in the terminal to stop the server.
 
+## Settings
+
+The cockpit gear opens Quick settings for flight speed, space audio, and the exploration log.
+
 ## First flight
 
 The flight guide opens when a page load starts in Earth orbit. It covers mouse and keyboard controls on desktop and touch gestures on phones. The guide closes when you leave Earth orbit or dismiss it. Returning to Earth during the same flight does not reopen it.
@@ -20,7 +24,7 @@ The flight guide opens when a page load starts in Earth orbit. It covers mouse a
 2. The **Cosmic Scanner** opens near Saturn and types a single stream of text. It shows the description, readings, and Rocket and Light travel times before **Object details**. At light speed the trip takes about 71 minutes. The on-screen jump has its own cinematic duration.
 3. Select **Free Fly** in **Settings** to fly away from Saturn, or open **Galaxy Map** in Settings to search by name, shape, or physics. Try Winter Crown to see a ring galaxy with steeply tilted orbits. Open the **Exploration Log** from Settings to review your discoveries.
 
-The **Flight mode** switch changes your current mode and saves it for your next visit. **Reset settings** restores Orbit, 0.5× flight speed, and space audio on. The Universe Tour button, galaxy object counts, and simulation options are off by default. Settings saves your choices in this browser. Enable **Free Fly helm** for on-screen thrust controls, or **Scanner controls** for Auto Tour, zoom buttons, and camera reset.
+The **Flight mode** switch changes your current mode and saves it for your next visit. **Reset settings** restores Orbit, 1× flight speed, and space audio on. The Universe Tour button, galaxy object counts, and simulation options are off by default. Settings saves your choices in this browser. Enable **Free Fly helm** for on-screen thrust controls, or **Scanner controls** for Auto Tour, zoom buttons, and camera reset.
 
 ### Universe Tour
 
@@ -52,7 +56,7 @@ Generated survey systems have **Simulated Star** and **Simulated Planet** hover 
 | View the whole galaxy | Enable **Galaxy View button** in Settings, then select **Galaxy View**. Drag to rotate or scroll to zoom. |
 | Enter or exit Cinematic View | Select **Cinematic View** or press H. Fullscreen and scanner visibility can be changed in Settings. The landing button stays available in orbit. On the surface, Cinematic View hides the status card and follows the same scanner setting. |
 
-On phones, tap **Free Fly** in the bottom cockpit bar to open the on-screen helm. On a surface, the movement and jump buttons appear beside **Return to orbit**. In Cinematic View, tap **Show controls** on the surface or **Show Cockpit** in space to bring the controls back. Drag to steer or orbit, and pinch to zoom in orbit or Galaxy View.
+On phones, **Mobile controller** in Settings shows Boost on the left, direction controls on the right, and a **Space** button that faces your last visited object. The controller is available from orbit. The fullscreen button requests landscape orientation on supported browsers. On a surface, the movement and jump buttons appear beside **Return to orbit**. In Cinematic View, tap **Show controls** on the surface or **Show Cockpit** in space to bring the controls back. Drag to steer or orbit, and pinch to zoom in orbit or Galaxy View.
 
 The **Surface Scanner** opens after descent with site observations and catalog readings. Jump gravity is scaled for gameplay. For cataloged moons, surface gravity is calculated from mean radius and GM. [JPL planetary satellite parameters](https://ssd.jpl.nasa.gov/sats/phys_par/)
 

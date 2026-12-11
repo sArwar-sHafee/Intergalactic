@@ -11,7 +11,7 @@ import {
 import { camera, container, getOverviewDistance, pickSkyTarget, resizeSceneViewport, webglAvailable } from './scene.js';
 import { bindScienceTour } from './science-tour.js';
 import { bindSettings } from './settings.js';
-import { getCurrentGalaxy, getDestination, preferences, saveVisited, state } from './state.js';
+import { getCurrentGalaxy, getDestination, mobileCockpit, preferences, saveVisited, state } from './state.js';
 import { bindSurfaceScanner } from './surface-scanner.js';
 
 const surfaceMovementKeys = new Set([
@@ -123,6 +123,31 @@ export function bindEvents() {
   const restoreButton = document.getElementById('btn-restore-hud');
   const page = document.documentElement;
   let cinematicOwnsFullscreen = false;
+  let landscapeLocked = false;
+
+  async function requestLandscape() {
+    if (!mobileCockpit.matches || !screen.orientation?.lock) return;
+    try {
+      await screen.orientation.lock('landscape');
+      landscapeLocked = true;
+      if (!document.fullscreenElement) {
+        screen.orientation.unlock?.();
+        landscapeLocked = false;
+      }
+    } catch {}
+  }
+
+  const mobileFullscreen = document.getElementById('btn-mobile-fullscreen');
+  mobileFullscreen.hidden = !document.fullscreenEnabled || !page.requestFullscreen;
+  mobileFullscreen.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else {
+        await page.requestFullscreen();
+        await requestLandscape();
+      }
+    } catch {}
+  });
 
   function exitCinematicFullscreen() {
     if (!cinematicOwnsFullscreen || document.fullscreenElement !== page) return;
@@ -150,17 +175,23 @@ export function bindEvents() {
         cinematicOwnsFullscreen = true;
         page.requestFullscreen().then(() => {
           if (state.hudVisible) exitCinematicFullscreen();
+          else if (document.fullscreenElement) void requestLandscape();
         }).catch(() => { cinematicOwnsFullscreen = false; });
       }
     }
   }
   cinematicButton.addEventListener('click', () => toggleHud(false));
+  document.getElementById('btn-surface-cinematic').addEventListener('click', () => toggleHud(false));
   restoreButton.addEventListener('click', () => toggleHud(true));
   document.getElementById('btn-restore-surface-hud').addEventListener('click', () => {
     toggleHud(true);
     document.getElementById('btn-takeoff').focus();
   });
   document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && landscapeLocked) {
+      screen.orientation.unlock?.();
+      landscapeLocked = false;
+    }
     if (!cinematicOwnsFullscreen || document.fullscreenElement) return;
     cinematicOwnsFullscreen = false;
     toggleHud(true);
@@ -192,8 +223,14 @@ export function bindEvents() {
   });
   passport.addEventListener('click', (e) => { if (e.target === passport) closePassport(); });
   passport.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePassport(); });
-  const settingsDialog = bindSettings(openPassport, openGalaxyMap);
+  const settingsDialog = bindSettings(openPassport);
   const scienceTour = bindScienceTour();
+  const requestedPanel = new URLSearchParams(location.search).get('open');
+  if (requestedPanel === 'galaxies' || requestedPanel === 'log') {
+    history.replaceState(null, '', location.pathname + location.hash);
+    if (requestedPanel === 'galaxies') openGalaxyMap();
+    else openPassport();
+  }
 
   document.getElementById('btn-zoom-in').addEventListener('click', () => {
     if (state.flightMode === 'overview') {
@@ -246,20 +283,20 @@ export function bindEvents() {
   });
   document.getElementById('btn-aim-galaxy').addEventListener('click', () => aimAtGalaxy());
 
-  document.querySelectorAll('.thrust-btn').forEach((btn) => {
-    const dir = btn.dataset.thrust;
-    const setDir = (val) => { state.touchThrust[dir] = val; };
-    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); setDir(true); });
-    btn.addEventListener('pointerup', () => setDir(false));
-    btn.addEventListener('pointerleave', () => setDir(false));
-    btn.addEventListener('pointercancel', () => setDir(false));
+  document.getElementById('btn-touch-space').addEventListener('click', recenterSpaceView);
+  document.querySelectorAll('.thrust-btn, #btn-boost-hold').forEach((button) => {
+    const direction = button.dataset.thrust ?? 'boost';
+    button.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0 || state.isWarping) return;
+      event.preventDefault();
+      if (state.flightMode !== 'free') enterFreeFlight({ showHint: false });
+      if (event.pointerType === 'touch') button.setPointerCapture(event.pointerId);
+      state.touchThrust[direction] = true;
+    });
+    for (const event of ['pointerup', 'pointerleave', 'pointercancel', 'lostpointercapture']) {
+      button.addEventListener(event, () => { state.touchThrust[direction] = false; });
+    }
   });
-
-  const boostBtn = document.getElementById('btn-boost-hold');
-  boostBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); state.touchThrust.boost = true; });
-  boostBtn.addEventListener('pointerup', () => { state.touchThrust.boost = false; });
-  boostBtn.addEventListener('pointerleave', () => { state.touchThrust.boost = false; });
-  boostBtn.addEventListener('pointercancel', () => { state.touchThrust.boost = false; });
 
   function recordPointer(e) {
     state.lastPointerX = e.clientX;
@@ -380,10 +417,11 @@ export function bindEvents() {
   }, { passive: false });
 
   window.addEventListener('keydown', (e) => {
+    if (settingsDialog.open || scienceTour.open || !passport.classList.contains('hidden') || !gModal.classList.contains('hidden')) return;
     if (state.flightMode === 'surface') {
       if (e.key === 'Escape') returnToOrbit();
       else if (e.code === 'Space') {
-        if (e.target.closest?.('#surface-scanner-scroll')) return;
+        if (e.target.closest?.('#surface-scanner-scroll, button:focus-visible, a:focus-visible')) return;
         e.preventDefault();
         if (!e.repeat) jumpOnSurface();
       } else if (surfaceMovementKeys.has(e.code)) {
@@ -395,7 +433,7 @@ export function bindEvents() {
       }
       return;
     }
-    if (settingsDialog.open || scienceTour.open || !passport.classList.contains('hidden') || !gModal.classList.contains('hidden') || e.key === 'Escape') return;
+    if (e.key === 'Escape') return;
     if (e.target.closest?.('#scanner-scroll') && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', 'Space'].includes(e.code)) return;
     if (e.code === 'Space') {
       if (e.target.closest?.('button:focus-visible, a:focus-visible')) return;

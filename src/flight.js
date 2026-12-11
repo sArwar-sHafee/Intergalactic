@@ -18,6 +18,8 @@ import { convertGalaxyPosition, findGalaxyAhead, keepShipInBounds, locateGalaxy,
 
 const THREE = window.THREE;
 
+const baseFlightMultiplier = 0.25;
+
 const warpAnim = {
   startPos: new THREE.Vector3(),
   endPos: new THREE.Vector3(),
@@ -101,9 +103,10 @@ function fadeSurfaceTransition() {
 export function updateSurfaceHudVisibility() {
   if (state.flightMode !== 'surface') return;
   surfaceStatus.hidden = !state.hudVisible;
+  document.getElementById('surface-cockpit-actions').hidden = !state.hudVisible;
   document.getElementById('btn-restore-surface-hud').hidden = state.hudVisible;
   if (surfaceStatus.hidden) surfaceStatus.classList.remove('is-hovered');
-  const showControls = state.hudVisible && (mobileCockpit.matches || preferences.showFreeFlyHelm);
+  const showControls = state.hudVisible && (mobileCockpit.matches ? preferences.showMobileController : preferences.showFreeFlyHelm);
   document.getElementById('surface-hint').hidden = !showControls;
   document.getElementById('surface-adjustments').hidden = !showControls;
   if (!showControls) state.surfaceKeys = {};
@@ -458,6 +461,7 @@ export function jumpToGalaxy(galaxyId, targetDestId, { overview = false } = {}) 
 export function warpToDestination(id) {
   const dest = getDestination(id);
   if (!dest) return;
+  if (surfaceScene) returnToOrbit();
   centerFlightAim();
   reachedFlightLimit = false;
 
@@ -512,7 +516,7 @@ export function warpToDestination(id) {
   warpAnim.startLook.copy(camera.position).add(currentDir.multiplyScalar(50));
 
   const dist = warpAnim.startPos.distanceTo(warpAnim.endPos);
-  warpAnim.duration = Math.max(0.95, Math.min(2.6, (dist / 240) + 0.85)) / preferences.warpSpeedMultiplier;
+  warpAnim.duration = Math.max(0.95, Math.min(2.6, (dist / 240) + 0.85)) / (preferences.warpSpeedMultiplier * baseFlightMultiplier);
   warpAnim.elapsed = 0;
   state.isWarping = true;
 
@@ -749,7 +753,7 @@ function animate(now) {
     camera.fov = 58 + warpIntensity * 34;
     camera.updateProjectionMatrix();
     updateWarpStreaks(warpIntensity);
-    speedEl.textContent = `${(1 + warpIntensity * 999 * preferences.warpSpeedMultiplier).toFixed(0)}× c`;
+    speedEl.textContent = `${(1 + warpIntensity * 999 * (preferences.warpSpeedMultiplier * baseFlightMultiplier)).toFixed(0)}× c`;
 
     if (rawT >= 1) {
       state.isWarping = false;
@@ -826,7 +830,7 @@ function animate(now) {
     const { physics } = galaxy;
     const intergalactic = THREE.MathUtils.smoothstep(distanceFromCenter, edge + 300, edge + 2100);
     const accel = (isBoost ? 280 * (1 + 5 * intergalactic) : 72 * (1 + 2 * intergalactic))
-      * preferences.warpSpeedMultiplier * physics.thrust;
+      * (preferences.warpSpeedMultiplier * baseFlightMultiplier) * physics.thrust;
     thrust.set(0, 0, 0);
 
     if (state.keys['KeyW'] || state.keys['ArrowUp'] || state.touchThrust.forward) thrust.add(aimDirection);

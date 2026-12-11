@@ -11,7 +11,7 @@ const defaultPreferences = {
   startupMode: 'orbit',
   audioEnabled: true,
   milkyWayMusic: 'warm',
-  warpSpeedMultiplier: 0.5,
+  warpSpeedMultiplier: 1,
   showFlightReticle: false,
   showGalaxyView: false,
   showGalaxyBar: false,
@@ -21,6 +21,7 @@ const defaultPreferences = {
   showExplorationCounter: false,
   showGalaxyObjectCounts: false,
   showFreeFlyHelm: false,
+  showMobileController: true,
   showScannerControls: false,
   cinematicFullscreen: true,
   showCinematicScanner: true,
@@ -33,8 +34,8 @@ try {
   const saved = JSON.parse(localStorage.getItem(preferencesKey));
   if (saved?.startupMode === 'orbit' || saved?.startupMode === 'free') preferences.startupMode = saved.startupMode;
   if (saved?.milkyWayMusic === 'cinematic') preferences.milkyWayMusic = saved.milkyWayMusic;
-  const speed = saved?.warpSpeedMultiplier;
-  if (Number.isFinite(speed) && speed >= 0.5 && speed <= 3) {
+  const speed = saved?.speedMultiplier;
+  if (Number.isFinite(speed) && speed >= 0.25 && speed <= 3) {
     preferences.warpSpeedMultiplier = Math.round(speed * 4) / 4;
   }
   for (const key of Object.keys(preferences)) {
@@ -46,7 +47,7 @@ try {
 
 export function savePreferences() {
   try {
-    localStorage.setItem(preferencesKey, JSON.stringify(preferences));
+    localStorage.setItem(preferencesKey, JSON.stringify({ ...preferences, speedMultiplier: preferences.warpSpeedMultiplier }));
   } catch (e) {}
 }
 

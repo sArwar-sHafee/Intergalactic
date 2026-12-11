@@ -757,3 +757,63 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
   #surface-scan-dock.surface-scan-below-suns { bottom: 11.25rem; }
   .surface-scan-below-suns .surface-scanner { max-height: min(20rem, 30dvh); }
 }
+
+.mobile-only { display: none; }
+
+@media (max-width: 680px), (hover: none) and (pointer: coarse) {
+  #btn-mobile-fullscreen { display: inline-flex; align-items: center; }
+  #free-flight-panel {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) min(10rem, 48%);
+    gap: 0.35rem;
+    align-items: end;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    backdrop-filter: none;
+    pointer-events: none;
+  }
+  #free-flight-panel > * { pointer-events: auto; }
+  #free-flight-panel > div:first-child,
+  #free-flight-panel > div:nth-last-child(2) { display: none; }
+  #free-flight-panel #btn-aim-galaxy { grid-area: 2 / 1; max-width: 9rem; margin: 0; }
+  #flight-directions { grid-area: 1 / 3; margin: 0; }
+  #btn-boost-hold {
+    grid-area: 1 / 1;
+    min-height: 44px;
+    padding-inline: 0.7rem;
+    background-color: #102c35;
+    touch-action: none;
+  }
+  #flight-directions button { min-height: 44px; touch-action: none; background-color: #10243aee; }
+  #btn-touch-space { display: inline-flex; grid-area: 2 / 3; justify-self: end; }
+}
+
+@media (max-width: 680px), (hover: none) and (pointer: coarse) {
+  .cockpit-middle:has(#free-flight-panel:not([hidden])) .first-flight-guide {
+    bottom: 9.2rem;
+    max-height: max(0px, calc(100% - 9.2rem));
+  }
+}
+
+#settings-dialog { width: min(25rem, calc(100% - 1.5rem)); }
+.settings-page {
+  overflow-y: auto;
+  background: radial-gradient(ellipse at top, #152741, #060d19 65%);
+}
+.settings-page-panel {
+  box-sizing: border-box;
+  width: min(44rem, calc(100% - 1.5rem));
+  margin: clamp(0.75rem, 6vh, 3rem) auto;
+  border: 1px solid #35516e;
+  border-radius: 0.9rem;
+  background: #0a1222;
+}
+.settings-page-panel h1, .settings-page-panel h3 { margin-top: 0; }
+.settings-page-panel h1 { margin-bottom: 0; font-size: 1.25rem; }
+.settings-page-panel a { text-decoration: none; }
+.settings-speed-control { display: flex; align-items: center; gap: 0.5rem; }
+.settings-speed-control input { width: clamp(4rem, 20vw, 7rem); }
+.settings-speed-control output { min-width: 3rem; text-align: right; color: #a4d7fb; }
+.settings-page-panel :focus-visible { outline: 2px solid #38bdf8; outline-offset: 3px; }

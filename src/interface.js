@@ -268,7 +268,6 @@ export function updateModeUI() {
   const overviewBtn = document.getElementById('btn-galaxy-overview');
   const freePanel = document.getElementById('free-flight-panel');
   const reticle = document.getElementById('flight-reticle');
-  const modeSwitch = document.getElementById('settings-flight-mode');
 
   const isOrbit = state.flightMode === 'orbit';
   const isFree = state.flightMode === 'free';
@@ -285,11 +284,9 @@ export function updateModeUI() {
   }`;
 
   document.getElementById('flight-mode-buttons').hidden = !webglAvailable || !(mobileCockpit.matches || preferences.showFlightModes);
-  freePanel.hidden = !isFree || !webglAvailable || !(mobileCockpit.matches || preferences.showFreeFlyHelm);
+  freePanel.hidden = !webglAvailable || !(mobileCockpit.matches ? preferences.showMobileController && (isOrbit || isFree || isOverview) : isFree && preferences.showFreeFlyHelm);
   reticle.classList.toggle('visible', isFree && preferences.showFlightReticle);
   document.getElementById('space-container').classList.toggle('free-flight', isFree);
-  modeSwitch.checked = isFree;
-  document.getElementById('settings-current-mode').textContent = isFree ? 'Free Fly' : isOverview ? 'Galaxy View' : 'Orbit';
 }
 
 export function updateTelemetryVisibility() {

@@ -1,4 +1,5 @@
 import { catalogSeed } from '../components/physics-profiles.js';
+import { preferences } from './state.js';
 import { mulberry32 } from './space-assets.js';
 import { groundFragment, groundVertex, skyFragment, skyVertex } from './surface-shaders.js';
 
@@ -335,7 +336,7 @@ export function createSurfaceScene(destination, profile, parent, aspect, reduced
       strafe.set(Math.cos(direction.y), 0, -Math.sin(direction.y));
       movement.copy(forward).multiplyScalar(Number(Boolean(keys.KeyW || heldControls.KeyW)) - Number(Boolean(keys.KeyS || heldControls.KeyS)));
       movement.addScaledVector(strafe, Number(Boolean(keys.KeyD || heldControls.KeyD)) - Number(Boolean(keys.KeyA || heldControls.KeyA)));
-      const movementSpeed = (profile.airborne ? 18 : 8)
+      const movementSpeed = (profile.airborne ? 18 : 8) * preferences.warpSpeedMultiplier
         * (keys.ShiftLeft || keys.ShiftRight ? runSpeedMultiplier : 1);
       position.addScaledVector(movement.normalize(), dt * movementSpeed);
       position.clampLength(0, siteRadius);
