@@ -1,6 +1,7 @@
 import { preferences, state } from './state.js';
 
 const fadeSeconds = 2;
+let soundtrackId;
 let currentTrack;
 let pendingTrack;
 let fadingTrack;
@@ -47,7 +48,7 @@ export const audioEngine = {
     ramp(this.masterGain.gain, enabled ? 0.72 : 0, this.ctx.currentTime, 0.3);
     if (enabled) {
       if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
-      this.playGalaxy(state.currentGalaxyId);
+      this.playSoundtrack();
       return;
     }
     releaseTrack(pendingTrack);
@@ -55,24 +56,32 @@ export const audioEngine = {
     muteTimer = setTimeout(() => currentTrack?.media.pause(), 350);
   },
 
-  playGalaxy(galaxyId) {
+  setSoundtrack(galaxyId) {
+    const trackId = galaxyId ?? 'intergalactic';
+    if (soundtrackId === trackId) return;
+    soundtrackId = trackId;
+    this.playSoundtrack();
+  },
+
+  playSoundtrack() {
     if (!preferences.audioEnabled || !this.ctx) return;
-    if (pendingTrack?.galaxyId === galaxyId) return;
+    const trackId = soundtrackId ?? state.currentGalaxyId;
+    if (pendingTrack?.trackId === trackId) return;
     releaseTrack(pendingTrack);
     pendingTrack = null;
-    if (currentTrack?.galaxyId === galaxyId) {
+    if (currentTrack?.trackId === trackId) {
       if (currentTrack.media.paused) currentTrack.media.play().catch(() => {});
       return;
     }
 
-    const media = new Audio(new URL(`../assets/audio/${galaxyId}.mp3`, import.meta.url));
+    const media = new Audio(new URL(`../assets/audio/${trackId}.mp3`, import.meta.url));
     media.loop = true;
     const source = this.ctx.createMediaElementSource(media);
     const gain = this.ctx.createGain();
     gain.gain.value = 0;
     source.connect(gain);
     gain.connect(this.masterGain);
-    const next = { galaxyId, media, source, gain };
+    const next = { trackId, media, source, gain };
     pendingTrack = next;
 
     media.play().then(() => {
@@ -95,7 +104,7 @@ export const audioEngine = {
       if (pendingTrack !== next) return;
       pendingTrack = null;
       releaseTrack(next);
-      console.warn('Galaxy soundtrack could not play:', galaxyId, error);
+      console.warn('Soundtrack could not play:', trackId, error);
     });
   },
 

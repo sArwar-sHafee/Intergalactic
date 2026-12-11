@@ -4,14 +4,17 @@ import { galaxyRadius } from './galaxy-light.js';
 import { applyFlightGravity } from './physics.js';
 import {
   buildDestinationDock, buildGalaxyQuickBar, getDisplayedScannerTarget, setFlightStatus, setScannerTarget, showToast, stopAutoTour,
-  updateDockUI, updateModeUI, updatePassportUI, updateTargetUI
+  updateDockUI, updateGalaxyLocationUI, updateModeUI, updatePassportUI, updateTargetUI
 } from './interface.js';
 import {
-  advanceScene, buildGalaxyScene, camera, drawFallback2D, getActiveDestinations, getDestinationPosition,
-  getHoveredDestination, getOverviewDistance, getScannerDistance, renderScene, updateWarpStreaks, webglAvailable
+  advanceScene, buildGalaxyScene, camera, container, drawFallback2D, getActiveDestinations, getDestinationPosition,
+  getHoveredDestination, getOverviewDistance, getScannerDistance, renderer, renderScene, updateWarpStreaks, webglAvailable
 } from './scene.js';
 import { getCurrentGalaxy, getDestination, preferences, saveVisited, state } from './state.js';
-import { findGalaxyAhead, keepShipInBounds, locateGalaxy, rebaseShip } from './universe.js';
+import { getSurfaceProfile } from './surface-profiles.js';
+import { hideSurfaceScanner, showSurfaceScanner, updateSurfaceScannerVisibility } from './surface-scanner.js';
+import { createSurfaceScene } from './surface-scene.js';
+import { findGalaxyAhead, getGalaxyCenterInFrame, getSkyRegion, keepShipInBounds, locateGalaxy, rebaseShip } from './universe.js';
 
 const THREE = window.THREE;
 
@@ -35,6 +38,7 @@ const orbitDwellSeconds = 2;
 const scannerRangeMultiplier = 2.2;
 const captureRangeMultiplier = 1.25;
 const galaxyCenter = new THREE.Vector3();
+const recenterTarget = new THREE.Vector3();
 const flightAngles = new THREE.Euler(0, 0, 0, 'YXZ');
 const aimDirection = new THREE.Vector3();
 const hoverDirection = new THREE.Vector3();
@@ -57,6 +61,117 @@ let captureElapsed = 0;
 let releasedOrbitTargetId = null;
 let orbitSettleTime = 0;
 let orbitApproach = null;
+let surfaceScene = null;
+let pendingSurfaceScan = null;
+let surfaceStatusTimer;
+let landingTarget = null;
+const landingButton = document.getElementById('btn-land');
+const surfaceHud = document.getElementById('surface-hud');
+const surfaceStatus = document.getElementById('surface-info');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function canDescend() {
+  return webglAvailable && state.flightMode === 'orbit' && !state.isWarping && !orbitApproach && jumpTimer === null;
+}
+
+function updateLandingControl() {
+  const target = canDescend() ? getDestination(state.currentTargetId) : null;
+  if (target === landingTarget) return;
+  landingTarget = target;
+  const profile = target && getSurfaceProfile(target);
+  landingButton.hidden = !profile;
+  if (profile) {
+    document.getElementById('landing-action').textContent = profile.action;
+    landingButton.title = `${profile.action} · ${target.name}`;
+  }
+}
+
+function fadeSurfaceTransition() {
+  if (reducedMotion.matches) return;
+  const veil = document.getElementById('surface-veil');
+  veil.getAnimations().forEach((animation) => animation.cancel());
+  veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 480, easing: 'ease-out' });
+}
+
+export function updateSurfaceHudVisibility() {
+  if (state.flightMode !== 'surface') return;
+  surfaceStatus.hidden = !state.hudVisible;
+  if (surfaceStatus.hidden) surfaceStatus.classList.remove('is-hovered');
+  const showControls = state.hudVisible && preferences.showFreeFlyHelm;
+  document.getElementById('surface-hint').hidden = !showControls;
+  document.getElementById('surface-adjustments').hidden = !showControls;
+  if (!showControls) state.surfaceKeys = {};
+  updateSurfaceScannerVisibility();
+}
+
+export function landOnDestination() {
+  if (!canDescend()) return;
+  const target = getDestination(state.currentTargetId);
+  const profile = getSurfaceProfile(target);
+  if (!profile) return;
+  const parent = target.kind === 'moon' && target.primaryId ? getDestination(target.primaryId) : null;
+  surfaceScene = createSurfaceScene(target, profile, parent, () => camera.aspect, reducedMotion);
+  pendingSurfaceScan = () => {
+    showSurfaceScanner(target, profile, parent, getCurrentGalaxy());
+    surfaceStatusTimer = setTimeout(() => surfaceStatus.classList.add('is-idle'), 5000);
+  };
+  stopAutoTour();
+  setScannerTarget(null);
+  state.flightMode = 'surface';
+  state.keys = {};
+  state.surfaceKeys = {};
+  state.isDragging = false;
+  state.pointerOnSky = false;
+  rollRate = 0;
+  updateLandingControl();
+
+  clearTimeout(arrivalTimer);
+  document.getElementById('galaxy-flash').classList.remove('active');
+  document.getElementById('destination-hover-label').hidden = true;
+  document.getElementById('galaxy-hover-card').hidden = true;
+  document.getElementById('hud-root').hidden = true;
+  document.getElementById('surface-mode').textContent = profile.mode;
+  document.getElementById('surface-destination').textContent = target.name;
+  document.getElementById('surface-site').textContent = profile.title;
+  surfaceStatus.classList.remove('is-idle', 'is-hovered');
+  updateSurfaceHudVisibility();
+  surfaceHud.hidden = false;
+  fadeSurfaceTransition();
+  document.getElementById('btn-takeoff').focus();
+  audioEngine.playClick();
+}
+
+export function lookAroundSurface(dx, dy, dragging) {
+  surfaceScene?.lookWithPointer(dx, dy, dragging);
+}
+
+export function jumpOnSurface() {
+  surfaceScene?.jump();
+}
+
+export function returnToOrbit() {
+  if (!surfaceScene) return;
+  surfaceScene.dispose();
+  surfaceScene = null;
+  pendingSurfaceScan = null;
+  clearTimeout(surfaceStatusTimer);
+  hideSurfaceScanner();
+  state.flightMode = 'orbit';
+  state.lastInteractionTime = Date.now();
+  state.keys = {};
+  state.surfaceKeys = {};
+  state.isDragging = false;
+  orbitSettleTime = 0;
+  const target = getDestination(state.currentTargetId);
+  positionCameraForOrbit(target, true);
+  setFlightStatus('IN ORBIT');
+  surfaceHud.hidden = true;
+  document.getElementById('hud-root').hidden = false;
+  updateLandingControl();
+  fadeSurfaceTransition();
+  landingButton.focus();
+  audioEngine.playClick();
+}
 
 function computeOrbitOffset(yaw, pitch, dist) {
   return new THREE.Vector3(
@@ -163,11 +278,30 @@ export function aimAtGalaxy(galaxyId = state.flightCourseId) {
   updateFlightAngles();
 }
 
+export function recenterSpaceView() {
+  if (!webglAvailable || state.flightMode === 'surface' || state.isWarping || jumpTimer !== null) return;
+  if (state.flightMode === 'overview') {
+    state.overviewRoll = 0;
+    lookAtOrbitTarget(galaxyCenter, state.overviewYaw, state.overviewPitch, 0);
+    return;
+  }
+  if (state.flightMode !== 'free') enterFreeFlight({ showHint: false });
+
+  const galaxyId = state.currentGalaxyId;
+  const insideGalaxy = getSkyRegion(galaxyId, camera.position).insideActiveGalaxy;
+  const targetId = insideGalaxy ? galaxyId : 'milky_way';
+  getGalaxyCenterInFrame(galaxyId, targetId, recenterTarget);
+  centerFlightAim();
+  if (camera.position.distanceToSquared(recenterTarget) > 1e-8) camera.lookAt(recenterTarget);
+  updateFlightAngles();
+}
+
 function refreshGalaxyControls(target) {
-  audioEngine.playGalaxy(state.currentGalaxyId);
+  audioEngine.setSoundtrack(state.currentGalaxyId);
   buildGalaxyQuickBar(jumpToGalaxy);
   buildDestinationDock(warpToDestination);
   updateModeUI();
+  updateGalaxyLocationUI(true);
   updateTargetUI(target);
   setScannerTarget(state.flightMode === 'orbit' ? target : null);
   updatePassportUI(warpToDestination);
@@ -318,6 +452,7 @@ export function warpToDestination(id) {
 
   if (!webglAvailable) {
     drawFallback2D?.();
+    setFlightStatus('IN ORBIT');
     return;
   }
 
@@ -514,6 +649,17 @@ function animate(now) {
   lastTime = now;
 
   if (!webglAvailable) return;
+  updateLandingControl();
+  if (surfaceScene) {
+    const mouseLookX = state.pointerOnSky && !state.isDragging
+      ? 2 * state.lastPointerX / Math.max(1, container.clientWidth) - 1 : null;
+    const arrived = surfaceScene.render(renderer, dt, state.keys, state.surfaceKeys, mouseLookX);
+    if (arrived && pendingSurfaceScan) {
+      pendingSurfaceScan();
+      pendingSurfaceScan = null;
+    }
+    return;
+  }
 
   const target = getDestination(state.currentTargetId);
   const followsTarget = !state.isWarping && !orbitApproach && state.flightMode === 'orbit';
@@ -678,7 +824,10 @@ function animate(now) {
     updateNearbyDestination(worldDt);
   }
 
-  renderScene();
+  const region = renderScene();
+  const inGalaxy = state.flightMode === 'overview' || region.insideActiveGalaxy;
+  updateGalaxyLocationUI(inGalaxy);
+  audioEngine.setSoundtrack(inGalaxy ? state.currentGalaxyId : null);
 }
 
 

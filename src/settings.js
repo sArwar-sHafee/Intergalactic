@@ -1,6 +1,9 @@
 import { audioEngine } from './audio.js';
 import { enterFreeFlight, enterOrbitMode } from './flight.js';
-import { revealActiveGalaxyChip, updateDockUI, updateGalaxyObjectCount, updateModeUI } from './interface.js';
+import {
+  revealActiveGalaxyChip, updateDockUI, updateGalaxyCountVisibility, updateGalaxyObjectCounts, updateModeUI,
+  updateTelemetryVisibility
+} from './interface.js';
 import { setSimulatedObjectsVisible, webglAvailable } from './scene.js';
 import { preferences, resetPreferences, savePreferences, state } from './state.js';
 
@@ -75,8 +78,12 @@ export function bindSettings(openExplorationLog, openGalaxyMap) {
       if (!control.hidden && setting === 'showDestinationBar') updateDockUI();
     } else if (setting === 'showSimulatedObjects') {
       setSimulatedObjectsVisible(checkbox.checked);
-      updateGalaxyObjectCount();
-    } else {
+      updateGalaxyObjectCounts();
+    } else if (setting === 'showGalaxyObjectCounts') {
+      updateGalaxyCountVisibility();
+    } else if (setting === 'showCinematicScanner') {
+      updateTelemetryVisibility();
+    } else if (setting === 'showFreeFlyHelm' || setting === 'showFlightReticle') {
       updateModeUI();
     }
   }

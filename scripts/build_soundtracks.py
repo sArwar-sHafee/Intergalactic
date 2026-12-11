@@ -93,6 +93,14 @@ def pad_layer(time, melody, random, source, stretch):
     return result
 
 
+def write_track(mix, track_id, artist, output):
+    subprocess.run([
+        "ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", "-",
+        "-codec:a", "libmp3lame", "-b:a", "48k", "-metadata", f"title=ASTRALIS · {track_id}",
+        "-metadata", f"artist={artist}", str(output / f"{track_id}.mp3"),
+    ], input=np.asarray(mix, dtype="<f4").tobytes(), check=True)
+
+
 def build(job, sources, output):
     index, galaxy_id = job
     random = np.random.default_rng(index * 65537 + 1341)
@@ -104,13 +112,48 @@ def build(job, sources, output):
     mix = recording + pad_layer(time, index // len(sources) + index, random, source, stretch)
     level = np.sqrt(np.mean(mix ** 2))
     mix *= min(0.073 / max(level, 0.001), 0.43 / np.max(np.abs(mix)))
-    subprocess.run([
-        "ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", "-",
-        "-codec:a", "libmp3lame", "-b:a", "48k", "-metadata", f"title=ASTRALIS · {galaxy_id}",
-        "-metadata", "artist=ASTRALIS arrangement with music by Kevin MacLeod",
-        str(output / f"{galaxy_id}.mp3"),
-    ], input=np.asarray(mix, dtype="<f4").tobytes(), check=True)
+    write_track(mix, galaxy_id, "ASTRALIS arrangement with music by Kevin MacLeod", output)
     return galaxy_id
+
+
+def build_intergalactic(output):
+    random = np.random.default_rng(1977)
+    time = np.arange(RATE * DURATION) / RATE
+    cycle = 2 * np.pi * time / DURATION
+    mix = np.zeros((len(time), 2))
+    chords = ((38, 50, 57, 64, 65), (34, 53, 57, 60, 62), (41, 53, 57, 60, 67), (36, 48, 55, 62, 64))
+    phrase = DURATION / len(chords)
+
+    for bar, chord in enumerate(chords):
+        distance = (time - bar * phrase + DURATION / 2) % DURATION - DURATION / 2
+        envelope = np.cos(np.minimum(np.abs(distance) / (phrase * 0.85), 1) * np.pi / 2) ** 2
+        for voice, note in enumerate(chord):
+            # Quantize the pad frequencies to whole cycles for a continuous loop.
+            frequency = round(440 * 2 ** ((note - 69) / 12) * DURATION) / DURATION
+            phase = 2 * np.pi * frequency * time + random.uniform(0, 2 * np.pi)
+            drift = 0.48 * np.sin((voice + 1) * cycle + 1.4 * bar)
+            pan = 0.48 * np.sin(cycle + (voice + bar) * 1.6)
+            tone = envelope * (np.sin(phase + drift) + 0.24 * np.sin(2 * phase - drift))
+            tone *= 0.086 / (1 + 0.32 * voice)
+            mix[:, 0] += tone * np.sqrt((1 - pan) / 2)
+            mix[:, 1] += tone * np.sqrt((1 + pan) / 2)
+
+    chimes = ((3.8, 69), (11.2, 76), (21.1, 65), (29.4, 72),
+              (39.8, 69), (47.3, 67), (56.4, 62), (65.6, 69))
+    for index, (start, note) in enumerate(chimes):
+        frequency = 440 * 2 ** ((note - 69) / 12)
+        age = (time - start) % DURATION
+        envelope = np.minimum(age / 0.14, 1) * np.exp(-age / 2.4)
+        envelope *= np.clip((14 - age) / 2, 0, 1)
+        phase = 2 * np.pi * frequency * age
+        tone = 0.026 * envelope * (np.sin(phase) + 0.14 * np.sin(2.01 * phase))
+        primary = index % 2
+        mix[:, primary] += tone
+        mix[:, 1 - primary] += 0.47 * np.roll(tone, RATE // 2)
+
+    rms = np.sqrt(np.mean(mix ** 2))
+    mix *= min(0.058 / rms, 0.33 / np.max(np.abs(mix)))
+    write_track(mix, "intergalactic", "ASTRALIS original synth composition", output)
 
 
 def main():
@@ -123,6 +166,8 @@ def main():
     with ThreadPoolExecutor(max_workers=3) as pool:
         for galaxy_id in pool.map(lambda job: build(job, sources, output), enumerate(catalog_ids())):
             print(f"Built {galaxy_id}.mp3", flush=True)
+    build_intergalactic(output)
+    print("Built intergalactic.mp3", flush=True)
 
 
 if __name__ == "__main__":

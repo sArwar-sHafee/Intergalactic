@@ -35,18 +35,24 @@ Generated survey systems have **Simulated Star** and **Simulated Planet** hover 
 | Action | Control |
 | --- | --- |
 | Orbit a destination | Drag the sky or use the arrow keys. Scroll or use the zoom buttons to change distance. |
+| Explore a surface | Select the descent button in the bottom-left corner while in orbit. Move the mouse to look around and hold it near either side of the scene to keep turning. You can also use the arrows or drag on touchscreens. Use WASD to move, hold Shift to run, press Space to jump, use Z/X to turn left or right, and use Q/E to move the view slightly up or down. **Free Fly Helm** shows on-screen camera controls. Select **Return to orbit** or press Escape to take off. |
 | Look around in free flight | Move the mouse crosshair over the sky to aim. Click and drag for direct steering, or drag on a touchscreen. Enable **Aiming ring** in Settings to see the selected direction as the view turns toward it. |
+| Face a galactic center | Press Space in space to face the center of the current galaxy, or the Milky Way while between galaxies. From orbit, this switches to Free Fly. |
 | Identify and orbit an object | Hover over a charted object to see its name and type beside the cursor. In Free Fly, double-click the object shown in the Cosmic Scanner to enter Orbit immediately, or stay close and keep its center on-screen for two seconds to begin a gradual approach. After leaving orbit, fly out of range before it can engage automatically again. |
 | Fly forward, backward, or sideways | W/S thrust along or against the selected aim direction, and A/D strafe across it. In Free Fly the arrow keys work too. |
 | Roll the view | Hold Z to roll left or X to roll right around the view axis. The roll builds speed as you hold the key and eases to a stop when you release it. |
 | Ascend, descend, or boost | Use E to ascend, Q to descend, and hold Shift while moving to boost. On touchscreens, hold the on-screen thrust or boost controls. |
 | Browse destinations | Use `[` and `]` for the previous and next stops. Keys 1–9 select the corresponding stop when available in the current galaxy. |
 | View the whole galaxy | Enable **Galaxy View button** in Settings, then select **Galaxy View**. Drag to rotate or scroll to zoom. |
-| Hide or restore the interface | Press H for cinematic view. |
+| Enter or exit Cinematic View | Select **Cinematic View** or press H. Fullscreen and scanner visibility can be changed in Settings. The landing button stays available in orbit. On the surface, Cinematic View hides the status card and follows the same scanner setting. |
+
+The **Surface Scanner** opens after descent with site observations and catalog readings. Jump gravity is scaled for gameplay. For cataloged moons, surface gravity is calculated from mean radius and GM. [JPL planetary satellite parameters](https://ssd.jpl.nasa.gov/sats/phys_par/)
+
+The Sun’s descent shows modeled granulation and sunspots. [Inouye Solar Telescope reference images](https://nso.edu/press-release/new-images-released-by-nsfs-inouye-solar-telescope/)
 
 ### Soundtrack
 
-Space audio starts after your first click, tap, or key press. To mute it, turn off **Space audio** in Settings. The tracks crossfade when the active galaxy changes. Each of the 50 mixes combines original synthesized pads with excerpts from six licensed recordings. [Soundtrack credits](./assets/audio/credits.html)
+Space audio starts after your first click, tap, or key press. To mute it, turn off **Space audio** in Settings. The tracks crossfade as you enter a galaxy or travel into intergalactic space. Each of the 50 galaxy mixes combines original synthesized pads with excerpts from six licensed recordings. Intergalactic Space has its own original synth track. [Soundtrack credits](./assets/audio/credits.html)
 
 To rebuild the loops, run `python3 scripts/build_soundtracks.py /path/to/recordings` with NumPy, Node.js, FFmpeg, and MP3 copies of the six source titles named in the credits.
 

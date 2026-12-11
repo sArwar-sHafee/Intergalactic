@@ -1,17 +1,21 @@
 import { ALL_DESTINATIONS, GALAXIES } from '../components/index.js';
 import { getDestinationDetails } from './destination-details.js';
 import { renderGalaxyCard } from './galaxy-card.js';
-import { getGalaxyObjectCount } from './scene.js';
-import { getCurrentGalaxy, getObservedDestinations, preferences, state } from './state.js';
+import { getGalaxyObjectCounts } from './scene.js';
+import { getCurrentGalaxy, getDestination, getObservedDestinations, preferences, state } from './state.js';
 import { setStreamText, streamText } from './text-stream.js';
 
 const scannerSpeeds = { rocket: 11.2, light: 299792.458 };
 const scannerCharacterInterval = 6;
+const statusDisplayTime = 2000;
 const flightStatus = document.getElementById('flight-status');
 const flightStatusBadge = document.getElementById('status-badge-text');
+const galaxyCounts = document.getElementById('header-galaxy-count');
+const statusTarget = document.getElementById('header-target-name');
 let displayedGalaxyId;
 let displayedTargetId;
 let flightStatusTimer;
+let galaxyCountsTimer;
 let scannerTarget = null;
 let displayedScannerTarget = null;
 let cancelScannerStream;
@@ -32,37 +36,85 @@ function formatTravelTime(distance, speed) {
   return `${(years / 1e9).toFixed(1)}B yrs`;
 }
 
-function refreshFlightStatus() {
+function highlightFlightStatus() {
   flightStatus.classList.remove('is-idle');
   clearTimeout(flightStatusTimer);
-  flightStatusTimer = setTimeout(() => flightStatus.classList.add('is-idle'), 5000);
+  flightStatusTimer = setTimeout(() => flightStatus.classList.add('is-idle'), statusDisplayTime);
 }
 
 export function setFlightStatus(status) {
-  if (flightStatusBadge.textContent === status) return;
+  if (flightStatusBadge.textContent === status && status !== 'IN ORBIT') return;
   flightStatusBadge.textContent = status;
-  refreshFlightStatus();
+  highlightFlightStatus();
 }
 
-export function updateGalaxyObjectCount() {
-  const count = getGalaxyObjectCount();
-  document.getElementById('header-galaxy-count').textContent = `${count.toLocaleString()} ${count === 1 ? 'object' : 'objects'}`;
+export function revealGalaxyObjectCounts() {
+  if (!displayedGalaxyId || !preferences.showGalaxyObjectCounts) return;
+  galaxyCounts.hidden = false;
+  clearTimeout(galaxyCountsTimer);
+  galaxyCountsTimer = setTimeout(() => { galaxyCounts.hidden = true; }, statusDisplayTime);
+}
+
+export function updateGalaxyCountVisibility() {
+  if (displayedGalaxyId && preferences.showGalaxyObjectCounts) {
+    revealGalaxyObjectCounts();
+    return;
+  }
+  clearTimeout(galaxyCountsTimer);
+  galaxyCounts.hidden = true;
+}
+
+const galaxyCountLabels = [
+  ['Star', 'star', 'stars'],
+  ['Planet', 'planet', 'planets'],
+  ['Natural satellite', 'moon', 'moons'],
+  ['Asteroid belt', 'asteroid belt', 'asteroid belts'],
+  ['Comet', 'comet', 'comets'],
+  ['Nebula', 'nebula', 'nebulae'],
+  ['Black hole', 'black hole', 'black holes'],
+  ['Pulsar', 'pulsar', 'pulsars'],
+  ['Binary star system', 'binary system', 'binary systems']
+];
+
+export function updateGalaxyObjectCounts() {
+  const counts = getGalaxyObjectCounts();
+  const entries = [];
+  for (const [category, singular, plural] of galaxyCountLabels) {
+    const count = counts.get(category);
+    if (!count) continue;
+    const entry = document.createElement('li');
+    const amount = document.createElement('span');
+    amount.className = 'galaxy-count-value';
+    amount.textContent = count.toLocaleString();
+    entry.append(amount, ` ${count === 1 ? singular : plural}`);
+    entries.push(entry);
+  }
+  galaxyCounts.replaceChildren(...entries);
+}
+
+export function updateGalaxyLocationUI(inGalaxy) {
+  const galaxyId = inGalaxy ? state.currentGalaxyId : null;
+  if (displayedGalaxyId === galaxyId) return;
+  displayedGalaxyId = galaxyId;
+
+  const heading = document.getElementById('header-galaxy-name');
+  if (inGalaxy) {
+    heading.textContent = getCurrentGalaxy().name;
+    statusTarget.textContent = getDestination(state.currentTargetId).name;
+    updateGalaxyObjectCounts();
+  } else {
+    heading.textContent = 'Intergalactic Space';
+    statusTarget.textContent = 'Deep-space transit';
+  }
+  updateGalaxyCountVisibility();
+  highlightFlightStatus();
 }
 
 export function updateTargetUI(dest) {
-  const galaxy = getCurrentGalaxy();
-  const galaxyChanged = displayedGalaxyId !== galaxy.id;
-  const targetChanged = displayedTargetId !== dest.id;
-  if (galaxyChanged) {
-    displayedGalaxyId = galaxy.id;
-    document.getElementById('header-galaxy-name').textContent = galaxy.name;
-    updateGalaxyObjectCount();
-  }
-  if (targetChanged) {
+  if (displayedTargetId !== dest.id) {
     displayedTargetId = dest.id;
-    document.getElementById('header-target-name').textContent = dest.name;
+    if (displayedGalaxyId) statusTarget.textContent = dest.name;
   }
-  if (galaxyChanged || targetChanged) refreshFlightStatus();
   if (!state.isWarping && state.flightMode === 'orbit') {
     document.getElementById('header-speed').textContent = dest.orbitalVelKms > 0 ? `${dest.orbitalVelKms} km/s` : 'Orbital Hold';
   }
@@ -221,7 +273,9 @@ export function updateModeUI() {
 export function updateTelemetryVisibility() {
   const panel = document.getElementById('telemetry-panel');
   const toggle = document.getElementById('btn-toggle-telemetry');
-  const destination = state.telemetryOpen ? scannerTarget : null;
+  const scannerOpen = state.hudVisible ? state.telemetryOpen
+    : preferences.showCinematicScanner && state.cinematicTelemetryOpen;
+  const destination = scannerOpen ? scannerTarget : null;
   panel.hidden = !destination;
   toggle.disabled = !scannerTarget;
   toggle.title = scannerTarget ? 'Toggle Cosmic Scanner' : 'Approach a charted object to use the Cosmic Scanner';
@@ -245,7 +299,7 @@ export function setScannerTarget(destination) {
 }
 
 export function getDisplayedScannerTarget() {
-  return state.hudVisible ? displayedScannerTarget : null;
+  return displayedScannerTarget;
 }
 
 export function updatePassportUI(onChooseDestination) {

@@ -51,7 +51,7 @@ let updateSurveyLight;
 let hoveredDestination;
 let hoverMeshes = [];
 let simulatedHoverMeshes = [];
-let simulatedObjectCount = 0;
+let simulatedObjectCounts = new Map();
 let hoverRegions = [];
 let lastHoverPosition;
 let activeBodyLabel;
@@ -115,9 +115,14 @@ export function getActiveDestinations() {
   return activeDestinations;
 }
 
-export function getGalaxyObjectCount() {
-  if (!webglAvailable) return getCurrentGalaxy().destinations.length;
-  return activeDestinations.length + (simulatedSystems?.visible ? simulatedObjectCount : 0);
+export function getGalaxyObjectCounts() {
+  const counts = new Map(simulatedSystems?.visible ? simulatedObjectCounts : []);
+  const destinations = webglAvailable ? activeDestinations : getCurrentGalaxy().destinations;
+  for (const destination of destinations) {
+    const category = getObjectCategory(destination.kind);
+    if (category) counts.set(category, (counts.get(category) ?? 0) + 1);
+  }
+  return counts;
 }
 
 export function getHoveredDestination() {
@@ -317,6 +322,7 @@ export function renderScene() {
   updateSurveyLight(camera.position);
   renderer.render(scene, camera);
   updateSkyHover(state.flightMode === 'free' && !region.insideGalaxy);
+  return region;
 }
 
 function disposeGalaxy(root) {
@@ -407,12 +413,13 @@ export function buildGalaxyScene(galaxy) {
   setSimulatedObjectsVisible(preferences.showSimulatedObjects);
   galaxyRoot.add(simulatedSystems);
   simulatedHoverMeshes = [];
-  simulatedObjectCount = 0;
+  simulatedObjectCounts = new Map();
   function registerSimulatedBody(body, mesh) {
-    simulatedObjectCount++;
+    const category = getObjectCategory(body.kind);
+    simulatedObjectCounts.set(category, (simulatedObjectCounts.get(category) ?? 0) + 1);
     mesh.name = body.name;
     // A hover target without a destination cannot enter navigation or the scanner.
-    const target = { name: body.name, type: `Simulated ${getObjectCategory(body.kind)}` };
+    const target = { name: body.name, type: `Simulated ${category}` };
     mesh.traverse((object) => {
       if (!object.isMesh) return;
       object.userData.hoverTarget = target;

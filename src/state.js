@@ -15,8 +15,11 @@ const defaultPreferences = {
   showDestinationBar: false,
   showFlightModes: false,
   showExplorationCounter: false,
+  showGalaxyObjectCounts: true,
   showFreeFlyHelm: false,
   showScannerControls: false,
+  cinematicFullscreen: true,
+  showCinematicScanner: true,
   showSimulatedObjects: false
 };
 export const preferences = { ...defaultPreferences };
@@ -49,10 +52,11 @@ export function resetPreferences() {
 export const state = {
   currentGalaxyId: 'milky_way',
   currentTargetId: 'earth',
-  flightMode: 'orbit', // 'orbit' | 'free' | 'overview'
+  flightMode: 'orbit', // 'orbit' | 'free' | 'overview' | 'surface'
   isWarping: false,
   hudVisible: true,
   telemetryOpen: true,
+  cinematicTelemetryOpen: true,
   autoTour: false,
   autoTourTimer: 0,
   visitedIds: new Set(['earth']),
@@ -73,6 +77,7 @@ export const state = {
   aimY: 0,
   flightCourseId: null,
   keys: {},
+  surfaceKeys: {},
   touchThrust: { forward: false, backward: false, left: false, right: false, up: false, down: false, boost: false },
   nearestBodyId: 'earth',
   isDragging: false,

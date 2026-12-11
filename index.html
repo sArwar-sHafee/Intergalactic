@@ -6,7 +6,7 @@
   <title>ASTRALIS — Realistic Intergalactic 3D Space Travel</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -16,28 +16,32 @@
         "./components/index.js": "./components/index.js?v=50.20",
         "./components/milky-way/index.js": "./components/milky-way/index.js?v=50.20",
         "./components/milky-way/observed-systems.js": "./components/milky-way/observed-systems.js?v=50.22",
-        "./src/app.js": "./src/app.js?v=50.13",
-        "./src/audio.js": "./src/audio.js?v=50.12",
+        "./src/app.js": "./src/app.js?v=50.33",
+        "./src/audio.js": "./src/audio.js?v=50.34",
         "./src/destination-details.js": "./src/destination-details.js?v=50.20",
         "./src/destination-meshes.js": "./src/destination-meshes.js?v=50.18",
-        "./src/flight.js": "./src/flight.js?v=50.23",
+        "./src/flight.js": "./src/flight.js?v=50.38",
         "./src/galaxy-shape.js": "./src/galaxy-shape.js?v=50.3",
         "./src/asteroids.js": "./src/asteroids.js?v=50.18",
-        "./src/input.js": "./src/input.js?v=50.23",
-        "./src/interface.js": "./src/interface.js?v=50.23",
-        "./src/local-destinations.js": "./src/local-destinations.js?v=50.18",
-        "./src/scene.js": "./src/scene.js?v=50.23",
-        "./src/settings.js": "./src/settings.js?v=50.23",
+        "./src/input.js": "./src/input.js?v=50.37",
+        "./src/interface.js": "./src/interface.js?v=50.37",
+        "./src/local-destinations.js": "./src/local-destinations.js?v=50.35",
+        "./src/scene.js": "./src/scene.js?v=50.33",
+        "./src/settings.js": "./src/settings.js?v=50.37",
         "./src/space-assets.js": "./src/space-assets.js?v=50.18",
         "./src/starfield.js": "./src/starfield.js?v=50.3",
-        "./src/state.js": "./src/state.js?v=50.21",
+        "./src/state.js": "./src/state.js?v=50.37",
         "./src/survey-systems.js": "./src/survey-systems.js?v=50.22",
+        "./src/surface-profiles.js": "./src/surface-profiles.js?v=50.37",
+        "./src/surface-scanner.js": "./src/surface-scanner.js?v=50.37",
+        "./src/surface-scene.js": "./src/surface-scene.js?v=50.38",
+        "./src/surface-shaders.js": "./src/surface-shaders.js?v=50.37",
         "./src/text-stream.js": "./src/text-stream.js?v=50.17",
-        "./src/universe.js": "./src/universe.js?v=50.17"
+        "./src/universe.js": "./src/universe.js?v=50.37"
       }
     }
   </script>
-  <link rel="stylesheet" href="./styles.css?v=50.24" />
+  <link rel="stylesheet" href="./styles.css?v=50.35" />
 </head>
 <body class="antialiased selection:bg-sky-500/30">
   <!-- 3D Viewport -->
@@ -67,31 +71,29 @@
   <!-- Toast Notification -->
   <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-40 pointer-events-none flex flex-col items-center gap-2 w-full max-w-md px-4"></div>
 
-  <!-- Restore HUD Button (shown in Cinematic View) -->
-  <button id="btn-restore-hud" type="button" class="hidden fixed top-4 right-4 z-30 glass-pill px-3.5 py-2 rounded-full text-xs font-medium text-sky-200 flex items-center gap-2 cursor-pointer">
-    <i data-lucide="eye" class="w-4 h-4"></i>
-    <span>Show Cockpit (H)</span>
-  </button>
-
   <!-- Main HUD Wrapper -->
   <div id="hud-root" class="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-3 sm:p-4 md:p-5">
+    <button id="btn-restore-hud" type="button" class="hidden fixed top-4 right-4 z-30 pointer-events-auto glass-pill px-3.5 py-2 rounded-full text-xs font-medium text-sky-200 flex items-center gap-2 cursor-pointer">
+      <i data-lucide="eye" class="w-4 h-4"></i>
+      <span>Show Cockpit (H)</span>
+    </button>
 
     <!-- TOP NAVIGATION BAR -->
-    <header class="hud-layer hud-fade pointer-events-auto flex items-center justify-between gap-2 flex-wrap sm:flex-nowrap">
-      <div id="flight-status" class="glass-panel rounded-xl px-3 py-2 min-w-0 max-w-full">
-        <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+    <header class="cockpit-header hud-layer hud-fade">
+      <div class="flight-status-wrap">
+        <div id="flight-status" tabindex="0" aria-controls="header-galaxy-count" class="glass-panel rounded-xl px-3 py-2 min-w-0 max-w-full">
           <h1 id="header-galaxy-name" class="text-xs sm:text-sm text-purple-300 font-semibold truncate">Milky Way</h1>
-          <span id="header-galaxy-count" class="text-[11px] text-slate-300 whitespace-nowrap"></span>
+          <div class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px]">
+            <span id="header-target-name" class="text-slate-100 font-medium truncate">Earth</span>
+            <span id="header-speed" class="font-mono text-sky-300 whitespace-nowrap">29.8 km/s</span>
+            <span id="status-badge-text" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/25 whitespace-nowrap">IN ORBIT</span>
+          </div>
         </div>
-        <div class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px]">
-          <span id="header-target-name" class="text-slate-100 font-medium truncate">Earth</span>
-          <span id="header-speed" class="font-mono text-sky-300 whitespace-nowrap">29.8 km/s</span>
-          <span id="status-badge-text" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/25 whitespace-nowrap">IN ORBIT</span>
-        </div>
+        <ul id="header-galaxy-count" class="galaxy-counts" role="list" aria-label="Objects in this galaxy" hidden></ul>
       </div>
 
       <!-- Center / Right Controls -->
-      <div class="flex flex-wrap items-center gap-1.5 sm:justify-end sm:gap-2">
+      <div id="cockpit-actions" class="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
         <!-- Galaxy Overview Camera Toggle -->
         <button id="btn-galaxy-overview" type="button" hidden aria-label="Galaxy View" class="glass-pill rounded-xl px-2.5 sm:px-3 py-2 text-xs font-medium text-sky-200 flex items-center gap-1.5 cursor-pointer" title="Zoom out to see the galaxy and its star systems">
           <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-sky-300"></i>
@@ -188,7 +190,7 @@
       <div class="flex-1"></div>
 
       <!-- Right: Destination Scanner & Telemetry Card -->
-      <aside id="telemetry-panel" hidden aria-label="Cosmic Scanner" class="scanner-panel hud-layer hud-fade w-72 sm:w-80 p-3">
+      <aside id="telemetry-panel" hidden aria-label="Cosmic Scanner" class="scanner-panel w-72 sm:w-80 p-3">
         <!-- Header -->
         <div class="flex items-start justify-between gap-2 mb-2 shrink-0">
           <div>
@@ -281,7 +283,11 @@
     </div>
 
     <!-- BOTTOM DESTINATION & GALAXY WARP DOCK -->
-    <footer class="hud-layer hud-fade pointer-events-auto flex flex-col gap-2">
+    <footer class="flight-dock flex flex-col gap-2">
+      <button id="btn-land" type="button" hidden class="surface-action" aria-controls="surface-hud">
+        <i data-lucide="arrow-down-to-line" aria-hidden="true"></i>
+        <span id="landing-action">Land on surface</span>
+      </button>
       <!-- Quick Galaxy Switcher Strip -->
       <div id="galaxy-quick-bar" hidden class="flex w-full items-center gap-1.5 min-w-0 overflow-x-auto no-scrollbar" role="navigation" aria-label="Quick Galaxy Selection">
         <!-- Populated dynamically -->
@@ -303,6 +309,69 @@
       </div>
     </footer>
   </div>
+
+  <div id="surface-veil" aria-hidden="true"></div>
+  <section id="surface-hud" hidden aria-labelledby="surface-destination">
+    <div id="surface-overview" class="surface-overview">
+      <header id="surface-info" class="surface-info glass-panel">
+        <p id="surface-mode" class="surface-mode"></p>
+        <h2 id="surface-destination"></h2>
+        <p id="surface-site"></p>
+      </header>
+      <div id="surface-scan-dock" hidden>
+        <button id="btn-open-surface-scanner" type="button" class="surface-action" aria-controls="surface-scanner" aria-expanded="false">
+          <i data-lucide="scan-eye" aria-hidden="true"></i>
+          <span>Surface Scanner</span>
+        </button>
+        <aside id="surface-scanner" hidden class="glass-panel surface-scanner" aria-labelledby="surface-scanner-title">
+          <header class="surface-scanner-header">
+            <i data-lucide="scan-eye" aria-hidden="true"></i>
+            <h3 id="surface-scanner-title">Surface Scanner</h3>
+            <button id="btn-close-surface-scanner" type="button" aria-label="Close Surface Scanner">
+              <i data-lucide="x" aria-hidden="true"></i>
+            </button>
+          </header>
+          <div id="surface-scanner-scroll" class="scanner-scroll surface-scanner-scroll" role="region" aria-label="Surface readings and observations" tabindex="0">
+            <dl id="surface-readings" class="surface-readings"></dl>
+            <section>
+              <h4>Site observations</h4>
+              <p id="surface-observations" data-stream-text></p>
+            </section>
+            <section>
+              <h4>About the destination</h4>
+              <p id="surface-background" data-stream-text></p>
+              <a id="surface-source" hidden target="_blank" rel="noopener">Catalog reference</a>
+            </section>
+          </div>
+        </aside>
+      </div>
+    </div>
+    <div class="surface-controls">
+      <button id="btn-takeoff" type="button" class="surface-action">
+        <i data-lucide="arrow-up-to-line" aria-hidden="true"></i>
+        <span>Return to orbit</span>
+      </button>
+      <div id="surface-adjustments" class="surface-adjustments" role="group" aria-label="Surface camera controls" hidden>
+        <button type="button" class="surface-action" data-surface-key="KeyZ" aria-label="Turn left (Z)" title="Turn left (Z)">
+          <i data-lucide="rotate-ccw" aria-hidden="true"></i><kbd>Z</kbd>
+        </button>
+        <button type="button" class="surface-action" data-surface-key="KeyX" aria-label="Turn right (X)" title="Turn right (X)">
+          <i data-lucide="rotate-cw" aria-hidden="true"></i><kbd>X</kbd>
+        </button>
+        <button type="button" class="surface-action" data-surface-key="KeyQ" aria-label="Move up (Q)" title="Move up (Q)">
+          <i data-lucide="arrow-up" aria-hidden="true"></i><kbd>Q</kbd>
+        </button>
+        <button type="button" class="surface-action" data-surface-key="KeyE" aria-label="Move down (E)" title="Move down (E)">
+          <i data-lucide="arrow-down" aria-hidden="true"></i><kbd>E</kbd>
+        </button>
+      </div>
+      <p id="surface-hint" class="surface-hint" hidden>
+        <span class="surface-mouse-hint">Move mouse to look · Hold at an edge to keep turning</span>
+        <span class="surface-touch-hint">Drag to look around</span>
+        <span class="surface-key-hint">WASD to move · Shift to run · Space to jump</span>
+      </p>
+    </div>
+  </section>
 
   <dialog id="settings-dialog" aria-labelledby="settings-title" class="glass-panel rounded-2xl text-slate-100">
     <form method="dialog" class="p-4 sm:p-6">
@@ -375,6 +444,10 @@
             <input type="checkbox" data-display-setting="showExplorationCounter" class="settings-toggle">
           </label>
           <label class="settings-option">
+            <span>Galaxy object counts</span>
+            <input type="checkbox" data-display-setting="showGalaxyObjectCounts" class="settings-toggle" checked>
+          </label>
+          <label class="settings-option">
             <span>Free Fly helm</span>
             <input type="checkbox" data-display-setting="showFreeFlyHelm" data-requires-webgl class="settings-toggle">
           </label>
@@ -383,6 +456,18 @@
             <input type="checkbox" data-display-setting="showScannerControls" data-requires-webgl class="settings-toggle">
           </label>
         </div>
+      </section>
+
+      <section class="mt-4" aria-labelledby="settings-cinematic-title">
+        <h3 id="settings-cinematic-title" class="text-xs font-semibold tracking-wider uppercase text-sky-300 mb-2">Cinematic View</h3>
+        <label class="settings-option">
+          <span>Enter fullscreen</span>
+          <input type="checkbox" data-display-setting="cinematicFullscreen" class="settings-toggle" checked>
+        </label>
+        <label class="settings-option">
+          <span>Show Cosmic Scanner</span>
+          <input type="checkbox" data-display-setting="showCinematicScanner" class="settings-toggle" checked>
+        </label>
       </section>
 
       <label class="settings-option">

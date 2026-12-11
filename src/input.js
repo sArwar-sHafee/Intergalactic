@@ -1,18 +1,58 @@
 import { audioEngine } from './audio.js';
 import {
   aimAtGalaxy, centerFlightAim, enterFreeFlight, enterGalaxyOverview, enterOrbitMode, jumpToGalaxy,
-  orbitScannedDestination, setFlightAim, warpToDestination
+  jumpOnSurface, landOnDestination, lookAroundSurface, orbitScannedDestination, recenterSpaceView, returnToOrbit, setFlightAim,
+  updateSurfaceHudVisibility, warpToDestination
 } from './flight.js';
 import {
-  buildGalaxyModalGrid, setFlightStatus, showToast, stopAutoTour, updateModeUI,
+  buildGalaxyModalGrid, revealGalaxyObjectCounts, setFlightStatus, showToast, stopAutoTour, updateModeUI,
   updatePassportUI, updateTelemetryVisibility
 } from './interface.js';
 import { camera, container, getOverviewDistance, pickSkyTarget, renderer, webglAvailable } from './scene.js';
 import { bindSettings } from './settings.js';
-import { getCurrentGalaxy, getDestination, saveVisited, state } from './state.js';
+import { getCurrentGalaxy, getDestination, preferences, saveVisited, state } from './state.js';
+import { bindSurfaceScanner } from './surface-scanner.js';
+
+const surfaceMovementKeys = new Set([
+  'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyA', 'KeyS', 'KeyD',
+  'KeyZ', 'KeyX', 'KeyQ', 'KeyE', 'ShiftLeft', 'ShiftRight'
+]);
 
 export function bindEvents() {
   const overviewZoomLimit = () => Math.min(19200, getOverviewDistance() * 1.4);
+  const flightStatus = document.getElementById('flight-status');
+  for (const card of [flightStatus, document.getElementById('surface-info')]) {
+    card.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse') card.classList.add('is-hovered');
+    });
+    card.addEventListener('pointerleave', (e) => {
+      if (e.pointerType === 'mouse') card.classList.remove('is-hovered');
+    });
+  }
+  flightStatus.addEventListener('pointerenter', revealGalaxyObjectCounts);
+  flightStatus.addEventListener('focus', revealGalaxyObjectCounts);
+  document.getElementById('btn-land').addEventListener('click', landOnDestination);
+  document.getElementById('btn-takeoff').addEventListener('click', returnToOrbit);
+  bindSurfaceScanner();
+  document.querySelectorAll('[data-surface-key]').forEach((button) => {
+    const key = button.dataset.surfaceKey;
+    const release = () => { state.surfaceKeys[key] = false; };
+    button.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      button.setPointerCapture(e.pointerId);
+      state.surfaceKeys[key] = true;
+    });
+    for (const event of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) {
+      button.addEventListener(event, release);
+    }
+    button.addEventListener('keydown', (e) => {
+      if (e.code !== 'Enter') return;
+      e.preventDefault();
+      state.surfaceKeys[key] = true;
+    });
+    button.addEventListener('keyup', (e) => { if (e.code === 'Enter') release(); });
+  });
   document.getElementById('btn-mode-orbit').addEventListener('click', enterOrbitMode);
   document.getElementById('btn-mode-free').addEventListener('click', () => enterFreeFlight());
   document.getElementById('btn-galaxy-overview').addEventListener('click', () => {
@@ -68,17 +108,55 @@ export function bindEvents() {
     audioEngine.playClick();
   });
   document.getElementById('btn-close-telemetry').addEventListener('click', () => {
-    state.telemetryOpen = false;
+    if (state.hudVisible) state.telemetryOpen = false;
+    else state.cinematicTelemetryOpen = false;
     updateTelemetryVisibility();
   });
 
-  function toggleHud(visible) {
-    state.hudVisible = visible;
-    document.getElementById('hud-root').classList.toggle('hud-hidden', !visible);
-    document.getElementById('btn-restore-hud').classList.toggle('hidden', visible);
+  const hud = document.getElementById('hud-root');
+  const normalHudLayers = hud.querySelectorAll('.hud-fade');
+  const cinematicButton = document.getElementById('btn-hide-hud');
+  const restoreButton = document.getElementById('btn-restore-hud');
+  const page = document.documentElement;
+  let cinematicOwnsFullscreen = false;
+
+  function exitCinematicFullscreen() {
+    if (!cinematicOwnsFullscreen || document.fullscreenElement !== page) return;
+    cinematicOwnsFullscreen = false;
+    document.exitFullscreen().catch(() => {});
   }
-  document.getElementById('btn-hide-hud').addEventListener('click', () => toggleHud(false));
-  document.getElementById('btn-restore-hud').addEventListener('click', () => toggleHud(true));
+
+  function toggleHud(visible) {
+    const previouslyFocused = document.activeElement;
+    state.hudVisible = visible;
+    hud.classList.toggle('hud-hidden', !visible);
+    normalHudLayers.forEach((layer) => { layer.inert = !visible; });
+    restoreButton.classList.toggle('hidden', visible);
+    if (!visible) state.cinematicTelemetryOpen = true;
+    updateTelemetryVisibility();
+    updateSurfaceHudVisibility();
+
+    if (visible) {
+      if (previouslyFocused === restoreButton) cinematicButton.focus();
+      exitCinematicFullscreen();
+    } else {
+      if (previouslyFocused?.closest('.hud-fade')) restoreButton.focus();
+      if (preferences.cinematicFullscreen && document.fullscreenEnabled && page.requestFullscreen
+        && !document.fullscreenElement && !cinematicOwnsFullscreen) {
+        cinematicOwnsFullscreen = true;
+        page.requestFullscreen().then(() => {
+          if (state.hudVisible) exitCinematicFullscreen();
+        }).catch(() => { cinematicOwnsFullscreen = false; });
+      }
+    }
+  }
+  cinematicButton.addEventListener('click', () => toggleHud(false));
+  restoreButton.addEventListener('click', () => toggleHud(true));
+  document.addEventListener('fullscreenchange', () => {
+    if (!cinematicOwnsFullscreen || document.fullscreenElement) return;
+    cinematicOwnsFullscreen = false;
+    toggleHud(true);
+  });
 
   const passport = document.getElementById('passport-modal');
   const closePassportButton = document.getElementById('btn-close-passport');
@@ -183,6 +261,7 @@ export function bindEvents() {
   container.addEventListener('pointerenter', recordPointer);
   container.addEventListener('pointerleave', () => { state.pointerOnSky = false; });
   container.addEventListener('pointerdown', (e) => {
+    if (state.flightMode === 'surface' && e.pointerType === 'mouse') return;
     state.isDragging = true;
     if (state.flightMode === 'free') centerFlightAim();
     recordPointer(e);
@@ -193,7 +272,14 @@ export function bindEvents() {
   container.addEventListener('pointermove', (e) => {
     const dx = e.clientX - state.lastPointerX;
     const dy = e.clientY - state.lastPointerY;
+    const wasOnSky = state.pointerOnSky;
     recordPointer(e);
+    if (state.flightMode === 'surface') {
+      if (state.isDragging || (e.pointerType === 'mouse' && wasOnSky)) {
+        lookAroundSurface(dx, dy, state.isDragging);
+      }
+      return;
+    }
     if (!state.isDragging) {
       if (e.pointerType === 'mouse' && state.flightMode === 'free' && webglAvailable) {
         const x = 2 * e.clientX / window.innerWidth - 1;
@@ -224,7 +310,7 @@ export function bindEvents() {
   container.addEventListener('lostpointercapture', endDrag);
 
   const orbitOnDoubleClick = (e) => {
-    if (e.button !== 0 || !webglAvailable || e.target.closest('button, a')) return;
+    if (e.button !== 0 || !webglAvailable || state.flightMode === 'surface' || e.target.closest('button, a')) return;
     orbitScannedDestination(pickSkyTarget(e.clientX, e.clientY)?.destination);
   };
   container.addEventListener('dblclick', orbitOnDoubleClick);
@@ -244,15 +330,36 @@ export function bindEvents() {
   }, { passive: false });
 
   window.addEventListener('keydown', (e) => {
+    if (state.flightMode === 'surface') {
+      if (e.key === 'Escape') returnToOrbit();
+      else if (e.code === 'Space') {
+        if (e.target.closest?.('#surface-scanner-scroll')) return;
+        e.preventDefault();
+        if (!e.repeat) jumpOnSurface();
+      } else if (surfaceMovementKeys.has(e.code)) {
+        if (e.code.startsWith('Arrow') && e.target.closest?.('#surface-scanner-scroll')) return;
+        e.preventDefault();
+        state.keys[e.code] = true;
+      } else if (e.code === 'KeyH' && !e.repeat) {
+        toggleHud(!state.hudVisible);
+      }
+      return;
+    }
     if (settingsDialog.open || !passport.classList.contains('hidden') || !gModal.classList.contains('hidden') || e.key === 'Escape') return;
     if (e.target.closest?.('#scanner-scroll') && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', 'Space'].includes(e.code)) return;
+    if (e.code === 'Space') {
+      if (e.target.closest?.('button:focus-visible, a:focus-visible')) return;
+      e.preventDefault();
+      if (!e.repeat) recenterSpaceView();
+      return;
+    }
     state.keys[e.code] = true;
 
     if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code) && state.flightMode !== 'free' && !state.isWarping) {
       enterFreeFlight({ showHint: state.flightMode !== 'orbit' });
     }
 
-    if (e.code === 'KeyH') {
+    if (e.code === 'KeyH' && !e.repeat) {
       toggleHud(!state.hudVisible);
     } else if (e.code === 'KeyG' && state.flightMode === 'free' && !e.repeat) {
       aimAtGalaxy();
@@ -275,6 +382,7 @@ export function bindEvents() {
   });
   window.addEventListener('blur', () => {
     state.keys = {};
+    state.surfaceKeys = {};
     state.isDragging = false;
     state.pointerOnSky = false;
   });

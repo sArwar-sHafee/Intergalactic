@@ -64,6 +64,12 @@ export function setAtlasOrigin(atlas, galaxyId) {
   atlas.updateMatrixWorld(true);
 }
 
+export function getGalaxyCenterInFrame(galaxyId, targetId, center = new THREE.Vector3()) {
+  const frame = frames.get(galaxyId);
+  return center.copy(frames.get(targetId).center).sub(frame.center)
+    .applyQuaternion(inverse.copy(frame.rotation).invert());
+}
+
 export function findGalaxyAhead(galaxyId, position, forward, courseId) {
   const frame = frames.get(galaxyId);
   worldPoint.copy(position).applyQuaternion(frame.rotation).add(frame.center);
@@ -88,8 +94,7 @@ export function findGalaxyAhead(galaxyId, position, forward, courseId) {
   }
   const course = courseId !== galaxyId && frames.get(courseId);
   const entry = course || target || nearest;
-  const localCenter = entry.center.clone().sub(frame.center)
-    .applyQuaternion(inverse.copy(frame.rotation).invert());
+  const localCenter = getGalaxyCenterInFrame(galaxyId, entry.galaxy.id);
   return { galaxy: entry.galaxy, localCenter, distance: position.distanceTo(localCenter), inSight: entry === target };
 }
 
@@ -110,7 +115,8 @@ export function getSkyRegion(galaxyId, position) {
   let nearest = frame;
   const activeDistanceSquared = position.lengthSq();
   let distanceRatioSquared = activeDistanceSquared / frame.radius ** 2;
-  let insideGalaxy = activeDistanceSquared < (frame.radius + galaxyEntryMargin) ** 2;
+  const insideActiveGalaxy = activeDistanceSquared < (frame.radius + galaxyEntryMargin) ** 2;
+  let insideGalaxy = insideActiveGalaxy;
   for (const entry of frames.values()) {
     const distanceSquared = entry.center.distanceToSquared(worldPoint);
     const ratioSquared = distanceSquared / entry.radius ** 2;
@@ -120,7 +126,7 @@ export function getSkyRegion(galaxyId, position) {
       distanceRatioSquared = ratioSquared;
     }
   }
-  return { galaxyId: nearest.galaxy.id, distanceRatio: Math.sqrt(distanceRatioSquared), insideGalaxy };
+  return { galaxyId: nearest.galaxy.id, distanceRatio: Math.sqrt(distanceRatioSquared), insideGalaxy, insideActiveGalaxy };
 }
 
 export function rebaseShip(fromId, toId, camera, velocity) {
