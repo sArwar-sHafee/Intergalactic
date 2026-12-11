@@ -80,8 +80,13 @@ html, body {
   gap: 0.35rem 0.5rem;
 }
 #cockpit-actions {
-  justify-self: end;
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  max-width: calc(100% - 23rem);
 }
+@media (min-width: 640px) { #cockpit-actions { top: 1rem; right: 1rem; } }
+@media (min-width: 768px) { #cockpit-actions { top: 1.25rem; right: 1.25rem; } }
 #hud-root:not(.hud-hidden) :is(#flight-status, #cockpit-actions) {
   pointer-events: auto;
 }
@@ -99,6 +104,64 @@ html, body {
 #flight-status:focus-visible {
   outline: 1px solid #7dd3fc;
   outline-offset: 2px;
+}
+.first-flight-guide {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 2;
+  width: min(21.5rem, 100%);
+  max-height: min(100%, 62dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  padding: 0.78rem;
+  border-radius: 0.9rem;
+  border-color: #42658c;
+  background: #0a1729f2;
+}
+.first-flight-guide header { display: flex; align-items: center; justify-content: space-between; gap: 0.45rem; margin-bottom: 0.45rem; }
+.first-flight-guide h2 { font-size: 0.93rem; font-weight: 700; color: #f0f7ff; }
+.guide-controls { display: grid; grid-template-columns: max-content 1fr; gap: 0.33rem 0.62rem; margin: 0; color: #c5d7ed; font-size: 0.74rem; line-height: 1.34; }
+.guide-controls dt { color: #a8d9ff; font-weight: 650; }
+.guide-controls dd { margin: 0; }
+.guide-touch { display: none; }
+.first-flight-guide details { margin-top: 0.62rem; padding-top: 0.42rem; border-top: 1px solid #324a68; }
+.first-flight-guide summary { cursor: pointer; color: #9dd6ff; font-size: 0.73rem; }
+.first-flight-guide details .guide-controls { margin-top: 0.5rem; }
+
+@media (max-width: 680px), (hover: none) and (max-height: 600px) {
+  #hud-root { padding-bottom: max(0.65rem, env(safe-area-inset-bottom)); }
+  .cockpit-header { grid-template-columns: minmax(0, max-content); }
+  #cockpit-actions {
+    position: static;
+    justify-content: center;
+    max-width: 100%;
+    padding: 0.2rem;
+    border: 1px solid #314c69;
+    border-radius: 0.9rem;
+    background: #081426ee;
+  }
+  #cockpit-actions > button, #flight-mode-buttons > button { min-height: 2.55rem; min-width: 2.55rem; justify-content: center; }
+  #flight-mode-buttons { padding: 0.15rem; }
+  #btn-restore-hud { top: auto; bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+  .flight-dock { gap: 0.35rem; }
+  #telemetry-panel {
+    position: absolute;
+    inset: 0 0 auto auto;
+    width: min(17rem, 78%);
+    max-height: min(45dvh, 100%);
+    padding: 0.6rem;
+    border-radius: 0.65rem;
+    background: #081426f2;
+  }
+  #free-flight-panel { position: absolute; bottom: 0; left: 0; width: min(12rem, 100%); padding: 0.55rem; margin: 0; }
+  #free-flight-panel .thrust-btn { min-height: 2.2rem; padding-block: 0.2rem; }
+  .first-flight-guide { width: min(25rem, 100%); max-height: min(100%, 51dvh); }
+}
+@media (hover: none) and (pointer: coarse) {
+  .guide-touch { display: grid; }
+  .guide-mouse, .mouse-control-key { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   :is(#flight-status, #surface-info) {
@@ -221,8 +284,8 @@ html, body {
   padding-top: 0.375rem;
 }
 #settings-dialog {
-  width: min(34rem, calc(100% - 2rem));
-  max-height: calc(100% - 2rem);
+  width: min(42rem, calc(100% - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
   background: #0a1222;
   border-color: rgba(56, 189, 248, 0.26);
   overscroll-behavior: contain;
@@ -231,21 +294,112 @@ html, body {
   background: rgba(2, 6, 23, 0.74);
   backdrop-filter: blur(5px);
 }
+.settings-form { padding: 0.9rem; }
+.settings-header, .settings-footer { display: flex; align-items: center; gap: 0.45rem; }
+.settings-header { justify-content: space-between; margin-bottom: 0.7rem; }
+.settings-header h2 { font-size: 1.18rem; font-weight: 700; }
+.settings-footer { margin-top: 0.68rem; flex-wrap: wrap; }
+.settings-action, .settings-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 1.95rem;
+  padding: 0.25rem 0.56rem;
+  border: 1px solid #35516e;
+  border-radius: 0.5rem;
+  background: #142740;
+  color: #dfedfc;
+  font-size: 0.73rem;
+}
+.settings-action:hover { background: #213c5e; }
+.settings-action svg { width: 0.87rem; height: 0.87rem; }
+.settings-done { margin-left: auto; padding-inline: 0.9rem; background: #8ad9ff; border-color: #8ad9ff; color: #08253b; font-weight: 700; }
+.settings-done:hover { background: #b1e7ff; }
+.settings-grid {
+  display: grid;
+  grid-template-areas: 'flight cockpit' 'cinematic cockpit' 'simulation cockpit';
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.45rem;
+}
+.settings-card { min-width: 0; padding: 0.53rem 0.7rem 0.25rem; border: 1px solid #263a53; border-radius: 0.65rem; background: #101d30; }
+.settings-card h3 { margin-bottom: 0.12rem; color: #a4d7fb; font-size: 0.73rem; font-weight: 650; }
+.settings-flight { grid-area: flight; }
+.settings-cockpit { grid-area: cockpit; }
+.settings-cinematic { grid-area: cinematic; }
+.settings-simulation { grid-area: simulation; }
+.settings-card > .settings-option:last-child, .settings-cockpit-options > .settings-option:last-child { border-bottom: 0; }
+@media (max-width: 580px) {
+  .settings-form { padding: 0.65rem; }
+  .settings-grid { grid-template-areas: 'flight' 'cockpit' 'cinematic' 'simulation'; grid-template-columns: minmax(0, 1fr); }
+  .settings-cockpit-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0.65rem; }
+  .settings-cockpit-options > .settings-option:nth-last-child(2) { border-bottom: 0; }
+}
+
+.tour-dialog {
+  width: min(54rem, calc(100% - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  margin: auto;
+  border: 1px solid #4d70a27a;
+  border-radius: 1.1rem;
+  background: #0b1426;
+  color: #e9f0fa;
+  box-shadow: 0 1.25rem 5rem #020410d9;
+}
+
+.tour-dialog::backdrop { background: #020510c9; backdrop-filter: blur(6px); }
+.tour-header { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.25rem; border-bottom: 1px solid #253654; }
+.tour-header h2 { font-weight: 700; font-size: 1.21rem; }
+.tour-header p { margin-top: 0.18rem; font-size: 0.75rem; color: #a3b6d3; }
+.tour-header svg { width: 1rem; height: 1rem; }
+.tour-layout { display: grid; grid-template-columns: minmax(10rem, 12rem) minmax(0, 1fr); }
+.tour-stops { display: grid; align-content: start; gap: 0.25rem; overflow: auto; max-height: min(34rem, 71dvh); padding: 0.75rem; border-right: 1px solid #253654; scrollbar-width: thin; scrollbar-color: #405677 #0b1426; }
+.tour-stops button { min-height: 2.2rem; padding: 0.38rem 0.62rem; border: 1px solid transparent; border-radius: 0.52rem; color: #c1d2ea; text-align: left; font-size: 0.79rem; }
+.tour-stops button:hover { background: #193052; }
+.tour-stops [aria-current="step"] { border-color: #547db7; background: #1b365b; color: #f2f8ff; }
+.tour-stop { min-width: 0; padding: 1.15rem 1.25rem 1rem; }
+.tour-region { color: #a7c8ec; font: 600 0.71rem/1.3 'IBM Plex Mono', monospace; }
+.tour-stop h3 { margin: 0.22rem 0 0.28rem; font-size: clamp(1.45rem, 4vw, 2rem); font-weight: 700; line-height: 1.13; }
+.tour-evidence { margin-bottom: 0.8rem; color: #bfb8ea; font-size: 0.76rem; }
+.tour-description { color: #d5dfed; font-size: 0.9rem; line-height: 1.55; margin: 0.8rem 0; }
+.tour-canvas { display: block; width: 100%; height: clamp(11rem, 31vh, 17rem); border: 1px solid #425a87; border-radius: 0.7rem; background: #060913; }
+.tour-canvas[data-draggable] { cursor: grab; touch-action: none; }
+.tour-canvas[data-draggable]:active { cursor: grabbing; }
+.tour-visual-options, .tour-actions, .tour-navigation { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; }
+.tour-visual-options { margin-top: 0.5rem; min-height: 1.75rem; color: #d0ddf0; font-size: 0.74rem; }
+.tour-visual-options input { accent-color: #8fceff; vertical-align: middle; }
+.tour-zoom { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.65rem; }
+.tour-zoom output { color: #a8c2df; }
+.tour-actions a { color: #9dd6ff; font-size: 0.8rem; text-decoration: underline; text-underline-offset: 0.18em; }
+.tour-button { padding: 0.42rem 0.66rem; border: 1px solid #3e587e; border-radius: 0.5rem; color: #e2edff; font-size: 0.78rem; background: #172740; }
+.tour-button:hover:enabled { border-color: #70a2dc; background: #213a5e; }
+.tour-button:disabled { opacity: 0.45; cursor: default; }
+.tour-visit { background: #214b74; border-color: #669dcd; }
+.tour-navigation { justify-content: space-between; margin-top: 1rem; padding-top: 0.8rem; border-top: 1px solid #253654; }
+.tour-dialog :focus-visible { outline: 2px solid #9ad9ff; outline-offset: 2px; }
+.tour-dialog [hidden] { display: none; }
+
+@media (max-width: 560px) {
+  .tour-layout { grid-template-columns: minmax(0, 1fr); }
+  .tour-stops { display: flex; padding: 0.55rem 0.75rem; border-right: 0; border-bottom: 1px solid #253654; }
+  .tour-stops button { flex: 0 0 auto; border-color: #263957; }
+  .tour-stop, .tour-header { padding-inline: 0.85rem; }
+}
 .settings-option {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  min-height: 2.75rem;
-  padding: 0.5rem 0;
+  gap: 0.35rem;
+  min-height: 2.03rem;
+  padding: 0.22rem 0;
   border-bottom: 1px solid rgba(148, 163, 184, 0.16);
-  font-size: 0.875rem;
+  font-size: 0.79rem;
+  line-height: 1.24;
 }
 .settings-detail {
   display: block;
-  margin-top: 0.125rem;
-  color: #94a3b8;
-  font-size: 0.75rem;
+  margin-top: 0.12rem;
+  color: #9badc5;
+  font-size: 0.68rem;
 }
 .settings-toggle {
   flex: none;
@@ -564,6 +718,7 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
 .surface-touch-hint {
   display: none;
 }
+.surface-touch-controls { display: none; }
 @media (max-width: 600px) {
   .surface-overview {
     grid-template-columns: minmax(0, 1fr);
@@ -575,6 +730,14 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
     width: min(17.5rem, calc(100vw - 3rem));
     max-height: min(22rem, calc(100dvh - 12rem));
   }
+  #surface-scan-dock.surface-scan-below-suns {
+    position: absolute;
+    right: clamp(0.75rem, 3vw, 1.5rem);
+    bottom: 4.6rem;
+  }
+  .surface-scan-below-suns .surface-scanner {
+    max-height: min(21rem, 36dvh);
+  }
 }
 @media (pointer: coarse) {
   .surface-mouse-hint,
@@ -584,4 +747,11 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
   .surface-touch-hint {
     display: inline;
   }
+  .surface-adjustments { width: 100%; flex-wrap: wrap; }
+  .surface-touch-controls { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 0.35rem; }
+  .surface-touch-controls .surface-action { min-width: 2.4rem; padding-inline: 0.58rem; justify-content: center; }
+}
+@media (pointer: coarse) and (max-width: 600px) {
+  #surface-scan-dock.surface-scan-below-suns { bottom: 11.25rem; }
+  .surface-scan-below-suns .surface-scanner { max-height: min(20rem, 30dvh); }
 }

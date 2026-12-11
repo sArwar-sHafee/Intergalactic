@@ -1,7 +1,7 @@
 import { enterFreeFlight, jumpToGalaxy, positionCameraForOrbit, startFlightLoop, warpToDestination } from './flight.js';
 import { bindEvents } from './input.js';
 import {
-  buildDestinationDock, buildGalaxyQuickBar, setScannerTarget, updateGalaxyLocationUI, updateModeUI,
+  bindFirstFlightGuide, buildDestinationDock, buildGalaxyQuickBar, setScannerTarget, updateGalaxyLocationUI, updateModeUI,
   updatePassportUI, updateTargetUI
 } from './interface.js';
 import { buildGalaxyScene, initThreeRenderer, webglAvailable } from './scene.js';
@@ -22,5 +22,6 @@ export function startApplication() {
   if (!webglAvailable) setScannerTarget(target);
   updatePassportUI(warpToDestination);
   bindEvents();
+  bindFirstFlightGuide();
   startFlightLoop();
 }

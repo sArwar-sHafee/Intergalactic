@@ -1,5 +1,6 @@
 import { addDestinations } from './destination-meshes.js';
 import { catalogSeed } from '../components/physics-profiles.js';
+import { createCosmicWeb, createSimulatedUniverses, setCosmicWebExposure, setSimulatedUniversesExposure } from './cosmic-web.js';
 import { getObjectCategory } from './destination-details.js';
 import { renderGalaxyCard } from './galaxy-card.js';
 import { createGalaxyLight, galaxyRadius, setGalaxyAppearance } from './galaxy-light.js';
@@ -8,7 +9,7 @@ import { createGlowSpriteTexture, getSoftPointTexture, mulberry32 } from './spac
 import { createDistantStars } from './starfield.js';
 import { streamText } from './text-stream.js';
 import { addSurveySystems } from './survey-systems.js';
-import { createGalaxyAtlas, getSkyRegion, setAtlasOrigin } from './universe.js';
+import { createGalaxyAtlas, getSkyRegion, setAtlasGalaxyAppearance, setAtlasOrigin } from './universe.js';
 import { getCurrentGalaxy, getDestination, preferences, setLocalDestinations, state } from './state.js';
 
 const THREE = window.THREE;
@@ -38,6 +39,9 @@ let galaxyRoot = null;
 let simulatedSystems;
 let distantStars;
 let galaxyAtlas;
+let cosmicWeb;
+let simulatedUniverses;
+let outerSky;
 let galaxyPoints;
 let overviewPlanetRadius;
 let overviewSystemCenter;
@@ -68,8 +72,7 @@ export function initThreeRenderer() {
 
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(container.clientWidth, container.clientHeight);
+    resizeSceneViewport();
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
     container.appendChild(renderer.domElement);
@@ -98,6 +101,22 @@ export function initThreeRenderer() {
   scene.add(distantStars);
   galaxyAtlas = createGalaxyAtlas();
   scene.add(galaxyAtlas);
+  cosmicWeb = createCosmicWeb(galaxyAtlas.children.map((entry) => entry.position));
+  simulatedUniverses = createSimulatedUniverses();
+  outerSky = new THREE.Group();
+  outerSky.add(cosmicWeb, simulatedUniverses);
+  scene.add(outerSky);
+}
+
+export function resizeSceneViewport() {
+  if (!camera || !renderer) return;
+  const width = container.clientWidth;
+  const height = Math.max(1, container.clientHeight);
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touch ? 1.35 : 2));
+  renderer.setSize(width, height);
 }
 
 export function getOverviewDistance() {
@@ -200,13 +219,14 @@ function pickVisibleGalaxy() {
 
   for (const light of [galaxyPoints, ...galaxyAtlas.children]) {
     if (!light.visible || (light !== galaxyPoints && !galaxyAtlas.visible)) continue;
-    const { galaxy, haze } = light.userData;
+    const { galaxy, haze, beacon } = light.userData;
     hoverGalaxyCenter.setFromMatrixPosition(light.matrixWorld);
     const distance = hoverRay.ray.origin.distanceTo(hoverGalaxyCenter);
     // The glow has a fixed pixel size, so the ray's tolerance grows with distance.
     hoverRay.params.Points.threshold = distance * halfPixelScale * (haze.material.size + 4);
     galaxyHits.length = 0;
-    haze.raycast(hoverRay, galaxyHits);
+    if (haze.visible) haze.raycast(hoverRay, galaxyHits);
+    if (beacon?.visible) beacon.raycast(hoverRay, galaxyHits);
     for (const hit of galaxyHits) {
       if (hit.distance >= closestDistance) continue;
       target = galaxy;
@@ -291,32 +311,36 @@ function updateSkyHover(outsideGalaxies) {
 }
 
 export function renderScene() {
+  const time = reducedMotion.matches ? 0 : performance.now() * 0.001;
   distantStars.position.copy(camera.position);
   const inOverview = state.flightMode === 'overview';
   const galacticDistance = camera.position.length();
   const farView = THREE.MathUtils.smoothstep(galacticDistance, overviewRadius * 0.55, overviewRadius + 360);
-  setGalaxyAppearance(galaxyPoints, galacticDistance, inOverview ? 1 : farView);
   const region = getSkyRegion(state.currentGalaxyId, camera.position);
+  const webExposure = state.flightMode === 'free' ? region.webExposure : 0;
+  const galaxyVisibility = 1 - THREE.MathUtils.smoothstep(webExposure, 0.04, 0.87);
+  setGalaxyAppearance(galaxyPoints, galacticDistance, (inOverview ? 1 : farView) * galaxyVisibility, time);
   const backgroundExposure = inOverview ? 1 : THREE.MathUtils.smoothstep(region.distanceRatio, 1.08, 1.88);
-  galaxyAtlas.visible = backgroundExposure > 0.001 || region.galaxyId !== state.currentGalaxyId;
-  if (galaxyAtlas.visible) {
-    for (const galaxy of galaxyAtlas.children) {
-      const { galaxy: entry, radius } = galaxy.userData;
-      if (entry.id === state.currentGalaxyId) continue;
-      const distance = camera.position.distanceTo(galaxy.getWorldPosition(remoteCenter));
-      const brightness = 1 - 0.24 * THREE.MathUtils.smoothstep(distance, radius + 360, radius * 3.5);
-      // Keep the approaching galaxy in view while its surroundings grow fainter.
-      const exposure = entry.id === region.galaxyId ? 1 : backgroundExposure;
-      setGalaxyAppearance(galaxy, distance, brightness * exposure);
-    }
+  const unitsPerPixel = 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, container.clientHeight);
+  galaxyAtlas.visible = galaxyVisibility > 0.001;
+  galaxyRoot.visible = galaxyAtlas.visible;
+  for (const galaxy of galaxyAtlas.children) {
+    const { galaxy: entry } = galaxy.userData;
+    if (entry.id === state.currentGalaxyId) continue;
+    const distance = camera.position.distanceTo(galaxy.getWorldPosition(remoteCenter));
+    const detail = entry.id === region.galaxyId ? 1 : backgroundExposure;
+    setAtlasGalaxyAppearance(galaxy, distance, detail, unitsPerPixel, time, galaxyVisibility);
   }
+  setCosmicWebExposure(cosmicWeb, webExposure);
+  setSimulatedUniversesExposure(simulatedUniverses, preferences.showSimulatedUniverses
+    ? THREE.MathUtils.smoothstep(webExposure, 0.52, 1) : 0);
   // Compare the sky points with a typical featured planet at its projected distance.
   const depth = camera.position.distanceTo(overviewSystemCenter);
   const planetPixels = container.clientHeight * overviewPlanetRadius / (Math.max(depth, 1) * Math.tan(camera.fov * Math.PI / 360));
   const overviewSize = THREE.MathUtils.clamp(planetPixels * 0.85, 8.5, 18);
   distantStars.children.forEach((stars, i) => {
     stars.material.size = inOverview ? overviewSize * [0.56, 0.8, 1][i] : stars.userData.flightSize;
-    stars.material.opacity = stars.userData.flightOpacity * (inOverview ? 0.48 : 1 - 0.37 * farView);
+    stars.material.opacity = stars.userData.flightOpacity * (inOverview ? 0.48 : 1 - 0.37 * farView) * (1 - webExposure * 0.50);
     stars.geometry.setDrawRange(0, Math.ceil(stars.geometry.attributes.position.count * (inOverview ? 0.32 : 1 - 0.53 * farView)));
   });
   updateSurveyLight(camera.position);
@@ -357,6 +381,8 @@ export function buildGalaxyScene(galaxy) {
   overviewRadius = galaxyRadius(galaxy);
   setAtlasOrigin(galaxyAtlas, galaxy.id);
   distantStars.quaternion.copy(galaxyAtlas.quaternion);
+  outerSky.position.copy(galaxyAtlas.position);
+  outerSky.quaternion.copy(galaxyAtlas.quaternion);
   const radii = galaxy.destinations.filter((body) => body.orbitAround && body.kind !== 'asteroids')
     .map((body) => body.radius).sort((a, b) => a - b);
   overviewPlanetRadius = radii[Math.floor(radii.length / 2)] ?? 6;

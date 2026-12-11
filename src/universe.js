@@ -1,10 +1,12 @@
 import { GALAXIES } from '../components/index.js';
 import { catalogSeed } from '../components/physics-profiles.js';
-import { createGalaxyLight, galaxyRadius } from './galaxy-light.js';
-import { mulberry32 } from './space-assets.js';
+import { createGalaxyLight, galaxyRadius, setGalaxyAppearance } from './galaxy-light.js';
+import { getSoftPointTexture, mulberry32 } from './space-assets.js';
 
 const THREE = window.THREE;
 const boundaryRadius = 44500;
+const cosmicWebStart = 42100;
+const brakingStart = 41000;
 const galaxyEntryMargin = 360;
 
 function buildFrames() {
@@ -32,6 +34,13 @@ function buildFrames() {
       frames.set(galaxy.id, { galaxy, radius: galaxyRadius(galaxy), center, rotation });
     }
   }
+  for (const galaxy of GALAXIES.slice(50)) {
+    const rand = mulberry32(catalogSeed(galaxy.id));
+    const azimuth = rand() * 2 * Math.PI;
+    const center = new THREE.Vector3(Math.cos(azimuth), 0.32, Math.sin(azimuth)).normalize().multiplyScalar(39000);
+    const rotation = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.2, azimuth, 0.18));
+    frames.set(galaxy.id, { galaxy, radius: galaxyRadius(galaxy), center, rotation });
+  }
   return frames;
 }
 
@@ -40,6 +49,7 @@ const worldPoint = new THREE.Vector3();
 const worldDirection = new THREE.Vector3();
 const offset = new THREE.Vector3();
 const inverse = new THREE.Quaternion();
+const origin = new THREE.Vector3();
 
 export function createGalaxyAtlas() {
   const atlas = new THREE.Group();
@@ -49,9 +59,34 @@ export function createGalaxyAtlas() {
     light.name = galaxy.name;
     light.position.copy(center);
     light.quaternion.copy(rotation);
+    const palette = galaxy.overviewColors ?? galaxy.spiralColors;
+    const beacon = new THREE.Sprite(new THREE.SpriteMaterial({
+      color: new THREE.Color(palette[0]).lerp(new THREE.Color(palette[1]), 0.32),
+      map: getSoftPointTexture(), transparent: true, depthWrite: false, fog: false, toneMapped: false
+    }));
+    beacon.name = `${galaxy.name} distant glow`;
+    beacon.material.rotation = rotation.y * 2.5;
+    beacon.renderOrder = 1;
+    beacon.visible = false;
+    light.add(beacon);
+    light.userData.beacon = beacon;
     atlas.add(light);
   }
   return atlas;
+}
+
+export function setAtlasGalaxyAppearance(light, distance, detail, unitsPerPixel, time, visibility = 1) {
+  const { radius, beacon } = light.userData;
+  const brightness = 1 - 0.24 * THREE.MathUtils.smoothstep(distance, radius + 360, radius * 3.5);
+  setGalaxyAppearance(light, distance, brightness * detail * visibility, time);
+  const compact = (1 - detail) * visibility;
+  beacon.visible = compact > 0.001;
+  if (beacon.visible) {
+    const size = unitsPerPixel * distance * (8 + (1 - brightness) * 9);
+    beacon.scale.set(size * 1.35, size * 0.76, 1);
+    beacon.material.opacity = compact * (0.74 + 0.15 * brightness);
+    light.visible = true;
+  }
 }
 
 export function setAtlasOrigin(atlas, galaxyId) {
@@ -65,9 +100,13 @@ export function setAtlasOrigin(atlas, galaxyId) {
 }
 
 export function getGalaxyCenterInFrame(galaxyId, targetId, center = new THREE.Vector3()) {
-  const frame = frames.get(galaxyId);
-  return center.copy(frames.get(targetId).center).sub(frame.center)
-    .applyQuaternion(inverse.copy(frame.rotation).invert());
+  return convertGalaxyPosition(targetId, galaxyId, origin, center);
+}
+
+export function convertGalaxyPosition(fromId, toId, position, output) {
+  const from = frames.get(fromId), to = frames.get(toId);
+  return output.copy(position).applyQuaternion(from.rotation).add(from.center).sub(to.center)
+    .applyQuaternion(inverse.copy(to.rotation).invert());
 }
 
 export function findGalaxyAhead(galaxyId, position, forward, courseId) {
@@ -112,6 +151,7 @@ export function locateGalaxy(galaxyId, position) {
 export function getSkyRegion(galaxyId, position) {
   const frame = frames.get(galaxyId);
   worldPoint.copy(position).applyQuaternion(frame.rotation).add(frame.center);
+  const webExposure = THREE.MathUtils.smoothstep(worldPoint.length(), cosmicWebStart, boundaryRadius);
   let nearest = frame;
   const activeDistanceSquared = position.lengthSq();
   let distanceRatioSquared = activeDistanceSquared / frame.radius ** 2;
@@ -126,25 +166,40 @@ export function getSkyRegion(galaxyId, position) {
       distanceRatioSquared = ratioSquared;
     }
   }
-  return { galaxyId: nearest.galaxy.id, distanceRatio: Math.sqrt(distanceRatioSquared), insideGalaxy, insideActiveGalaxy };
+  return { galaxyId: nearest.galaxy.id, distanceRatio: Math.sqrt(distanceRatioSquared), insideGalaxy, insideActiveGalaxy, webExposure };
 }
 
 export function rebaseShip(fromId, toId, camera, velocity) {
   const from = frames.get(fromId), to = frames.get(toId);
-  inverse.copy(to.rotation).invert();
-  camera.position.applyQuaternion(from.rotation).add(from.center).sub(to.center).applyQuaternion(inverse);
-  worldDirection.copy(velocity).applyQuaternion(from.rotation).applyQuaternion(inverse);
+  convertGalaxyPosition(fromId, toId, camera.position, camera.position);
+  const inverseRotation = inverse.copy(to.rotation).invert();
+  worldDirection.copy(velocity).applyQuaternion(from.rotation).applyQuaternion(inverseRotation);
   velocity.copy(worldDirection);
-  camera.quaternion.premultiply(from.rotation).premultiply(inverse);
+  camera.quaternion.premultiply(from.rotation).premultiply(inverseRotation);
+}
+
+export function slowOuterApproach(galaxyId, position, velocity, dt) {
+  const frame = frames.get(galaxyId);
+  worldPoint.copy(position).applyQuaternion(frame.rotation).add(frame.center);
+  const distance = worldPoint.length();
+  if (distance === 0 || distance + velocity.length() * dt <= brakingStart) return;
+  worldDirection.copy(worldPoint).normalize().applyQuaternion(inverse.copy(frame.rotation).invert());
+  const outwardSpeed = velocity.dot(worldDirection);
+  if (outwardSpeed <= 0) return;
+  const predicted = Math.min(boundaryRadius, distance + outwardSpeed * dt);
+  const blend = THREE.MathUtils.smoothstep(predicted, brakingStart, cosmicWebStart + 250);
+  const approachSpeed = 205 + 0.17 * (boundaryRadius - predicted);
+  velocity.addScaledVector(worldDirection, -blend * Math.max(0, outwardSpeed - approachSpeed));
 }
 
 export function keepShipInBounds(galaxyId, position, velocity) {
   const frame = frames.get(galaxyId);
   worldPoint.copy(position).applyQuaternion(frame.rotation).add(frame.center);
-  if (worldPoint.lengthSq() <= boundaryRadius ** 2) return false;
+  const distance = worldPoint.length();
+  if (distance < boundaryRadius - 0.05) return false;
   worldDirection.copy(worldPoint).normalize().applyQuaternion(inverse.copy(frame.rotation).invert());
   const outwardVelocity = velocity.dot(worldDirection);
   if (outwardVelocity > 0) velocity.addScaledVector(worldDirection, -outwardVelocity);
-  position.copy(worldPoint.setLength(boundaryRadius).sub(frame.center).applyQuaternion(inverse));
+  if (distance > boundaryRadius) position.copy(worldPoint.setLength(boundaryRadius).sub(frame.center).applyQuaternion(inverse));
   return true;
 }

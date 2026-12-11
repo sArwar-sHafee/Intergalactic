@@ -90,13 +90,14 @@ export function createMoonDestination(galaxy, parent, moon, index) {
 
 export function createBinaryComponent(galaxy, system, star, index) {
   const name = `${system.shortName} ${index === 0 ? 'A' : 'B'}`;
+  const type = star.type ?? (index === 0 ? 'Blue star' : 'Golden star');
   return createLocalDestination(galaxy, {
     id: `${system.id}-component-${index + 1}`,
     name,
     kind: star.kind,
-    type: index === 0 ? 'Blue star' : 'Golden star',
+    type,
     primaryId: system.id,
-    color: index === 0 ? '#93c5fd' : '#fbbf24',
+    color: star.color ?? (index === 0 ? '#93c5fd' : '#fbbf24'),
     radius: star.radius,
     orbitDist: star.radius * 2.8,
     distLabel: system.distLabel,
@@ -106,6 +107,7 @@ export function createBinaryComponent(galaxy, system, star, index) {
     orbit: system.name,
     moonsLabel: 'Component',
     moons: index === 0 ? 'A' : 'B',
-    desc: `${name} is the ${index === 0 ? 'blue' : 'golden'} component of ${system.name}. Both stars circle a common center.`
+    source: system.source,
+    desc: `${name} is the ${type.toLowerCase()} in the ${system.name} pair. Both stars circle a common center.`
   });
 }

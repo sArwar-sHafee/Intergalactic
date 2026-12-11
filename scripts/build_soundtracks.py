@@ -156,15 +156,72 @@ def build_intergalactic(output):
     write_track(mix, "intergalactic", "ASTRALIS original synth composition", output)
 
 
+def build_milky_way(output):
+    time = np.arange(RATE * DURATION) / RATE
+    chord_sets = (
+        ((45, 52, 59, 64), (42, 49, 57, 64), (38, 50, 57, 61), (40, 52, 56, 62)),
+        ((38, 50, 57, 64), (34, 53, 57, 62), (41, 53, 60, 67), (36, 48, 55, 62)),
+    )
+    tracks = (("milky_way", (69, 76, 71, 73, 69, 64, 66, 71)),
+              ("milky_way-cinematic", (69, 74, 72, 77, 67, 72, 67, 64)))
+    for style, ((track, melody), chords) in enumerate(zip(tracks, chord_sets)):
+        left = np.zeros_like(time)
+        right = np.zeros_like(time)
+        for index, chord in enumerate(chords):
+            distance = (time - (index * 18 + 8) + 36) % DURATION - 36
+            envelope = np.cos(np.minimum(np.abs(distance) / 15, 1) * np.pi / 2) ** 2
+            for voice, note in enumerate(chord):
+                frequency = round(440 * 2 ** ((note - 69) / 12) * DURATION) / DURATION
+                phase = 2 * np.pi * frequency * time + voice * 0.53
+                modulation = 0.30 * np.sin(2 * np.pi * (voice + 3) * time / DURATION + index)
+                tone = (np.sin(phase + modulation) + 0.14 * np.sin(phase * 2)) * envelope
+                tone *= 0.049 / (1 + voice * 0.28)
+                left += tone * (0.88 + 0.1 * np.sin(voice + index))
+                right += tone * (0.88 - 0.1 * np.sin(voice + index))
+
+        for index, note in enumerate(melody):
+            start = index * 9 + (3.0 if index % 2 == 0 else 1.4)
+            age = (time - start) % DURATION
+            frequency = 440 * 2 ** ((note - 69) / 12)
+            phase = 2 * np.pi * frequency * age
+            if style == 0:
+                attack = np.minimum(age / 0.035, 1)
+                voice = np.sin(phase) + 0.34 * np.sin(2.002 * phase) * np.exp(-age / 0.86)
+            else:
+                attack = np.sin(np.minimum(age / 1.8, 1) * np.pi / 2) ** 2
+                voice = np.sin(phase + 0.45 * np.sin(2 * np.pi * 0.67 * age)) + 0.22 * np.sin(2 * phase)
+            tone = 0.14 * attack * np.exp(-age / (1.9 + 1.4 * style)) * np.clip((13 - age) / 2, 0, 1) * voice
+            left += tone * 0.72 + np.roll(tone, int(RATE * 0.63)) * 0.19
+            right += tone * 0.60 + np.roll(tone, int(RATE * 0.39)) * 0.28
+
+        if style == 1:
+            age = time % 4.5
+            pulse = 0.027 * np.sin(2 * np.pi * 49 * age) * np.minimum(age / 0.28, 1) * np.exp(-age / 0.6)
+            pulse *= np.clip((4.5 - age) / 0.2, 0, 1)
+            left += pulse
+            right += pulse
+        mix = np.column_stack((left, right))
+        mix *= min(0.063 / np.sqrt(np.mean(mix ** 2)), 0.36 / np.max(np.abs(mix)))
+        write_track(mix, track, "ASTRALIS original composition", output)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("recordings", type=Path, help="Directory containing the six credited MP3 recordings")
+    parser.add_argument("recordings", nargs="?", type=Path, help="Directory containing the six credited MP3 recordings")
+    parser.add_argument("--milky-way-only", action="store_true", help="Build the original Milky Way tracks")
     args = parser.parse_args()
-    sources = [decode_source(args.recordings / f"{title}.mp3") for title in SOURCE_NAMES]
+    if not args.milky_way_only and args.recordings is None:
+        parser.error("provide a recordings directory or use --milky-way-only")
     output = PROJECT / "assets" / "audio"
     output.mkdir(parents=True, exist_ok=True)
+    build_milky_way(output)
+    if args.milky_way_only:
+        return
+    sources = [decode_source(args.recordings / f"{title}.mp3") for title in SOURCE_NAMES]
+    jobs = [(index, galaxy_id) for index, galaxy_id in enumerate(catalog_ids())
+            if galaxy_id not in {"milky_way", "m87"}]
     with ThreadPoolExecutor(max_workers=3) as pool:
-        for galaxy_id in pool.map(lambda job: build(job, sources, output), enumerate(catalog_ids())):
+        for galaxy_id in pool.map(lambda job: build(job, sources, output), jobs):
             print(f"Built {galaxy_id}.mp3", flush=True)
     build_intergalactic(output)
     print("Built intergalactic.mp3", flush=True)

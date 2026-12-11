@@ -12,13 +12,30 @@ const flightStatus = document.getElementById('flight-status');
 const flightStatusBadge = document.getElementById('status-badge-text');
 const galaxyCounts = document.getElementById('header-galaxy-count');
 const statusTarget = document.getElementById('header-target-name');
+const firstFlightGuide = document.getElementById('first-flight-guide');
+let firstFlightEnded = false;
 let displayedGalaxyId;
+let displayedRegion;
 let displayedTargetId;
 let flightStatusTimer;
 let galaxyCountsTimer;
 let scannerTarget = null;
 let displayedScannerTarget = null;
 let cancelScannerStream;
+
+export function bindFirstFlightGuide() {
+  document.getElementById('btn-close-first-flight').addEventListener('click', () => {
+    firstFlightEnded = true;
+    firstFlightGuide.hidden = true;
+  });
+  updateFirstFlightGuide();
+}
+
+export function updateFirstFlightGuide() {
+  if (firstFlightEnded) return;
+  firstFlightEnded = state.flightMode !== 'orbit' || state.currentTargetId !== 'earth';
+  firstFlightGuide.hidden = firstFlightEnded;
+}
 
 function formatTravelTime(distance, speed) {
   if (!Number.isFinite(distance)) return 'Unmeasured';
@@ -73,6 +90,7 @@ const galaxyCountLabels = [
   ['Nebula', 'nebula', 'nebulae'],
   ['Black hole', 'black hole', 'black holes'],
   ['Pulsar', 'pulsar', 'pulsars'],
+  ['Magnetar', 'magnetar', 'magnetars'],
   ['Binary star system', 'binary system', 'binary systems']
 ];
 
@@ -92,9 +110,11 @@ export function updateGalaxyObjectCounts() {
   galaxyCounts.replaceChildren(...entries);
 }
 
-export function updateGalaxyLocationUI(inGalaxy) {
+export function updateGalaxyLocationUI(inGalaxy, nearCosmicWeb = false) {
   const galaxyId = inGalaxy ? state.currentGalaxyId : null;
-  if (displayedGalaxyId === galaxyId) return;
+  const region = nearCosmicWeb ? 'cosmic-web' : galaxyId;
+  if (displayedRegion === region) return;
+  displayedRegion = region;
   displayedGalaxyId = galaxyId;
 
   const heading = document.getElementById('header-galaxy-name');
@@ -103,8 +123,8 @@ export function updateGalaxyLocationUI(inGalaxy) {
     statusTarget.textContent = getDestination(state.currentTargetId).name;
     updateGalaxyObjectCounts();
   } else {
-    heading.textContent = 'Intergalactic Space';
-    statusTarget.textContent = 'Deep-space transit';
+    heading.textContent = nearCosmicWeb ? 'Cosmic Web' : 'Intergalactic Space';
+    statusTarget.textContent = nearCosmicWeb ? 'Outer flight boundary' : 'Deep-space transit';
   }
   updateGalaxyCountVisibility();
   highlightFlightStatus();
@@ -242,6 +262,7 @@ export function updateDockUI() {
 }
 
 export function updateModeUI() {
+  updateFirstFlightGuide();
   const orbitBtn = document.getElementById('btn-mode-orbit');
   const freeBtn = document.getElementById('btn-mode-free');
   const overviewBtn = document.getElementById('btn-galaxy-overview');

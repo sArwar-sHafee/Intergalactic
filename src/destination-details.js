@@ -5,6 +5,7 @@ const objectCategories = {
   comet: 'Comet',
   nebula: 'Nebula',
   pulsar: 'Pulsar',
+  magnetar: 'Magnetar',
   binary: 'Binary star system'
 };
 
@@ -91,10 +92,19 @@ export function getDestinationDetails(destination, galaxy) {
     };
   }
   if (destination.charted === false) {
-    const known = Boolean(destination.source);
+    const category = destination.source
+      ? (destination.kind === 'moon' ? 'Recorded satellite' : 'Observed object')
+      : 'Simulated discovery';
     return {
       note: destination.scanNote ?? sceneNotes[destination.kind],
-      context: `${known ? 'Recorded satellite' : 'Simulated discovery'} in ${galaxy.name}.`,
+      context: `${category} in ${galaxy.name}.`,
+      source: destination.source
+    };
+  }
+  if (destination.source) {
+    return {
+      note: destination.scanNote ?? sceneNotes[destination.kind],
+      context: `Observed object in ${galaxy.name}. Appearance and scale are modeled.`,
       source: destination.source
     };
   }

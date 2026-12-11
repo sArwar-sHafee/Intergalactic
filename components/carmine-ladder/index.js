@@ -4,7 +4,7 @@ import innerWorld from './inner-world.js';
 import outerWorld from './outer-world.js';
 import landmark from './landmark.js';
 
-export default createFictionalGalaxy({
+const galaxy = createFictionalGalaxy({
   id: 'carmine-ladder',
   name: 'Carmine Ladder',
   shape: 'barred',
@@ -13,3 +13,5 @@ export default createFictionalGalaxy({
   distanceLy: 16_900_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });
+
+export default { ...galaxy, overviewColors: ['#f06276', '#f5bb87', '#b35179'] };

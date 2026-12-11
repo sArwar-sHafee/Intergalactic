@@ -1,6 +1,6 @@
 # ASTRALIS
 
-ASTRALIS is a browser-based 3D space explorer. Start in orbit around Earth and explore 212 charted destinations across 50 galaxies. The Milky Way, Andromeda, Whirlpool, and Sombrero are joined by 46 fictional galaxies. Browse the [galaxy roster](./GALAXIES.md) for their shapes and physics profiles.
+ASTRALIS is a browser-based 3D space explorer. Start in orbit around Earth and explore 219 charted destinations across 51 galaxies. The Milky Way, Andromeda, Whirlpool, Sombrero, and M87 are joined by 46 fictional galaxies. Browse the [galaxy roster](./GALAXIES.md) for their shapes and physics profiles.
 
 ## Run locally
 
@@ -14,17 +14,23 @@ Open [ASTRALIS on localhost](http://localhost:8000/) in a WebGL-capable browser.
 
 ## First flight
 
+The flight guide opens when a page load starts in Earth orbit. It covers mouse and keyboard controls on desktop and touch gestures on phones. The guide closes when you leave Earth orbit or dismiss it. Returning to Earth during the same flight does not reopen it.
+
 1. To visit Saturn, open **Settings**, turn on **Destination bar**, then select **Saturn** at the bottom of the screen. After the jump, drag across the sky to see how the rings change shape with your viewing angle. Scroll to move closer.
 2. The **Cosmic Scanner** opens near Saturn and types a single stream of text. It shows the description, readings, and Rocket and Light travel times before **Object details**. At light speed the trip takes about 71 minutes. The on-screen jump has its own cinematic duration.
 3. Select **Free Fly** in **Settings** to fly away from Saturn, or open **Galaxy Map** in Settings to search by name, shape, or physics. Try Winter Crown to see a ring galaxy with steeply tilted orbits. Open the **Exploration Log** from Settings to review your discoveries.
 
-The **Flight mode** switch changes your current mode and saves it for your next visit. **Reset settings** restores Orbit, 0.5× flight speed, space audio on, and simulated objects hidden. Settings saves your choices in this browser. Enable **Free Fly helm** for on-screen thrust controls, or **Scanner controls** for Auto Tour, zoom buttons, and camera reset.
+The **Flight mode** switch changes your current mode and saves it for your next visit. **Reset settings** restores Orbit, 0.5× flight speed, and space audio on. The Universe Tour button, galaxy object counts, and simulation options are off by default. Settings saves your choices in this browser. Enable **Free Fly helm** for on-screen thrust controls, or **Scanner controls** for Auto Tour, zoom buttons, and camera reset.
+
+### Universe Tour
+
+In **Settings**, check **Universe Tour button**, then open **Universe Tour** in the cockpit to browse 15 science stops. Choose **Travel there** to enter orbit or **View galaxy** for a wider view. At Kepler-16 b, choose **Descend to clouds** to see both stars in the same sky. The tour includes interactive science illustrations for Neptune’s proposed diamond rain, a magnetar burst, the Crab supernova, and the GW150914 black hole merger. At the final two stops, drag the schematic cosmic web to rotate it, change the map scale, and toggle the predicted lensing in the hypothetical cosmic string scene. Each stop links to its scientific reference.
 
 ### Fly between galaxies
 
 Open **Galaxy Map** in Settings, check **Set a Free Fly course**, and select a galaxy. The ship points toward it. Hold **W** and **Shift** to fly there. The distance indicator in the optional Free Fly helm counts down in scene units, and the destination's local systems appear as you enter. Press **G** in Free Fly to aim at your selected course or, with no course set, a galaxy ahead. With the course box cleared, selecting a galaxy jumps there directly.
 
-Between galaxies, hover over a galaxy's glow to read its Galaxy Map card beside the cursor.
+Between galaxies, hover over a galaxy's glow to read its Galaxy Map card beside the cursor. From inside a galaxy, distant galaxies remain visible as small colored points. Keep flying outward past the outermost galaxies. Your ship slows as their individual views fade into the larger cosmic web. **Flight Limit** marks the edge of the flight area. You can look around and fly back from there. In **Settings → Simulation**, enable **Show simulated universes** to see fictional structures beyond the web from the boundary.
 
 The Milky Way includes real nearby systems such as Proxima Centauri, TRAPPIST-1, and 51 Pegasi. Enable **Destination bar** in Settings for direct travel to their stars and selected planets. The scanner links to the observations, and the 3D views use artistic surfaces and scaled positions.
 
@@ -37,7 +43,7 @@ Generated survey systems have **Simulated Star** and **Simulated Planet** hover 
 | Orbit a destination | Drag the sky or use the arrow keys. Scroll or use the zoom buttons to change distance. |
 | Explore a surface | Select the descent button in the bottom-left corner while in orbit. Move the mouse to look around and hold it near either side of the scene to keep turning. You can also use the arrows or drag on touchscreens. Use WASD to move, hold Shift to run, press Space to jump, use Z/X to turn left or right, and use Q/E to move the view slightly up or down. **Free Fly Helm** shows on-screen camera controls. Select **Return to orbit** or press Escape to take off. |
 | Look around in free flight | Move the mouse crosshair over the sky to aim. Click and drag for direct steering, or drag on a touchscreen. Enable **Aiming ring** in Settings to see the selected direction as the view turns toward it. |
-| Face a galactic center | Press Space in space to face the center of the current galaxy, or the Milky Way while between galaxies. From orbit, this switches to Free Fly. |
+| Face the last visited object | Press Space in space to turn gradually toward the last object you orbited or passed close enough to scan. This works across galaxies. From orbit or Galaxy View, it switches to Free Fly. |
 | Identify and orbit an object | Hover over a charted object to see its name and type beside the cursor. In Free Fly, double-click the object shown in the Cosmic Scanner to enter Orbit immediately, or stay close and keep its center on-screen for two seconds to begin a gradual approach. After leaving orbit, fly out of range before it can engage automatically again. |
 | Fly forward, backward, or sideways | W/S thrust along or against the selected aim direction, and A/D strafe across it. In Free Fly the arrow keys work too. |
 | Roll the view | Hold Z to roll left or X to roll right around the view axis. The roll builds speed as you hold the key and eases to a stop when you release it. |
@@ -46,21 +52,23 @@ Generated survey systems have **Simulated Star** and **Simulated Planet** hover 
 | View the whole galaxy | Enable **Galaxy View button** in Settings, then select **Galaxy View**. Drag to rotate or scroll to zoom. |
 | Enter or exit Cinematic View | Select **Cinematic View** or press H. Fullscreen and scanner visibility can be changed in Settings. The landing button stays available in orbit. On the surface, Cinematic View hides the status card and follows the same scanner setting. |
 
+On phones, cockpit buttons and the destination bar sit at the bottom. Drag to steer or orbit, pinch to zoom in orbit or Galaxy View, and use the on-screen helm to fly. Surface exploration has touch movement and jump buttons.
+
 The **Surface Scanner** opens after descent with site observations and catalog readings. Jump gravity is scaled for gameplay. For cataloged moons, surface gravity is calculated from mean radius and GM. [JPL planetary satellite parameters](https://ssd.jpl.nasa.gov/sats/phys_par/)
 
 The Sun’s descent shows modeled granulation and sunspots. [Inouye Solar Telescope reference images](https://nso.edu/press-release/new-images-released-by-nsfs-inouye-solar-telescope/)
 
 ### Soundtrack
 
-Space audio starts after your first click, tap, or key press. To mute it, turn off **Space audio** in Settings. The tracks crossfade as you enter a galaxy or travel into intergalactic space. Each of the 50 galaxy mixes combines original synthesized pads with excerpts from six licensed recordings. Intergalactic Space has its own original synth track. [Soundtrack credits](./assets/audio/credits.html)
+Space audio starts after your first click, tap, or key press. In Settings, choose **Warm ambient** or **Cinematic ambient** for the Milky Way, or turn off **Space audio**. The tracks crossfade as you enter a galaxy or travel into intergalactic space. The Milky Way and intergalactic tracks are original compositions. M87 uses the intergalactic track. The other mixes combine original synth layers with excerpts from licensed recordings. [Soundtrack credits](./assets/audio/credits.html)
 
-To rebuild the loops, run `python3 scripts/build_soundtracks.py /path/to/recordings` with NumPy, Node.js, FFmpeg, and MP3 copies of the six source titles named in the credits.
+Rebuild the two Milky Way loops with `python3 scripts/build_soundtracks.py --milky-way-only` using NumPy and FFmpeg. To rebuild the full set, run `python3 scripts/build_soundtracks.py /path/to/recordings` with Node.js and MP3 copies of the six source titles named in the credits.
 
 ## How it works
 
 | Location | Responsibility |
 | --- | --- |
-| `components/` | Contains 50 galaxy folders. Each galaxy folder has an `index.js` that lists its destinations in navigation order. Individual files hold each object's appearance, position, or scanner facts. |
+| `components/` | Contains the galaxy catalogs. Each galaxy folder has an `index.js` that lists its destinations in navigation order. Individual files hold each object's appearance, position, or scanner facts. |
 | `src/scene.js`, `src/destination-meshes.js`, and `src/space-assets.js` | Build galaxy backgrounds and destination models and generate their textures and geometry. Scene distances and sizes are compressed for navigation. |
 | `src/app.js`, `src/flight.js`, and `src/input.js` | Start the app, animate movement and travel, and bind the controls. |
 | `src/interface.js` and `src/state.js` | Render the scanner and exploration log and store the current session and saved visits. The scanner computes travel time from the catalog's Earth-to-destination distance in kilometers. |
@@ -68,7 +76,7 @@ To rebuild the loops, run `python3 scripts/build_soundtracks.py /path/to/recordi
 
 To change the Sun, edit [its component](./components/milky-way/sun.js). Earth's [Moon component](./components/milky-way/moon.js) defines its size and orbit and is imported by [Earth](./components/milky-way/earth.js). To add a stop, give it a unique ID and add its file to the appropriate galaxy's `destinations` array. To add a moon to an existing stop, add its file and import it in that stop's `satellites` array.
 
-The 50 charted galaxies occupy a shared, bounded 3D space with compressed separation. Near planets, the view emphasizes the local starfield. Other galaxies fade into view as you leave, and Galaxy View shows them at full exposure. The same spiral, ring, or other structure becomes visible when you fly far enough from the active galaxy. The ship keeps its position and motion as the next galaxy becomes active. Local profiles adjust orbital motion, thrust, coasting, and gravity in simulation units.
+The 51 charted galaxies occupy a shared, bounded 3D space with compressed separation. Near planets, the view emphasizes the local starfield. Other galaxies fade into view as you leave, and Galaxy View shows them at full exposure. The same spiral, ring, or other structure becomes visible when you fly far enough from the active galaxy. The ship keeps its position and motion as the next galaxy becomes active. Local profiles adjust orbital motion, thrust, coasting, and gravity in simulation units.
 
 ## Ideas for future development
 

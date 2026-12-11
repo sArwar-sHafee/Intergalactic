@@ -1,6 +1,6 @@
 # ASTRALIS galaxy roster
 
-The first four entries are the existing destinations. The 46 additions are fictional systems with charted stops and simulated local physics. Their distances, properties, and orbital rates are game values.
+The Milky Way, Andromeda, Whirlpool, Sombrero, and M87 are based on observed galaxies. Entries 5–50 are fictional systems with charted stops and simulated local physics. Their distances, properties, and orbital rates are game values.
 
 | # | Galaxy | Structure | Physics profile |
 | --- | --- | --- | --- |
@@ -54,6 +54,7 @@ The first four entries are the existing destinations. The 46 additions are ficti
 | 48 | Mistral Dwarf | Dwarf | Inclined |
 | 49 | Frostseed | Dwarf | Eccentric |
 | 50 | Last Beacon | Dwarf | Compact |
+| 51 | Virgo A (M87) | Giant elliptical | Standard |
 
 ## Local physics
 

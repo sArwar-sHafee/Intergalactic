@@ -65,7 +65,9 @@ function createTerrainSampler(profile, random) {
 }
 
 function addTerrain(scene, profile, uniforms, sampleHeight) {
-  const geometry = new THREE.PlaneGeometry(terrainSize, terrainSize, 240, 240).rotateX(-Math.PI / 2);
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  const terrainSegments = touch ? 144 : 240;
+  const geometry = new THREE.PlaneGeometry(terrainSize, terrainSize, terrainSegments, terrainSegments).rotateX(-Math.PI / 2);
   const positions = geometry.attributes.position;
   for (let i = 0; i < positions.count; i++) {
     positions.setY(i, sampleHeight(positions.getX(i), positions.getZ(i)));
@@ -79,10 +81,12 @@ function addTerrain(scene, profile, uniforms, sampleHeight) {
   });
   scene.add(new THREE.Mesh(geometry, material));
   if (profile.waterline !== undefined) {
-    const water = new THREE.Mesh(new THREE.PlaneGeometry(terrainSize, terrainSize, 180, 180).rotateX(-Math.PI / 2),
+    const waterSegments = touch ? 112 : 180;
+    const [deep, shallow] = profile.coastalPalette?.water ?? ['#064b68', '#52c1b9'];
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(terrainSize, terrainSize, waterSegments, waterSegments).rotateX(-Math.PI / 2),
       new THREE.ShaderMaterial({
         vertexShader: groundVertex, fragmentShader: groundFragment, uniforms: {
-          ...uniforms, uLand: { value: color('#064b68') }, uLight: { value: color('#52c1b9') },
+          ...uniforms, uLand: { value: color(deep) }, uLight: { value: color(shallow) },
           uMaterial: { value: materialTypes.water }, uStorm: { value: 0 }, uAccent: { value: 0 }
         }
       }));
@@ -91,14 +95,68 @@ function addTerrain(scene, profile, uniforms, sampleHeight) {
   }
 }
 
+function addCoastalForest(scene, profile, random, sampleHeight) {
+  const count = 640;
+  const needles = new THREE.LatheGeometry([
+    [0, 0], [0.64, 0.07], [0.31, 0.73], [0.51, 0.67], [0.21, 1.30], [0.34, 1.23], [0, 2.12]
+  ].map(([radius, height]) => new THREE.Vector2(radius, height)), 7);
+  const leaves = new THREE.IcosahedronGeometry(1, 1);
+  leaves.scale(0.82, 0.96, 0.76);
+  leaves.translate(0, 1.02, 0);
+  const canopyMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, flatShading: true });
+  const pine = new THREE.InstancedMesh(needles, canopyMaterial, count);
+  const broadleaf = new THREE.InstancedMesh(leaves, canopyMaterial, count);
+  const trunkGeometry = new THREE.CylinderGeometry(0.08, 0.13, 0.92, 5).translate(0, 0.46, 0);
+  const trunks = new THREE.InstancedMesh(trunkGeometry, new THREE.MeshStandardMaterial({ color: '#443041', roughness: 1 }), count);
+  pine.name = 'Teal and violet pines';
+  broadleaf.name = 'Amber and coral groves';
+  trunks.name = 'Forest trunks';
+  const evergreens = ['#237f80', '#46958a', '#535d9a', '#2d626f'].map(color);
+  const autumn = ['#e29b39', '#e56f67', '#d580ac', '#f1bd61'].map(color);
+  const instance = new THREE.Object3D();
+  const tint = new THREE.Color();
+  let pines = 0, broadleaves = 0;
+
+  for (let i = 0; i < count * 3 && pines + broadleaves < count; i++) {
+    const shore = i < 84;
+    const z = shore ? -66 + random() * 78 : (random() - 0.5) * 288;
+    const x = shore ? (i % 2 ? 1 : -1) * (9 + random() * 29) : (random() - 0.5) * 288;
+    const height = sampleHeight(x, z);
+    if (height < profile.waterline + 0.75 || height > 15 || Math.hypot(x, z - 4) < 8) continue;
+
+    const grove = Math.sin(x * 0.12 + z * 0.05) + Math.cos(z * 0.12 - x * 0.04);
+    const isPine = grove + (random() - 0.5) * 1.2 < (shore ? -0.35 : 0.10);
+    const mesh = isPine ? pine : broadleaf;
+    const index = isPine ? pines++ : broadleaves++;
+    const palette = isPine ? evergreens : autumn;
+    const variation = random();
+    const size = (shore ? 1.12 : 0.76) + random() ** 1.3 * (shore ? 1.8 : 1.45);
+    instance.position.set(x, height - 0.06, z);
+    instance.rotation.set(0, random() * 2 * Math.PI, 0);
+    instance.scale.set(size, size, size);
+    instance.updateMatrix();
+    trunks.setMatrixAt(pines + broadleaves - 1, instance.matrix);
+    instance.position.y += size * (isPine ? 0.55 : 0.47);
+    instance.scale.set(size, size * (0.82 + variation * 0.36), size);
+    instance.updateMatrix();
+    mesh.setMatrixAt(index, instance.matrix);
+    tint.copy(palette[Math.floor(variation * palette.length)]).multiplyScalar(0.69 + random() * 0.28);
+    mesh.setColorAt(index, tint);
+  }
+  pine.count = pines;
+  broadleaf.count = broadleaves;
+  trunks.count = pines + broadleaves;
+  scene.add(trunks, pine, broadleaf);
+}
+
 function addLandmarks(scene, profile, random, sampleHeight) {
   if (profile.airborne || profile.materials === 'water') return;
-  const tree = profile.vegetation;
-  const count = tree ? 450 : 270;
-  const geometry = tree ? new THREE.LatheGeometry([
-    [0, -1.3], [0.095, -1.3], [0.095, -0.95], [0.64, -0.95], [0.32, -0.23],
-    [0.49, -0.26], [0.24, 0.39], [0.34, 0.33], [0, 1.32]
-  ].map(([radius, height]) => new THREE.Vector2(radius, height)), 8) : new THREE.DodecahedronGeometry(1);
+  if (profile.vegetation) {
+    addCoastalForest(scene, profile, random, sampleHeight);
+    return;
+  }
+  const count = 270;
+  const geometry = new THREE.DodecahedronGeometry(1);
   const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });
   const features = new THREE.InstancedMesh(geometry, material, count);
   const instance = new THREE.Object3D();
@@ -108,14 +166,13 @@ function addLandmarks(scene, profile, random, sampleHeight) {
     const x = (random() - 0.5) * 288;
     const z = (random() - 0.5) * 288;
     const height = sampleHeight(x, z);
-    if (tree && (height < profile.waterline + 0.6 || height > 14 || Math.hypot(x, z - 4) < 7)) continue;
-    const size = tree ? 0.55 + random() * 1.13 : 0.14 + random() ** 2 * 1.14;
-    instance.position.set(x, height + size * (tree ? 1.35 : 0.33), z);
-    instance.rotation.set(tree ? 0 : random() * 6, random() * 6, tree ? 0 : random() * 6);
-    instance.scale.set(size * (tree ? 1 : 1.3), size, size);
+    const size = 0.14 + random() ** 2 * 1.14;
+    instance.position.set(x, height + size * 0.33, z);
+    instance.rotation.set(random() * 6, random() * 6, random() * 6);
+    instance.scale.set(size * 1.3, size, size);
     instance.updateMatrix();
     features.setMatrixAt(placed, instance.matrix);
-    tint.set(tree ? '#43853d' : profile.light).multiplyScalar(0.46 + random() * 0.42);
+    tint.set(profile.light).multiplyScalar(0.46 + random() * 0.42);
     features.setColorAt(placed++, tint);
   }
   features.count = placed;
@@ -171,12 +228,19 @@ export function createSurfaceScene(destination, profile, parent, aspect, reduced
     land.lerp(tint, 0.15).offsetHSL((random() - 0.5) * 0.09, 0, 0);
   }
   const sun = new THREE.Vector3(-0.30 - random() * 0.20, 0.38 + random() * 0.14, -0.85).normalize();
+  const coast = profile.coastalPalette;
+  if (coast) sun.fromArray(coast.sun).normalize();
+  const binarySunlight = Boolean(profile.binarySunlight);
+  if (binarySunlight) sun.set(-0.16, 0.32, -1).normalize();
   const uniforms = {
     uSeed: { value: (seed % 53900) / 117 },
     uTime: { value: 0 },
     uSun: { value: sun },
+    uSecondSun: { value: new THREE.Vector3(0.17, 0.25, -1).normalize() },
+    uSecondSunWeight: { value: binarySunlight ? 1 : 0 },
     uPlasmaPattern: { value: plasmaPatterns[profile.plasmaPattern] ?? 0 },
     uAtmosphere: { value: profile.atmosphere ?? 0 },
+    uCoastalLight: { value: Number(Boolean(coast)) },
     uLand: { value: land },
     uSky: { value: color(profile.sky) },
     uLight: { value: color(profile.light) },
@@ -201,8 +265,8 @@ export function createSurfaceScene(destination, profile, parent, aspect, reduced
   sky.renderOrder = -1;
   scene.add(sky);
   scene.fog = new THREE.FogExp2(profile.haze, 0.0007 + 0.0038 * (profile.atmosphere ?? 0));
-  scene.add(new THREE.HemisphereLight('#fff2e1', profile.land, 1.15));
-  const light = new THREE.DirectionalLight('#fff0d6', 1.4);
+  scene.add(new THREE.HemisphereLight(coast ? '#d6d9ff' : '#fff2e1', profile.land, coast ? 1.48 : 1.15));
+  const light = new THREE.DirectionalLight(coast ? '#ffd0b3' : '#fff0d6', coast ? 1.78 : 1.4);
   light.position.copy(sun);
   scene.add(light);
 
@@ -211,7 +275,7 @@ export function createSurfaceScene(destination, profile, parent, aspect, reduced
   addLandmarks(scene, profile, random, sampleHeight);
   if (profile.belt) addBeltRocks(scene, random, profile);
 
-  const initialPitch = profile.materials === 'plasma' ? -0.17 : profile.vegetation ? -0.11 : 0.015;
+  const initialPitch = binarySunlight ? 0.09 : profile.materials === 'plasma' ? -0.17 : profile.vegetation ? -0.11 : 0.015;
   const direction = new THREE.Euler(initialPitch, 0, 0, 'YXZ');
   const pendingMouseLook = new THREE.Vector2();
   const forward = new THREE.Vector3();
@@ -269,8 +333,8 @@ export function createSurfaceScene(destination, profile, parent, aspect, reduced
       pendingMouseLook.multiplyScalar(1 - mouseBlend);
       forward.set(-Math.sin(direction.y), 0, -Math.cos(direction.y));
       strafe.set(Math.cos(direction.y), 0, -Math.sin(direction.y));
-      movement.copy(forward).multiplyScalar(Number(Boolean(keys.KeyW)) - Number(Boolean(keys.KeyS)));
-      movement.addScaledVector(strafe, Number(Boolean(keys.KeyD)) - Number(Boolean(keys.KeyA)));
+      movement.copy(forward).multiplyScalar(Number(Boolean(keys.KeyW || heldControls.KeyW)) - Number(Boolean(keys.KeyS || heldControls.KeyS)));
+      movement.addScaledVector(strafe, Number(Boolean(keys.KeyD || heldControls.KeyD)) - Number(Boolean(keys.KeyA || heldControls.KeyA)));
       const movementSpeed = (profile.airborne ? 18 : 8)
         * (keys.ShiftLeft || keys.ShiftRight ? runSpeedMultiplier : 1);
       position.addScaledVector(movement.normalize(), dt * movementSpeed);

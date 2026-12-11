@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ASTRALIS — Realistic Intergalactic 3D Space Travel</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -13,35 +13,39 @@
   <script type="importmap">
     {
       "imports": {
-        "./components/index.js": "./components/index.js?v=50.20",
-        "./components/milky-way/index.js": "./components/milky-way/index.js?v=50.20",
+        "./components/index.js": "./components/index.js?v=51",
+        "./components/carmine-ladder/index.js": "./components/carmine-ladder/index.js?v=51",
+        "./components/red-sepulcher/index.js": "./components/red-sepulcher/index.js?v=51",
+        "./components/milky-way/index.js": "./components/milky-way/index.js?v=51",
         "./components/milky-way/observed-systems.js": "./components/milky-way/observed-systems.js?v=50.22",
-        "./src/app.js": "./src/app.js?v=50.33",
-        "./src/audio.js": "./src/audio.js?v=50.34",
-        "./src/destination-details.js": "./src/destination-details.js?v=50.20",
-        "./src/destination-meshes.js": "./src/destination-meshes.js?v=50.18",
-        "./src/flight.js": "./src/flight.js?v=50.38",
+        "./src/app.js": "./src/app.js?v=51.3",
+        "./src/audio.js": "./src/audio.js?v=51",
+        "./src/cosmic-web.js": "./src/cosmic-web.js?v=51.3",
+        "./src/destination-details.js": "./src/destination-details.js?v=51",
+        "./src/destination-meshes.js": "./src/destination-meshes.js?v=51",
+        "./src/flight.js": "./src/flight.js?v=51.4",
+        "./src/galaxy-light.js": "./src/galaxy-light.js?v=51.1",
         "./src/galaxy-shape.js": "./src/galaxy-shape.js?v=50.3",
         "./src/asteroids.js": "./src/asteroids.js?v=50.18",
-        "./src/input.js": "./src/input.js?v=50.37",
-        "./src/interface.js": "./src/interface.js?v=50.37",
-        "./src/local-destinations.js": "./src/local-destinations.js?v=50.35",
-        "./src/scene.js": "./src/scene.js?v=50.33",
-        "./src/settings.js": "./src/settings.js?v=50.37",
+        "./src/input.js": "./src/input.js?v=51.5",
+        "./src/interface.js": "./src/interface.js?v=51.4",
+        "./src/local-destinations.js": "./src/local-destinations.js?v=51",
+        "./src/scene.js": "./src/scene.js?v=51.5",
+        "./src/settings.js": "./src/settings.js?v=51.1",
         "./src/space-assets.js": "./src/space-assets.js?v=50.18",
         "./src/starfield.js": "./src/starfield.js?v=50.3",
-        "./src/state.js": "./src/state.js?v=50.37",
+        "./src/state.js": "./src/state.js?v=51.4",
         "./src/survey-systems.js": "./src/survey-systems.js?v=50.22",
-        "./src/surface-profiles.js": "./src/surface-profiles.js?v=50.37",
-        "./src/surface-scanner.js": "./src/surface-scanner.js?v=50.37",
-        "./src/surface-scene.js": "./src/surface-scene.js?v=50.38",
-        "./src/surface-shaders.js": "./src/surface-shaders.js?v=50.37",
+        "./src/surface-profiles.js": "./src/surface-profiles.js?v=51.6",
+        "./src/surface-scanner.js": "./src/surface-scanner.js?v=51.6",
+        "./src/surface-scene.js": "./src/surface-scene.js?v=51.6",
+        "./src/surface-shaders.js": "./src/surface-shaders.js?v=51.6",
         "./src/text-stream.js": "./src/text-stream.js?v=50.17",
-        "./src/universe.js": "./src/universe.js?v=50.37"
+        "./src/universe.js": "./src/universe.js?v=51.3"
       }
     }
   </script>
-  <link rel="stylesheet" href="./styles.css?v=50.35" />
+  <link rel="stylesheet" href="./styles.css?v=51.5" />
 </head>
 <body class="antialiased selection:bg-sky-500/30">
   <!-- 3D Viewport -->
@@ -92,51 +96,42 @@
         <ul id="header-galaxy-count" class="galaxy-counts" role="list" aria-label="Objects in this galaxy" hidden></ul>
       </div>
 
-      <!-- Center / Right Controls -->
-      <div id="cockpit-actions" class="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
-        <!-- Galaxy Overview Camera Toggle -->
-        <button id="btn-galaxy-overview" type="button" hidden aria-label="Galaxy View" class="glass-pill rounded-xl px-2.5 sm:px-3 py-2 text-xs font-medium text-sky-200 flex items-center gap-1.5 cursor-pointer" title="Zoom out to see the galaxy and its star systems">
-          <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-sky-300"></i>
-          <span class="hidden md:inline">Galaxy View</span>
-        </button>
-
-        <!-- Dedicated Prominent Free-Fly Mode Switch -->
-        <div id="flight-mode-buttons" hidden class="glass-panel rounded-xl p-1 flex items-center gap-1" role="group" aria-label="Flight Mode">
-          <button id="btn-mode-orbit" type="button" aria-label="Orbit" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 bg-sky-500/25 text-sky-200 border border-sky-400/40 cursor-pointer">
-            <i data-lucide="globe" class="w-3.5 h-3.5"></i>
-            <span class="hidden sm:inline">Orbit</span>
-          </button>
-          <button id="btn-mode-free" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 text-emerald-300 hover:text-emerald-200 border border-emerald-400/30 bg-emerald-500/10 hover:bg-emerald-500/20 cursor-pointer">
-            <i data-lucide="rocket" class="w-3.5 h-3.5"></i>
-            <span>Free Fly</span>
-          </button>
-        </div>
-
-        <!-- Exploration Progress Pill -->
-        <button id="btn-passport" type="button" hidden title="Exploration Log" class="flex glass-pill rounded-xl px-3 py-2 text-xs font-medium text-slate-200 items-center gap-2 cursor-pointer">
-          <i data-lucide="compass" class="w-3.5 h-3.5 text-amber-400"></i>
-          <span id="passport-counter"></span>
-        </button>
-
-        <button id="btn-settings" type="button" title="Settings" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings-dialog" class="glass-pill rounded-xl px-2.5 py-2 text-xs font-medium text-sky-200 flex items-center gap-1.5 cursor-pointer">
-          <i data-lucide="settings-2" class="w-4 h-4"></i>
-          <span class="hidden sm:inline">Settings</span>
-        </button>
-
-        <!-- Telemetry Toggle -->
-        <button id="btn-toggle-telemetry" type="button" disabled title="Approach a charted object to use the Cosmic Scanner" aria-label="Toggle Cosmic Scanner" aria-controls="telemetry-panel" aria-expanded="false" class="glass-pill rounded-xl p-2 text-sky-300 hover:text-white cursor-pointer disabled:opacity-40 disabled:cursor-default">
-          <i data-lucide="scan-eye" class="w-4 h-4"></i>
-        </button>
-
-        <!-- Cinematic View Toggle -->
-        <button id="btn-hide-hud" type="button" title="Cinematic View (H)" aria-label="Cinematic View" class="glass-pill rounded-xl p-2 text-slate-300 hover:text-white cursor-pointer">
-          <i data-lucide="eye-off" class="w-4 h-4"></i>
-        </button>
-      </div>
     </header>
 
     <!-- MIDDLE REGION: Free-Flight Controls (Left) + Telemetry Card (Right) -->
-    <div class="flex-1 flex items-center justify-between my-2.5 min-h-0 relative">
+    <div class="cockpit-middle flex-1 flex items-center justify-between my-2.5 min-h-0 relative">
+
+      <aside id="first-flight-guide" class="first-flight-guide glass-panel hud-layer hud-fade" aria-labelledby="first-flight-title" hidden>
+        <header>
+          <h2 id="first-flight-title">First flight from Earth</h2>
+          <button id="btn-close-first-flight" type="button" class="settings-action" aria-label="Dismiss flight guide">
+            <i data-lucide="x" aria-hidden="true"></i>
+          </button>
+        </header>
+        <dl class="guide-controls guide-mouse">
+          <dt>Orbit</dt><dd>Click and drag the sky. Scroll to zoom.</dd>
+          <dt>Free Fly</dt><dd>Move the mouse to aim, or drag to steer. Use W A S D to fly and Shift to boost.</dd>
+          <dt>Lock on</dt><dd>Double-click a nearby object to orbit it. Press Space to face your last stop.</dd>
+        </dl>
+        <dl class="guide-controls guide-touch">
+          <dt>Orbit</dt><dd>Drag to look around and pinch to zoom.</dd>
+          <dt>Free Fly</dt><dd>Tap Free Fly below, drag to steer, then hold the direction or boost buttons.</dd>
+          <dt>Travel</dt><dd>Tap a destination in the bottom strip. Double-tap a nearby object to orbit it.</dd>
+        </dl>
+        <details>
+          <summary>Cockpit buttons and shortcuts</summary>
+          <dl class="guide-controls">
+            <dt>Land / Return</dt><dd>Explore a surface or cloud layer, then return to orbit.</dd>
+            <dt>Orbit / Free Fly</dt><dd>Switch between following a destination and piloting the ship.</dd>
+            <dt>Scanner</dt><dd>Read the selected object’s details. Optional scanner controls add zoom, reset and Auto Tour.</dd>
+            <dt>Galaxy View / Map</dt><dd>Zoom out around your galaxy or choose another from Settings.</dd>
+            <dt>Tour / Log</dt><dd>Browse the science stops or review your discoveries.</dd>
+            <dt>Cinematic View</dt><dd>Hide the cockpit with the eye button or H.</dd>
+            <dt>Settings</dt><dd>Show cockpit controls, change flight speed or adjust sound.</dd>
+            <dt>More flight keys</dt><dd>Q and E change altitude, Z and X roll, and [ and ] choose destinations.</dd>
+          </dl>
+        </details>
+      </aside>
 
       <!-- Left: Free-Flight Pilot Pad (visible in Free-Flight mode) -->
       <aside id="free-flight-panel" hidden class="hud-layer hud-fade pointer-events-auto glass-panel rounded-2xl p-3.5 w-56 sm:w-60 self-end mb-1 border-emerald-400/30">
@@ -145,20 +140,20 @@
             <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
             Free Fly Helm
           </span>
-          <span class="text-[10px] text-slate-400">WASD · Z/X roll</span>
+          <span class="mouse-control-key text-[10px] text-slate-400">WASD · Z/X roll</span>
         </div>
 
         <!-- On-Screen Directional Thrusters -->
         <div class="grid grid-cols-3 gap-1.5 mb-2.5">
           <button data-thrust="down" type="button" class="thrust-btn glass-pill rounded-lg py-2 text-[11px] font-medium text-slate-300 flex flex-col items-center justify-center cursor-pointer" title="Descend (Q)">
-            <span>Q</span>
+            <span class="mouse-control-key">Q</span>
             <span class="text-[9px] text-slate-400">Down</span>
           </button>
           <button data-thrust="forward" type="button" class="thrust-btn glass-pill rounded-lg py-2 text-xs font-semibold text-emerald-300 flex flex-col items-center justify-center cursor-pointer" title="Forward (W or ↑)">
             <i data-lucide="chevron-up" class="w-4 h-4"></i>
           </button>
           <button data-thrust="up" type="button" class="thrust-btn glass-pill rounded-lg py-2 text-[11px] font-medium text-slate-300 flex flex-col items-center justify-center cursor-pointer" title="Ascend (E)">
-            <span>E</span>
+            <span class="mouse-control-key">E</span>
             <span class="text-[9px] text-slate-400">Up</span>
           </button>
           <button data-thrust="left" type="button" class="thrust-btn glass-pill rounded-lg py-2 text-xs font-semibold text-emerald-300 flex items-center justify-center cursor-pointer" title="Strafe Left (A or ←)">
@@ -174,7 +169,7 @@
 
         <button id="btn-boost-hold" type="button" class="w-full py-2 rounded-xl bg-gradient-to-r from-emerald-500/30 to-sky-500/30 hover:from-emerald-500/45 hover:to-sky-500/45 border border-emerald-400/45 text-xs font-semibold text-emerald-100 flex items-center justify-center gap-1.5 transition-all cursor-pointer">
           <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-300"></i>
-          <span>Hold Hyper-Boost (Shift)</span>
+          <span>Hold Hyper-Boost<span class="mouse-control-key"> (Shift)</span></span>
         </button>
 
         <div class="mt-2.5 pt-2 border-t border-slate-700/50 flex items-center justify-between text-[11px]">
@@ -257,7 +252,7 @@
             <h3 id="scanner-notes-title" data-stream-text class="text-[10px] uppercase tracking-wider font-semibold text-sky-300">Object details</h3>
             <p id="info-notes" data-stream-text class="text-slate-200 text-xs leading-relaxed"></p>
             <p id="info-context" data-stream-text class="text-slate-300 text-xs leading-relaxed"></p>
-            <a id="info-source" data-stream-text hidden target="_blank" rel="noopener" class="w-fit text-xs text-sky-300 underline underline-offset-2">NASA reference</a>
+            <a id="info-source" data-stream-text hidden target="_blank" rel="noopener" class="w-fit text-xs text-sky-300 underline underline-offset-2">Science reference</a>
           </section>
 
           <div id="scanner-controls" hidden class="flex items-center justify-between gap-2">
@@ -307,6 +302,50 @@
           <i data-lucide="chevron-right" class="w-4 h-4"></i>
         </button>
       </div>
+      <div id="cockpit-actions" class="hud-layer hud-fade flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+        <button id="btn-science-tour" type="button" hidden aria-haspopup="dialog" aria-controls="science-tour" class="glass-pill rounded-xl px-2.5 py-2 text-xs font-medium text-sky-100 flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="telescope" class="w-4 h-4" aria-hidden="true"></i>
+          <span>Universe Tour</span>
+        </button>
+        <!-- Galaxy Overview Camera Toggle -->
+        <button id="btn-galaxy-overview" type="button" hidden aria-label="Galaxy View" class="glass-pill rounded-xl px-2.5 sm:px-3 py-2 text-xs font-medium text-sky-200 flex items-center gap-1.5 cursor-pointer" title="Zoom out to see the galaxy and its star systems">
+          <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-sky-300"></i>
+          <span class="hidden md:inline">Galaxy View</span>
+        </button>
+
+        <!-- Dedicated Prominent Free-Fly Mode Switch -->
+        <div id="flight-mode-buttons" hidden class="glass-panel rounded-xl p-1 flex items-center gap-1" role="group" aria-label="Flight Mode">
+          <button id="btn-mode-orbit" type="button" aria-label="Orbit" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 bg-sky-500/25 text-sky-200 border border-sky-400/40 cursor-pointer">
+            <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Orbit</span>
+          </button>
+          <button id="btn-mode-free" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 text-emerald-300 hover:text-emerald-200 border border-emerald-400/30 bg-emerald-500/10 hover:bg-emerald-500/20 cursor-pointer">
+            <i data-lucide="rocket" class="w-3.5 h-3.5"></i>
+            <span>Free Fly</span>
+          </button>
+        </div>
+
+        <!-- Exploration Progress Pill -->
+        <button id="btn-passport" type="button" hidden title="Exploration Log" class="flex glass-pill rounded-xl px-3 py-2 text-xs font-medium text-slate-200 items-center gap-2 cursor-pointer">
+          <i data-lucide="compass" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span id="passport-counter"></span>
+        </button>
+
+        <button id="btn-settings" type="button" title="Settings" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings-dialog" class="glass-pill rounded-xl px-2.5 py-2 text-xs font-medium text-sky-200 flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="settings-2" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Settings</span>
+        </button>
+
+        <!-- Telemetry Toggle -->
+        <button id="btn-toggle-telemetry" type="button" disabled title="Approach a charted object to use the Cosmic Scanner" aria-label="Toggle Cosmic Scanner" aria-controls="telemetry-panel" aria-expanded="false" class="glass-pill rounded-xl p-2 text-sky-300 hover:text-white cursor-pointer disabled:opacity-40 disabled:cursor-default">
+          <i data-lucide="scan-eye" class="w-4 h-4"></i>
+        </button>
+
+        <!-- Cinematic View Toggle -->
+        <button id="btn-hide-hud" type="button" title="Cinematic View (H)" aria-label="Cinematic View" class="glass-pill rounded-xl p-2 text-slate-300 hover:text-white cursor-pointer">
+          <i data-lucide="eye-off" class="w-4 h-4"></i>
+        </button>
+      </div>
     </footer>
   </div>
 
@@ -352,6 +391,13 @@
         <span>Return to orbit</span>
       </button>
       <div id="surface-adjustments" class="surface-adjustments" role="group" aria-label="Surface camera controls" hidden>
+        <div class="surface-touch-controls" role="group" aria-label="Move on the surface">
+          <button type="button" class="surface-action" data-surface-key="KeyA" aria-label="Move left"><i data-lucide="arrow-left" aria-hidden="true"></i></button>
+          <button type="button" class="surface-action" data-surface-key="KeyW" aria-label="Move forward"><i data-lucide="arrow-up" aria-hidden="true"></i></button>
+          <button type="button" class="surface-action" data-surface-key="KeyS" aria-label="Move backward"><i data-lucide="arrow-down" aria-hidden="true"></i></button>
+          <button type="button" class="surface-action" data-surface-key="KeyD" aria-label="Move right"><i data-lucide="arrow-right" aria-hidden="true"></i></button>
+          <button type="button" class="surface-action" id="btn-touch-jump">Jump</button>
+        </div>
         <button type="button" class="surface-action" data-surface-key="KeyZ" aria-label="Turn left (Z)" title="Turn left (Z)">
           <i data-lucide="rotate-ccw" aria-hidden="true"></i><kbd>Z</kbd>
         </button>
@@ -374,123 +420,173 @@
   </section>
 
   <dialog id="settings-dialog" aria-labelledby="settings-title" class="glass-panel rounded-2xl text-slate-100">
-    <form method="dialog" class="p-4 sm:p-6">
-      <header class="flex items-center justify-between gap-3 mb-4">
-        <div class="flex items-center gap-2.5">
-          <i data-lucide="settings-2" class="w-5 h-5 text-sky-300"></i>
-          <h2 id="settings-title" class="text-xl font-semibold text-white">Settings</h2>
-        </div>
-        <button type="submit" autofocus aria-label="Close Settings" class="glass-pill rounded-lg p-1.5 text-slate-300 hover:text-white cursor-pointer">
-          <i data-lucide="x" class="w-4 h-4"></i>
+    <form method="dialog" class="settings-form">
+      <header class="settings-header">
+        <h2 id="settings-title">Settings</h2>
+        <button type="submit" autofocus aria-label="Close Settings" class="settings-action">
+          <i data-lucide="x" aria-hidden="true"></i>
         </button>
       </header>
 
-      <section aria-labelledby="settings-flight-title" class="mb-4">
-        <h3 id="settings-flight-title" class="text-xs font-semibold tracking-wider uppercase text-sky-300 mb-2">Flight</h3>
-        <label class="settings-option">
-          <span>
-            Flight mode
-            <span id="settings-startup-mode" class="settings-detail">Starts in Orbit</span>
-          </span>
-          <span class="flex items-center gap-2">
-            <span id="settings-current-mode" class="text-sm text-sky-200" aria-hidden="true">Orbit</span>
-            <input id="settings-flight-mode" type="checkbox" role="switch" aria-label="Free Fly" aria-describedby="settings-startup-mode" class="settings-switch">
-          </span>
-        </label>
-        <div class="settings-option">
-          <label for="warp-speed-slider">
-            Flight speed
-            <span class="settings-detail">Scales thrust and warp travel.</span>
+      <div class="settings-grid">
+        <section aria-labelledby="settings-flight-title" class="settings-card settings-flight">
+          <h3 id="settings-flight-title">Flight and audio</h3>
+          <label class="settings-option">
+            <span>
+              Flight mode
+              <span id="settings-startup-mode" class="settings-detail">Starts in Orbit</span>
+            </span>
+            <span class="flex items-center gap-2">
+              <span id="settings-current-mode" class="text-sm text-sky-200" aria-hidden="true">Orbit</span>
+              <input id="settings-flight-mode" type="checkbox" role="switch" aria-label="Free Fly" aria-describedby="settings-startup-mode" class="settings-switch">
+            </span>
           </label>
-          <div class="flex items-center gap-2">
-            <input id="warp-speed-slider" type="range" min="0.5" max="3.0" step="0.25" value="0.5" class="space-slider w-16 sm:w-24">
-            <output id="warp-speed-readout" for="warp-speed-slider" class="text-xs font-mono text-sky-300 min-w-[3.25rem] text-right">0.50×</output>
+          <div class="settings-option">
+            <label for="warp-speed-slider">Flight speed</label>
+            <div class="flex items-center gap-2">
+              <input id="warp-speed-slider" type="range" min="0.5" max="3.0" step="0.25" value="0.5" class="space-slider w-16 sm:w-24">
+              <output id="warp-speed-readout" for="warp-speed-slider" class="text-xs font-mono text-sky-300 min-w-[3.25rem] text-right">0.50×</output>
+            </div>
           </div>
-        </div>
-        <label class="settings-option">
-          <span>
-            Space audio
-            <span class="settings-detail">Sound starts after you interact with the cockpit.</span>
-          </span>
-          <input id="settings-audio" type="checkbox" class="settings-toggle" checked>
-        </label>
-      </section>
+          <label class="settings-option">
+            <span>Space audio</span>
+            <input id="settings-audio" type="checkbox" class="settings-toggle" checked>
+          </label>
+          <label class="settings-option">
+            <span>Milky Way soundtrack</span>
+            <select id="settings-milky-way-music" class="settings-select">
+              <option value="warm">Warm ambient</option>
+              <option value="cinematic">Cinematic ambient</option>
+            </select>
+          </label>
+        </section>
 
-      <section aria-labelledby="settings-cockpit-title">
-        <h3 id="settings-cockpit-title" class="text-xs font-semibold tracking-wider uppercase text-sky-300 mb-2">Show in cockpit</h3>
-        <div class="grid min-[360px]:grid-cols-2 min-[360px]:gap-x-4 sm:gap-x-5">
-          <label class="settings-option">
-            <span>Aiming ring</span>
-            <input type="checkbox" data-display-setting="showFlightReticle" data-requires-webgl class="settings-toggle">
-          </label>
-          <label class="settings-option">
-            <span>Galaxy View button</span>
-            <input type="checkbox" data-display-setting="showGalaxyView" data-requires-webgl class="settings-toggle">
-          </label>
-          <label class="settings-option">
-            <span>Galaxy bar</span>
-            <input type="checkbox" data-display-setting="showGalaxyBar" class="settings-toggle">
-          </label>
-          <label class="settings-option">
-            <span>Destination bar</span>
-            <input type="checkbox" data-display-setting="showDestinationBar" class="settings-toggle">
-          </label>
-          <label class="settings-option">
-            <span>Orbit and Free Fly buttons</span>
-            <input type="checkbox" data-display-setting="showFlightModes" data-requires-webgl class="settings-toggle">
-          </label>
-          <label class="settings-option">
-            <span>Exploration counter</span>
-            <input type="checkbox" data-display-setting="showExplorationCounter" class="settings-toggle">
-          </label>
-          <label class="settings-option">
-            <span>Galaxy object counts</span>
-            <input type="checkbox" data-display-setting="showGalaxyObjectCounts" class="settings-toggle" checked>
-          </label>
-          <label class="settings-option">
-            <span>Free Fly helm</span>
-            <input type="checkbox" data-display-setting="showFreeFlyHelm" data-requires-webgl class="settings-toggle">
-          </label>
-          <label class="settings-option">
-            <span>Scanner controls</span>
-            <input type="checkbox" data-display-setting="showScannerControls" data-requires-webgl class="settings-toggle">
-          </label>
-        </div>
-      </section>
+        <section aria-labelledby="settings-cockpit-title" class="settings-card settings-cockpit">
+          <h3 id="settings-cockpit-title">Show in cockpit</h3>
+          <div class="settings-cockpit-options">
+            <label class="settings-option">
+              <span>Aiming ring</span>
+              <input type="checkbox" data-display-setting="showFlightReticle" data-requires-webgl class="settings-toggle">
+            </label>
+            <label class="settings-option">
+              <span>Galaxy View button</span>
+              <input type="checkbox" data-display-setting="showGalaxyView" data-requires-webgl class="settings-toggle">
+            </label>
+            <label class="settings-option">
+              <span>Galaxy bar</span>
+              <input type="checkbox" data-display-setting="showGalaxyBar" class="settings-toggle">
+            </label>
+            <label class="settings-option">
+              <span>Destination bar</span>
+              <input type="checkbox" data-display-setting="showDestinationBar" class="settings-toggle">
+            </label>
+            <label class="settings-option">
+              <span>Orbit and Free Fly buttons</span>
+              <input type="checkbox" data-display-setting="showFlightModes" data-requires-webgl class="settings-toggle">
+            </label>
+            <label class="settings-option">
+              <span>Exploration counter</span>
+              <input type="checkbox" data-display-setting="showExplorationCounter" class="settings-toggle">
+            </label>
+            <label class="settings-option">
+              <span>Galaxy object counts</span>
+              <input type="checkbox" data-display-setting="showGalaxyObjectCounts" class="settings-toggle">
+            </label>
+            <label class="settings-option">
+              <span>Universe Tour button</span>
+              <input type="checkbox" data-display-setting="showScienceTour" class="settings-toggle">
+            </label>
+            <label class="settings-option">
+              <span>Free Fly helm</span>
+              <input type="checkbox" data-display-setting="showFreeFlyHelm" data-requires-webgl class="settings-toggle">
+            </label>
+            <label class="settings-option">
+              <span>Scanner controls</span>
+              <input type="checkbox" data-display-setting="showScannerControls" data-requires-webgl class="settings-toggle">
+            </label>
+          </div>
+        </section>
 
-      <section class="mt-4" aria-labelledby="settings-cinematic-title">
-        <h3 id="settings-cinematic-title" class="text-xs font-semibold tracking-wider uppercase text-sky-300 mb-2">Cinematic View</h3>
-        <label class="settings-option">
-          <span>Enter fullscreen</span>
-          <input type="checkbox" data-display-setting="cinematicFullscreen" class="settings-toggle" checked>
-        </label>
-        <label class="settings-option">
-          <span>Show Cosmic Scanner</span>
-          <input type="checkbox" data-display-setting="showCinematicScanner" class="settings-toggle" checked>
-        </label>
-      </section>
+        <section aria-labelledby="settings-cinematic-title" class="settings-card settings-cinematic">
+          <h3 id="settings-cinematic-title">Cinematic View</h3>
+          <label class="settings-option">
+            <span>Enter fullscreen</span>
+            <input type="checkbox" data-display-setting="cinematicFullscreen" class="settings-toggle" checked>
+          </label>
+          <label class="settings-option">
+            <span>Show Cosmic Scanner</span>
+            <input type="checkbox" data-display-setting="showCinematicScanner" class="settings-toggle" checked>
+          </label>
+        </section>
 
-      <label class="settings-option">
-        <span>
-          <span class="block">Show simulated objects</span>
-          <span class="settings-detail">Show generated survey stars and planets in Free Fly and Galaxy View.</span>
-        </span>
-        <input type="checkbox" data-display-setting="showSimulatedObjects" data-requires-webgl class="settings-toggle">
-      </label>
+        <section aria-labelledby="settings-simulation-title" class="settings-card settings-simulation">
+          <h3 id="settings-simulation-title">Simulation</h3>
+          <label class="settings-option">
+            <span>Show simulated objects<span class="settings-detail">Generated survey stars and planets</span></span>
+            <input type="checkbox" data-display-setting="showSimulatedObjects" data-requires-webgl class="settings-toggle">
+          </label>
+          <label class="settings-option">
+            <span>Show simulated universes<span class="settings-detail">Distant scenes beyond the cosmic web</span></span>
+            <input type="checkbox" data-display-setting="showSimulatedUniverses" data-requires-webgl class="settings-toggle">
+          </label>
+        </section>
+      </div>
 
-      <footer class="flex items-center flex-wrap gap-2 mt-4">
-        <button id="btn-galaxy-map" type="button" class="glass-pill rounded-xl px-3 py-2 text-xs font-semibold text-slate-100 flex items-center gap-2 cursor-pointer">
-          <i data-lucide="sparkles" class="w-4 h-4 text-purple-300"></i>
+      <footer class="settings-footer">
+        <button id="btn-galaxy-map" type="button" class="settings-action">
+          <i data-lucide="sparkles" class="text-purple-300" aria-hidden="true"></i>
           <span>Galaxy Map</span>
         </button>
-        <button id="btn-settings-passport" type="button" class="glass-pill rounded-xl px-3 py-2 text-xs font-semibold text-slate-100 flex items-center gap-2 cursor-pointer">
-          <i data-lucide="compass" class="w-4 h-4 text-amber-400"></i>
+        <button id="btn-settings-passport" type="button" class="settings-action">
+          <i data-lucide="compass" class="text-amber-400" aria-hidden="true"></i>
           <span>Exploration Log</span>
         </button>
-        <button id="btn-reset-settings" type="button" class="glass-pill rounded-xl px-3 py-2 text-xs font-semibold text-slate-100 cursor-pointer">Reset settings</button>
-        <button type="submit" class="ml-auto px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs font-semibold cursor-pointer">Done</button>
+        <button id="btn-reset-settings" type="button" class="settings-action">Reset settings</button>
+        <button type="submit" class="settings-action settings-done">Done</button>
       </footer>
     </form>
+  </dialog>
+
+  <dialog id="science-tour" class="tour-dialog" aria-labelledby="tour-title">
+    <header class="tour-header">
+      <div>
+        <h2 id="tour-title">Universe Tour</h2>
+        <p>From Earth to the cosmic web</p>
+      </div>
+      <form method="dialog">
+        <button type="submit" aria-label="Close Universe Tour" class="tour-button"><i data-lucide="x" aria-hidden="true"></i></button>
+      </form>
+    </header>
+    <div class="tour-layout">
+      <nav aria-label="Tour stops" id="tour-stops" class="tour-stops"></nav>
+      <section class="tour-stop" aria-labelledby="tour-stop-title">
+        <p class="tour-region" id="tour-region"></p>
+        <h3 id="tour-stop-title"></h3>
+        <p class="tour-evidence" id="tour-evidence"></p>
+        <div id="tour-visual" hidden>
+          <canvas id="tour-canvas" tabindex="-1" class="tour-canvas" role="img" aria-label="Science visualization"></canvas>
+          <div class="tour-visual-options">
+            <button type="button" id="tour-play" class="tour-button" hidden></button>
+            <label id="tour-effect-label" hidden><input type="checkbox" id="tour-effect"> <span id="tour-effect-text"></span></label>
+            <label id="tour-zoom-label" class="tour-zoom" hidden>
+              <span>Map scale</span>
+              <input type="range" id="tour-zoom" min="0" max="2" step="0.05" value="1">
+              <output id="tour-zoom-value" for="tour-zoom"></output>
+            </label>
+          </div>
+        </div>
+        <p id="tour-description" class="tour-description"></p>
+        <div class="tour-actions">
+          <button type="button" id="tour-visit" class="tour-button tour-visit">Travel there</button>
+          <a id="tour-source" target="_blank" rel="noopener">Science reference</a>
+          <a id="tour-lens-source" target="_blank" rel="noopener" hidden>Lensing research</a>
+        </div>
+        <div class="tour-navigation">
+          <button type="button" id="tour-prev" class="tour-button">Previous stop</button>
+          <button type="button" id="tour-next" class="tour-button">Next stop</button>
+        </div>
+      </section>
+    </div>
   </dialog>
 
   <!-- Intergalactic Galaxy Map Modal -->
