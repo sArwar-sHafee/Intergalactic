@@ -1,8 +1,8 @@
 import { ALL_DESTINATIONS, GALAXIES } from '../components/index.js';
 import { getDestinationDetails } from './destination-details.js';
 import { renderGalaxyCard } from './galaxy-card.js';
-import { getGalaxyObjectCounts } from './scene.js';
-import { getCurrentGalaxy, getDestination, getObservedDestinations, preferences, state } from './state.js';
+import { getGalaxyObjectCounts, webglAvailable } from './scene.js';
+import { getCurrentGalaxy, getDestination, getObservedDestinations, mobileCockpit, preferences, state } from './state.js';
 import { setStreamText, streamText } from './text-stream.js';
 
 const scannerSpeeds = { rocket: 11.2, light: 299792.458 };
@@ -284,7 +284,8 @@ export function updateModeUI() {
     isOverview ? 'bg-sky-500/30 border-sky-400/70 text-white' : 'text-sky-200'
   }`;
 
-  freePanel.hidden = !isFree || !preferences.showFreeFlyHelm;
+  document.getElementById('flight-mode-buttons').hidden = !webglAvailable || !(mobileCockpit.matches || preferences.showFlightModes);
+  freePanel.hidden = !isFree || !webglAvailable || !(mobileCockpit.matches || preferences.showFreeFlyHelm);
   reticle.classList.toggle('visible', isFree && preferences.showFlightReticle);
   document.getElementById('space-container').classList.toggle('free-flight', isFree);
   modeSwitch.checked = isFree;

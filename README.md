@@ -52,7 +52,7 @@ Generated survey systems have **Simulated Star** and **Simulated Planet** hover 
 | View the whole galaxy | Enable **Galaxy View button** in Settings, then select **Galaxy View**. Drag to rotate or scroll to zoom. |
 | Enter or exit Cinematic View | Select **Cinematic View** or press H. Fullscreen and scanner visibility can be changed in Settings. The landing button stays available in orbit. On the surface, Cinematic View hides the status card and follows the same scanner setting. |
 
-On phones, cockpit buttons and the destination bar sit at the bottom. Drag to steer or orbit, pinch to zoom in orbit or Galaxy View, and use the on-screen helm to fly. Surface exploration has touch movement and jump buttons.
+On phones, tap **Free Fly** in the bottom cockpit bar to open the on-screen helm. On a surface, the movement and jump buttons appear beside **Return to orbit**. In Cinematic View, tap **Show controls** on the surface or **Show Cockpit** in space to bring the controls back. Drag to steer or orbit, and pinch to zoom in orbit or Galaxy View.
 
 The **Surface Scanner** opens after descent with site observations and catalog readings. Jump gravity is scaled for gameplay. For cataloged moons, surface gravity is calculated from mean radius and GM. [JPL planetary satellite parameters](https://ssd.jpl.nasa.gov/sats/phys_par/)
 

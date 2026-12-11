@@ -156,6 +156,10 @@ export function bindEvents() {
   }
   cinematicButton.addEventListener('click', () => toggleHud(false));
   restoreButton.addEventListener('click', () => toggleHud(true));
+  document.getElementById('btn-restore-surface-hud').addEventListener('click', () => {
+    toggleHud(true);
+    document.getElementById('btn-takeoff').focus();
+  });
   document.addEventListener('fullscreenchange', () => {
     if (!cinematicOwnsFullscreen || document.fullscreenElement) return;
     cinematicOwnsFullscreen = false;

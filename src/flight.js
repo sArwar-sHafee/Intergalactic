@@ -10,7 +10,7 @@ import {
   advanceScene, buildGalaxyScene, camera, container, drawFallback2D, getActiveDestinations, getDestinationPosition,
   getHoveredDestination, getOverviewDistance, getScannerDistance, renderer, renderScene, updateWarpStreaks, webglAvailable
 } from './scene.js';
-import { getCurrentGalaxy, getDestination, preferences, saveLastVisit, saveVisited, state } from './state.js';
+import { getCurrentGalaxy, getDestination, mobileCockpit, preferences, saveLastVisit, saveVisited, state } from './state.js';
 import { getSurfaceProfile } from './surface-profiles.js';
 import { hideSurfaceScanner, showSurfaceScanner, updateSurfaceScannerVisibility } from './surface-scanner.js';
 import { createSurfaceScene } from './surface-scene.js';
@@ -101,8 +101,9 @@ function fadeSurfaceTransition() {
 export function updateSurfaceHudVisibility() {
   if (state.flightMode !== 'surface') return;
   surfaceStatus.hidden = !state.hudVisible;
+  document.getElementById('btn-restore-surface-hud').hidden = state.hudVisible;
   if (surfaceStatus.hidden) surfaceStatus.classList.remove('is-hovered');
-  const showControls = state.hudVisible && preferences.showFreeFlyHelm;
+  const showControls = state.hudVisible && (mobileCockpit.matches || preferences.showFreeFlyHelm);
   document.getElementById('surface-hint').hidden = !showControls;
   document.getElementById('surface-adjustments').hidden = !showControls;
   if (!showControls) state.surfaceKeys = {};

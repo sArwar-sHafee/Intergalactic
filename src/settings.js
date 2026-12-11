@@ -1,18 +1,17 @@
 import { audioEngine } from './audio.js';
-import { enterFreeFlight, enterOrbitMode } from './flight.js';
+import { enterFreeFlight, enterOrbitMode, updateSurfaceHudVisibility } from './flight.js';
 import {
   revealActiveGalaxyChip, updateDockUI, updateGalaxyCountVisibility, updateGalaxyObjectCounts, updateModeUI,
   updateTelemetryVisibility
 } from './interface.js';
 import { setSimulatedObjectsVisible, webglAvailable } from './scene.js';
-import { preferences, resetPreferences, savePreferences, state } from './state.js';
+import { mobileCockpit, preferences, resetPreferences, savePreferences, state } from './state.js';
 
 const cockpitControls = {
   showGalaxyView: 'btn-galaxy-overview',
   showGalaxyBar: 'galaxy-quick-bar',
   showScienceTour: 'btn-science-tour',
   showDestinationBar: 'destination-bar',
-  showFlightModes: 'flight-mode-buttons',
   showExplorationCounter: 'btn-passport',
   showScannerControls: 'scanner-controls'
 };
@@ -74,11 +73,15 @@ export function bindSettings(openExplorationLog, openGalaxyMap) {
   }
 
   const displaySettings = dialog.querySelectorAll('[data-display-setting]');
+  const flightControls = new Set(['showFlightModes', 'showFreeFlyHelm']);
   function applyDisplaySetting(checkbox) {
     const setting = checkbox.dataset.displaySetting;
     const controlId = cockpitControls[setting];
     const control = controlId ? document.getElementById(controlId) : null;
-    checkbox.checked = preferences[setting];
+    const managedOnMobile = mobileCockpit.matches && flightControls.has(setting);
+    checkbox.disabled = checkbox.hasAttribute('data-requires-webgl') && !webglAvailable || managedOnMobile;
+    checkbox.checked = managedOnMobile ? webglAvailable : preferences[setting];
+    checkbox.title = managedOnMobile && webglAvailable ? 'Always shown in the mobile cockpit' : '';
     if (control) {
       control.hidden = !checkbox.checked || checkbox.disabled;
       if (!control.hidden && setting === 'showGalaxyBar') revealActiveGalaxyChip();
@@ -90,19 +93,24 @@ export function bindSettings(openExplorationLog, openGalaxyMap) {
       updateGalaxyCountVisibility();
     } else if (setting === 'showCinematicScanner') {
       updateTelemetryVisibility();
-    } else if (setting === 'showFreeFlyHelm' || setting === 'showFlightReticle') {
+    } else if (flightControls.has(setting) || setting === 'showFlightReticle') {
       updateModeUI();
+      updateSurfaceHudVisibility();
     }
   }
 
   for (const checkbox of displaySettings) {
-    checkbox.disabled = checkbox.hasAttribute('data-requires-webgl') && !webglAvailable;
     checkbox.addEventListener('change', () => {
       preferences[checkbox.dataset.displaySetting] = checkbox.checked;
       applyDisplaySetting(checkbox);
       savePreferences();
     });
   }
+  mobileCockpit.addEventListener('change', () => {
+    for (const checkbox of displaySettings) {
+      if (flightControls.has(checkbox.dataset.displaySetting)) applyDisplaySetting(checkbox);
+    }
+  });
 
   function syncPreferences() {
     updateStartupMode();

@@ -23,18 +23,18 @@
         "./src/cosmic-web.js": "./src/cosmic-web.js?v=51.3",
         "./src/destination-details.js": "./src/destination-details.js?v=51",
         "./src/destination-meshes.js": "./src/destination-meshes.js?v=51",
-        "./src/flight.js": "./src/flight.js?v=51.4",
+        "./src/flight.js": "./src/flight.js?v=51.7",
         "./src/galaxy-light.js": "./src/galaxy-light.js?v=51.1",
         "./src/galaxy-shape.js": "./src/galaxy-shape.js?v=50.3",
         "./src/asteroids.js": "./src/asteroids.js?v=50.18",
-        "./src/input.js": "./src/input.js?v=51.5",
-        "./src/interface.js": "./src/interface.js?v=51.4",
+        "./src/input.js": "./src/input.js?v=51.7",
+        "./src/interface.js": "./src/interface.js?v=51.7",
         "./src/local-destinations.js": "./src/local-destinations.js?v=51",
         "./src/scene.js": "./src/scene.js?v=51.5",
-        "./src/settings.js": "./src/settings.js?v=51.1",
+        "./src/settings.js": "./src/settings.js?v=51.7",
         "./src/space-assets.js": "./src/space-assets.js?v=50.18",
         "./src/starfield.js": "./src/starfield.js?v=50.3",
-        "./src/state.js": "./src/state.js?v=51.4",
+        "./src/state.js": "./src/state.js?v=51.7",
         "./src/survey-systems.js": "./src/survey-systems.js?v=50.22",
         "./src/surface-profiles.js": "./src/surface-profiles.js?v=51.6",
         "./src/surface-scanner.js": "./src/surface-scanner.js?v=51.6",
@@ -45,7 +45,7 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="./styles.css?v=51.5" />
+  <link rel="stylesheet" href="./styles.css?v=51.7" />
 </head>
 <body class="antialiased selection:bg-sky-500/30">
   <!-- 3D Viewport -->
@@ -389,6 +389,10 @@
       <button id="btn-takeoff" type="button" class="surface-action">
         <i data-lucide="arrow-up-to-line" aria-hidden="true"></i>
         <span>Return to orbit</span>
+      </button>
+      <button id="btn-restore-surface-hud" type="button" class="surface-action" hidden>
+        <i data-lucide="eye" aria-hidden="true"></i>
+        <span>Show controls</span>
       </button>
       <div id="surface-adjustments" class="surface-adjustments" role="group" aria-label="Surface camera controls" hidden>
         <div class="surface-touch-controls" role="group" aria-label="Move on the surface">

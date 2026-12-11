@@ -1,7 +1,7 @@
 import { ALL_DESTINATIONS, GALAXIES } from '../components/index.js';
 
 const THREE = window.THREE;
-const touchCockpit = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+export const mobileCockpit = window.matchMedia('(max-width: 680px), (hover: none) and (pointer: coarse)');
 const chartedDestinationsById = new Map(ALL_DESTINATIONS.map((destination) => [destination.id, destination]));
 let localDestinationsById = new Map();
 const lastVisitKey = 'astralis_last_visit_v1';
@@ -16,11 +16,11 @@ const defaultPreferences = {
   showGalaxyView: false,
   showGalaxyBar: false,
   showScienceTour: false,
-  showDestinationBar: touchCockpit,
-  showFlightModes: touchCockpit,
+  showDestinationBar: mobileCockpit.matches,
+  showFlightModes: false,
   showExplorationCounter: false,
   showGalaxyObjectCounts: false,
-  showFreeFlyHelm: touchCockpit,
+  showFreeFlyHelm: false,
   showScannerControls: false,
   cinematicFullscreen: true,
   showCinematicScanner: true,
@@ -61,7 +61,7 @@ export const state = {
   flightMode: 'orbit', // 'orbit' | 'free' | 'overview' | 'surface'
   isWarping: false,
   hudVisible: true,
-  telemetryOpen: !touchCockpit,
+  telemetryOpen: !mobileCockpit.matches,
   cinematicTelemetryOpen: true,
   autoTour: false,
   autoTourTimer: 0,

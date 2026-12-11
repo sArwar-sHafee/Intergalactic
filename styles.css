@@ -130,7 +130,7 @@ html, body {
 .first-flight-guide summary { cursor: pointer; color: #9dd6ff; font-size: 0.73rem; }
 .first-flight-guide details .guide-controls { margin-top: 0.5rem; }
 
-@media (max-width: 680px), (hover: none) and (max-height: 600px) {
+@media (max-width: 680px), (hover: none) and (pointer: coarse) {
   #hud-root { padding-bottom: max(0.65rem, env(safe-area-inset-bottom)); }
   .cockpit-header { grid-template-columns: minmax(0, max-content); }
   #cockpit-actions {
@@ -747,11 +747,13 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
   .surface-touch-hint {
     display: inline;
   }
+}
+@media (max-width: 680px), (hover: none) and (pointer: coarse) {
   .surface-adjustments { width: 100%; flex-wrap: wrap; }
   .surface-touch-controls { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 0.35rem; }
   .surface-touch-controls .surface-action { min-width: 2.4rem; padding-inline: 0.58rem; justify-content: center; }
 }
-@media (pointer: coarse) and (max-width: 600px) {
+@media (max-width: 600px) {
   #surface-scan-dock.surface-scan-below-suns { bottom: 11.25rem; }
   .surface-scan-below-suns .surface-scanner { max-height: min(20rem, 30dvh); }
 }
