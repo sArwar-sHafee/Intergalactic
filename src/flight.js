@@ -106,7 +106,8 @@ export function updateSurfaceHudVisibility() {
   document.getElementById('surface-cockpit-actions').hidden = !state.hudVisible;
   document.getElementById('btn-restore-surface-hud').hidden = state.hudVisible;
   if (surfaceStatus.hidden) surfaceStatus.classList.remove('is-hovered');
-  const showControls = state.hudVisible && (mobileCockpit.matches ? preferences.showMobileController : preferences.showFreeFlyHelm);
+  const showControls = mobileCockpit.matches ? preferences.showMobileController
+    : state.hudVisible && preferences.showFreeFlyHelm;
   document.getElementById('surface-hint').hidden = !showControls;
   document.getElementById('surface-adjustments').hidden = !showControls;
   if (!showControls) state.surfaceKeys = {};
@@ -601,12 +602,14 @@ function advanceOrbitApproach(destination, dt) {
   }
 }
 
-export function orbitScannedDestination(destination) {
-  if (!destination || (state.flightMode !== 'free' && !orbitApproach)
-    || jumpTimer !== null || getDisplayedScannerTarget() !== destination) return;
+export function orbitScannedDestination(destination, { directSelection = false } = {}) {
+  if (!destination || jumpTimer !== null || state.isWarping || state.flightMode === 'surface') return;
+  if (!directSelection && ((state.flightMode !== 'free' && !orbitApproach)
+    || getDisplayedScannerTarget() !== destination)) return;
+  if (state.flightMode === 'orbit' && state.currentTargetId === destination.id && !orbitApproach) return;
   const range = destination.orbitDist * scannerRangeMultiplier;
   const distance = camera.position.distanceTo(getDestinationPosition(destination));
-  if (getScannerDistance(destination, camera.position, distance) > range) return;
+  if (!directSelection && getScannerDistance(destination, camera.position, distance) > range) return;
   if (distance > range) warpToDestination(destination.id);
   else captureNearbyOrbit(destination);
 }
@@ -833,7 +836,8 @@ function animate(now) {
       * (preferences.warpSpeedMultiplier * baseFlightMultiplier) * physics.thrust;
     thrust.set(0, 0, 0);
 
-    if (state.keys['KeyW'] || state.keys['ArrowUp'] || state.touchThrust.forward) thrust.add(aimDirection);
+    if (state.keys['KeyW'] || state.keys['ArrowUp'] || state.touchThrust.forward
+      || (mobileCockpit.matches && state.touchThrust.boost)) thrust.add(aimDirection);
     if (state.keys['KeyS'] || state.keys['ArrowDown'] || state.touchThrust.backward) thrust.sub(aimDirection);
     if (state.keys['KeyD'] || state.keys['ArrowRight'] || state.touchThrust.right) thrust.add(right);
     if (state.keys['KeyA'] || state.keys['ArrowLeft'] || state.touchThrust.left) thrust.sub(right);

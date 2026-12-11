@@ -23,12 +23,12 @@
         "./src/cosmic-web.js": "./src/cosmic-web.js?v=51.3",
         "./src/destination-details.js": "./src/destination-details.js?v=51",
         "./src/destination-meshes.js": "./src/destination-meshes.js?v=51",
-        "./src/flight.js": "./src/flight.js?v=53",
+        "./src/flight.js": "./src/flight.js?v=56",
         "./src/galaxy-light.js": "./src/galaxy-light.js?v=51.1",
         "./src/galaxy-shape.js": "./src/galaxy-shape.js?v=50.3",
         "./src/asteroids.js": "./src/asteroids.js?v=50.18",
-        "./src/input.js": "./src/input.js?v=53",
-        "./src/interface.js": "./src/interface.js?v=52",
+        "./src/input.js": "./src/input.js?v=56",
+        "./src/interface.js": "./src/interface.js?v=55",
         "./src/local-destinations.js": "./src/local-destinations.js?v=51",
         "./src/scene.js": "./src/scene.js?v=51.5",
         "./src/settings.js": "./src/settings.js?v=54",
@@ -45,7 +45,7 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="./styles.css?v=52" />
+  <link rel="stylesheet" href="./styles.css?v=56" />
 </head>
 <body class="antialiased selection:bg-sky-500/30">
   <!-- 3D Viewport -->
@@ -115,18 +115,18 @@
         </dl>
         <dl class="guide-controls guide-touch">
           <dt>Orbit</dt><dd>Drag to look around and pinch to zoom.</dd>
-          <dt>Free Fly</dt><dd>Tap Free Fly below, drag to steer, then hold the direction or boost buttons.</dd>
-          <dt>Travel</dt><dd>Tap a destination in the bottom strip. Double-tap a nearby object to orbit it.</dd>
+          <dt>Free Fly</dt><dd>Drag to steer. Hold Boost to fly forward and tap Focus to face your last stop.</dd>
+          <dt>Travel</dt><dd>Tap a destination in the bottom strip. Double-tap a visible planet to enter its orbit.</dd>
         </dl>
         <details>
           <summary>Cockpit buttons and shortcuts</summary>
           <dl class="guide-controls">
             <dt>Land / Return</dt><dd>Explore a surface or cloud layer, then return to orbit.</dd>
-            <dt>Orbit / Free Fly</dt><dd>Switch between following a destination and piloting the ship.</dd>
+            <dt class="desktop-flight-mode">Orbit / Free Fly</dt><dd class="desktop-flight-mode">Switch between following a destination and piloting the ship.</dd>
             <dt>Scanner</dt><dd>Read the selected object’s details. Optional scanner controls add zoom, reset and Auto Tour.</dd>
             <dt>Galaxy View / Map</dt><dd>Zoom out around your galaxy or choose another from Settings.</dd>
             <dt>Tour / Log</dt><dd>Browse the science stops or review your discoveries.</dd>
-            <dt>Cinematic View</dt><dd>Hide the cockpit with the eye button or H.</dd>
+            <dt>Cinematic View</dt><dd>Use the eye button or H for a clear view. Mobile flight controls stay available.</dd>
             <dt>Settings</dt><dd>Show cockpit controls, change flight speed or adjust sound.</dd>
             <dt>More flight keys</dt><dd>Q and E change altitude, Z and X roll, and [ and ] choose destinations.</dd>
           </dl>
@@ -169,10 +169,10 @@
 
         <button id="btn-boost-hold" type="button" class="w-full py-2 rounded-xl bg-gradient-to-r from-emerald-500/30 to-sky-500/30 hover:from-emerald-500/45 hover:to-sky-500/45 border border-emerald-400/45 text-xs font-semibold text-emerald-100 flex items-center justify-center gap-1.5 transition-all cursor-pointer">
           <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-300"></i>
-          <span>Hold Hyper-Boost<span class="mouse-control-key"> (Shift)</span></span>
+          <span>Boost<span class="mouse-control-key"> (Shift)</span></span>
         </button>
 
-        <button id="btn-touch-space" type="button" class="mobile-only surface-action" aria-label="Space · Face last visited object">Space</button>
+        <button id="btn-touch-space" type="button" class="mobile-only surface-action" aria-label="Focus on the last visited object">Focus</button>
         <div class="mt-2.5 pt-2 border-t border-slate-700/50 flex items-center justify-between text-[11px]">
           <span class="text-slate-400">Nearest Object:</span>
           <button id="btn-lock-nearest" type="button" class="text-sky-300 hover:text-sky-200 font-medium underline decoration-sky-500/40 cursor-pointer">Earth</button>
@@ -337,7 +337,6 @@
           <span class="hidden sm:inline">Settings</span>
         </button>
 
-        <button id="btn-mobile-fullscreen" type="button" class="mobile-only glass-pill rounded-xl p-2" aria-label="Toggle fullscreen" title="Fullscreen"><i data-lucide="maximize" class="w-4 h-4" aria-hidden="true"></i></button>
         <!-- Telemetry Toggle -->
         <button id="btn-toggle-telemetry" type="button" disabled title="Approach a charted object to use the Cosmic Scanner" aria-label="Toggle Cosmic Scanner" aria-controls="telemetry-panel" aria-expanded="false" class="glass-pill rounded-xl p-2 text-sky-300 hover:text-white cursor-pointer disabled:opacity-40 disabled:cursor-default">
           <i data-lucide="scan-eye" class="w-4 h-4"></i>

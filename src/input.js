@@ -137,40 +137,36 @@ export function bindEvents() {
     } catch {}
   }
 
-  const mobileFullscreen = document.getElementById('btn-mobile-fullscreen');
-  mobileFullscreen.hidden = !document.fullscreenEnabled || !page.requestFullscreen;
-  mobileFullscreen.addEventListener('click', async () => {
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else {
-        await page.requestFullscreen();
-        await requestLandscape();
-      }
-    } catch {}
-  });
-
   function exitCinematicFullscreen() {
     if (!cinematicOwnsFullscreen || document.fullscreenElement !== page) return;
     cinematicOwnsFullscreen = false;
     document.exitFullscreen().catch(() => {});
   }
 
+  function syncCinematicControls() {
+    normalHudLayers.forEach((layer) => {
+      layer.inert = !state.hudVisible && !(mobileCockpit.matches && layer.id === 'free-flight-panel');
+    });
+    updateSurfaceHudVisibility();
+  }
+
+  mobileCockpit.addEventListener('change', syncCinematicControls);
+
   function toggleHud(visible) {
     const previouslyFocused = document.activeElement;
     state.hudVisible = visible;
     hud.classList.toggle('hud-hidden', !visible);
-    normalHudLayers.forEach((layer) => { layer.inert = !visible; });
+    syncCinematicControls();
     restoreButton.classList.toggle('hidden', visible);
     if (!visible) state.cinematicTelemetryOpen = true;
     updateTelemetryVisibility();
-    updateSurfaceHudVisibility();
 
     if (visible) {
       if (previouslyFocused === restoreButton) cinematicButton.focus();
       exitCinematicFullscreen();
     } else {
       if (previouslyFocused?.closest('.hud-fade')) restoreButton.focus();
-      if (preferences.cinematicFullscreen && document.fullscreenEnabled && page.requestFullscreen
+      if ((mobileCockpit.matches || preferences.cinematicFullscreen) && document.fullscreenEnabled && page.requestFullscreen
         && !document.fullscreenElement && !cinematicOwnsFullscreen) {
         cinematicOwnsFullscreen = true;
         page.requestFullscreen().then(() => {
@@ -391,10 +387,22 @@ export function bindEvents() {
     const touch = skyTouches.get(event.pointerId);
     skyTouches.delete(event.pointerId);
     state.isDragging = false;
-    if (event.type !== 'pointerup' || !touch || touch.moved || state.flightMode !== 'free' || !webglAvailable) return;
+    if (!touch) return;
+    if (event.type !== 'pointerup' || touch.moved || state.flightMode === 'surface' || !webglAvailable) {
+      lastSkyTap = undefined;
+      return;
+    }
     const now = performance.now();
     if (lastSkyTap && now - lastSkyTap.at < 340 && Math.hypot(touch.x - lastSkyTap.x, touch.y - lastSkyTap.y) < 26) {
-      orbitScannedDestination(pickSkyTarget(touch.x, touch.y)?.destination);
+      const x = event.clientX;
+      const y = event.clientY;
+      const offsets = [[0, 0], [-10, 0], [10, 0], [0, -10], [0, 10]];
+      for (const [dx, dy] of offsets) {
+        const destination = pickSkyTarget(x + dx, y + dy)?.destination;
+        if (!destination || destination.charted === false) continue;
+        orbitScannedDestination(destination, { directSelection: true });
+        break;
+      }
       lastSkyTap = undefined;
     } else {
       lastSkyTap = { x: touch.x, y: touch.y, at: now };

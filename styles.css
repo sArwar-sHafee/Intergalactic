@@ -142,8 +142,8 @@ html, body {
     border-radius: 0.9rem;
     background: #081426ee;
   }
-  #cockpit-actions > button, #flight-mode-buttons > button { min-height: 2.55rem; min-width: 2.55rem; justify-content: center; }
-  #flight-mode-buttons { padding: 0.15rem; }
+  #cockpit-actions > button { min-height: 2.55rem; min-width: 2.55rem; justify-content: center; }
+  .desktop-flight-mode { display: none; }
   #btn-restore-hud { top: auto; bottom: max(0.75rem, env(safe-area-inset-bottom)); }
   .flight-dock { gap: 0.35rem; }
   #telemetry-panel {
@@ -761,7 +761,6 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
 .mobile-only { display: none; }
 
 @media (max-width: 680px), (hover: none) and (pointer: coarse) {
-  #btn-mobile-fullscreen { display: inline-flex; align-items: center; }
   #free-flight-panel {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) min(10rem, 48%);
@@ -777,8 +776,11 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
   #free-flight-panel > * { pointer-events: auto; }
   #free-flight-panel > div:first-child,
   #free-flight-panel > div:nth-last-child(2) { display: none; }
-  #free-flight-panel #btn-aim-galaxy { grid-area: 2 / 1; max-width: 9rem; margin: 0; }
-  #flight-directions { grid-area: 1 / 3; margin: 0; }
+  #free-flight-panel #btn-aim-galaxy,
+  #free-flight-panel .mouse-control-key,
+  #flight-directions button:not([data-thrust="up"], [data-thrust="down"]) { display: none; }
+  .hud-hidden #free-flight-panel { opacity: 1; transform: none; }
+  #flight-directions { grid-area: 1 / 3; grid-template-columns: repeat(2, 1fr); margin: 0; }
   #btn-boost-hold {
     grid-area: 1 / 1;
     min-height: 44px;
@@ -787,13 +789,13 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
     touch-action: none;
   }
   #flight-directions button { min-height: 44px; touch-action: none; background-color: #10243aee; }
-  #btn-touch-space { display: inline-flex; grid-area: 2 / 3; justify-self: end; }
+  #btn-touch-space { display: inline-flex; grid-area: 2 / 3; justify-self: end; min-height: 44px; }
 }
 
 @media (max-width: 680px), (hover: none) and (pointer: coarse) {
   .cockpit-middle:has(#free-flight-panel:not([hidden])) .first-flight-guide {
-    bottom: 9.2rem;
-    max-height: max(0px, calc(100% - 9.2rem));
+    bottom: 6.5rem;
+    max-height: max(0px, calc(100% - 6.5rem));
   }
 }
 

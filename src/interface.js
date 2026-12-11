@@ -283,7 +283,7 @@ export function updateModeUI() {
     isOverview ? 'bg-sky-500/30 border-sky-400/70 text-white' : 'text-sky-200'
   }`;
 
-  document.getElementById('flight-mode-buttons').hidden = !webglAvailable || !(mobileCockpit.matches || preferences.showFlightModes);
+  document.getElementById('flight-mode-buttons').hidden = !webglAvailable || mobileCockpit.matches || !preferences.showFlightModes;
   freePanel.hidden = !webglAvailable || !(mobileCockpit.matches ? preferences.showMobileController && (isOrbit || isFree || isOverview) : isFree && preferences.showFreeFlyHelm);
   reticle.classList.toggle('visible', isFree && preferences.showFlightReticle);
   document.getElementById('space-container').classList.toggle('free-flight', isFree);
