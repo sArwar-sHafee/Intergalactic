@@ -19,7 +19,7 @@ const defaultPreferences = {
   showGalaxyBar: false,
   showGalaxyMap: true,
   showAutoTour: false,
-  autoTourStartMode: 'resume',
+  autoTourStartMode: 'short',
   showScienceTour: false,
   showDestinationBar: true,
   showStatusBar: true,
@@ -41,7 +41,7 @@ try {
   const saved = JSON.parse(localStorage.getItem(preferencesKey));
   if (saved?.startupMode === 'orbit' || saved?.startupMode === 'free') preferences.startupMode = saved.startupMode;
   if (saved?.milkyWayMusic === 'cinematic') preferences.milkyWayMusic = saved.milkyWayMusic;
-  if (saved?.autoTourStartMode === 'beginning' || saved?.autoTourStartMode === 'short') {
+  if (['resume', 'beginning', 'short'].includes(saved?.autoTourStartMode)) {
     preferences.autoTourStartMode = saved.autoTourStartMode;
   }
   const speed = saved?.speedMultiplier;

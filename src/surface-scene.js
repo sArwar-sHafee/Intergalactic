@@ -6,7 +6,7 @@ import { groundFragment, groundVertex, skyFragment, skyVertex } from './surface-
 const THREE = window.THREE;
 const terrainSize = 560;
 const siteRadius = 110;
-const wrapAngle = (angle) => THREE.MathUtils.euclideanModulo(angle + Math.PI, 2 * Math.PI) - Math.PI;
+const pitchLimit = Math.PI / 2;
 const edgeTurn = (position) => -Math.sign(position) * THREE.MathUtils.smoothstep(Math.abs(position), 0.88, 0.99);
 const mouseYawSensitivity = 0.002;
 const mousePitchSensitivity = 0.00165;
@@ -295,7 +295,6 @@ export function createSurfaceScene(destination, profile, parent, aspect, reduced
   let jumpVelocity = 0;
   let heightAdjustment = 0;
   let takeoffPitch = 0;
-  let takeoffTurn = 0;
   function updateCamera(ascent = 0, pitch = direction.x) {
     const height = eyeHeight + 9 * descent ** 2 + jumpHeight + heightAdjustment + 130 * ascent;
     camera.position.set(position.x, siteFloor(position.x, position.z) + height, position.z);
@@ -304,7 +303,7 @@ export function createSurfaceScene(destination, profile, parent, aspect, reduced
   }
   function look(horizontal, vertical) {
     direction.y += horizontal;
-    direction.x = wrapAngle(direction.x + vertical);
+    direction.x = THREE.MathUtils.clamp(direction.x + vertical, -pitchLimit, pitchLimit);
   }
   function lookWithPointer(dx, dy, dragging) {
     if (dragging) {
@@ -314,7 +313,8 @@ export function createSurfaceScene(destination, profile, parent, aspect, reduced
     }
 
     pendingMouseLook.x -= dx * mouseYawSensitivity;
-    pendingMouseLook.y -= dy * mousePitchSensitivity;
+    const targetPitch = direction.x + pendingMouseLook.y - dy * mousePitchSensitivity;
+    pendingMouseLook.y = THREE.MathUtils.clamp(targetPitch, -pitchLimit, pitchLimit) - direction.x;
   }
   updateCamera();
 
@@ -322,7 +322,6 @@ export function createSurfaceScene(destination, profile, parent, aspect, reduced
     lookWithPointer,
     beginTakeoff() {
       takeoffPitch = direction.x;
-      takeoffTurn = wrapAngle(-Math.PI / 2 - takeoffPitch);
     },
     turn: (yaw) => look(yaw, 0),
     jump() {
@@ -360,7 +359,7 @@ export function createSurfaceScene(destination, profile, parent, aspect, reduced
       const viewportAspect = aspect();
       const ascent = THREE.MathUtils.smootherstep(takeoffProgress, 0.33, 1);
       const pitch = takeoffProgress > 0
-        ? takeoffPitch + takeoffTurn * THREE.MathUtils.smoothstep(takeoffProgress, 0, 0.33)
+        ? THREE.MathUtils.lerp(takeoffPitch, -pitchLimit, THREE.MathUtils.smoothstep(takeoffProgress, 0, 0.33))
         : direction.x;
       const fov = surfaceFov + 26 * ascent;
       if (camera.aspect !== viewportAspect || camera.fov !== fov) {
