@@ -4,17 +4,25 @@ import {
   bindFirstFlightGuide, buildDestinationDock, buildGalaxyQuickBar, setScannerTarget, updateGalaxyLocationUI, updateModeUI,
   updatePassportUI, updateTargetUI
 } from './interface.js';
-import { buildGalaxyScene, initThreeRenderer, webglAvailable } from './scene.js';
+import { buildGalaxyScene, getDestinationPosition, initThreeRenderer, webglAvailable } from './scene.js';
 import { getCurrentGalaxy, getDestination, preferences, state } from './state.js';
 
 export function startApplication() {
   if (window.lucide) window.lucide.createIcons();
   initThreeRenderer();
   buildGalaxyScene(getCurrentGalaxy());
-  positionCameraForOrbit(getDestination(state.currentTargetId), true);
+  const target = getDestination(state.currentTargetId);
+  if (webglAvailable) {
+    const earth = getDestinationPosition(target);
+    const sun = getDestinationPosition(getDestination('sun'));
+    state.orbitYaw = Math.atan2(earth.x - sun.x, earth.z - sun.z);
+    // Lift the view enough to show the Sun just beyond Earth's edge.
+    state.orbitPitch = 0.44;
+    state.lastInteractionTime = Date.now();
+    positionCameraForOrbit(target, true);
+  }
   buildGalaxyQuickBar(jumpToGalaxy);
   buildDestinationDock(warpToDestination);
-  const target = getDestination(state.currentTargetId);
   updateGalaxyLocationUI(true);
   updateTargetUI(target);
   if (webglAvailable && preferences.startupMode === 'free') enterFreeFlight({ announce: false });

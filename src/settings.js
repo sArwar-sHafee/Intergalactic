@@ -28,6 +28,8 @@ export function bindSettings(openExplorationLog) {
   }
 
   const audio = document.getElementById('settings-audio');
+  const simulatedObjects = document.getElementById('settings-simulated-objects');
+  simulatedObjects.disabled = !webglAvailable;
 
   function syncControls() {
     for (const [setting, id] of Object.entries(cockpitControls)) {
@@ -48,6 +50,7 @@ export function bindSettings(openExplorationLog) {
       Math.abs(candidate - multiplier) < Math.abs(speeds[nearest] - multiplier) ? index : nearest, 0);
     updateSpeedLabel(multiplier);
     audio.checked = preferences.audioEnabled;
+    simulatedObjects.checked = preferences.showSimulatedObjects;
   }
 
   function openSettings() {
@@ -66,6 +69,13 @@ export function bindSettings(openExplorationLog) {
   audio.addEventListener('change', () => {
     preferences.audioEnabled = audio.checked;
     audioEngine.setEnabled(audio.checked);
+    savePreferences();
+  });
+
+  simulatedObjects.addEventListener('change', () => {
+    preferences.showSimulatedObjects = simulatedObjects.checked;
+    setSimulatedObjectsVisible(preferences.showSimulatedObjects);
+    updateGalaxyObjectCounts();
     savePreferences();
   });
 

@@ -79,15 +79,19 @@ html, body {
   align-items: start;
   gap: 0.35rem 0.5rem;
 }
-#cockpit-actions {
+.view-actions {
   position: absolute;
   top: 0.75rem;
   right: 0.75rem;
+}
+#cockpit-actions {
   max-width: calc(100% - 23rem);
 }
-@media (min-width: 640px) { #cockpit-actions { top: 1rem; right: 1rem; } }
-@media (min-width: 768px) { #cockpit-actions { top: 1.25rem; right: 1.25rem; } }
-#hud-root:not(.hud-hidden) :is(#flight-status, #cockpit-actions) {
+@media (min-width: 640px) { .view-actions { top: 1rem; right: 1rem; } }
+@media (min-width: 768px) { .view-actions { top: 1.25rem; right: 1.25rem; } }
+#hud-root:not(.hud-hidden) :is(#flight-status, #cockpit-actions),
+#cinematic-actions button,
+.surface-view-actions button {
   pointer-events: auto;
 }
 .flight-status-wrap {
@@ -144,7 +148,7 @@ html, body {
   }
   #cockpit-actions > button { min-height: 2.55rem; min-width: 2.55rem; justify-content: center; }
   .desktop-flight-mode { display: none; }
-  #btn-restore-hud { top: auto; bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+  #cinematic-actions button { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
   .flight-dock { gap: 0.35rem; }
   #telemetry-panel {
     position: absolute;
@@ -586,8 +590,18 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
   color: #e2e8f0;
   font-size: 0.75rem;
 }
+.surface-view-actions {
+  z-index: 1;
+}
+.surface-view-actions button,
+#btn-open-surface-scanner {
+  width: 44px;
+  justify-content: center;
+  padding-inline: 0;
+}
 #surface-scan-dock {
   grid-column: 2;
+  margin-top: 3rem;
   justify-self: end;
   max-width: 100%;
 }

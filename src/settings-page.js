@@ -1,4 +1,4 @@
-import { mobileCockpit, preferences, resetPreferences, savePreferences } from './state.js?v=53';
+import { mobileCockpit, preferences, resetPreferences, savePreferences } from './state.js?v=54';
 
 const mode = document.getElementById('settings-flight-mode');
 const speed = document.getElementById('warp-speed-slider');

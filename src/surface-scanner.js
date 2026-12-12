@@ -48,7 +48,6 @@ const siteReadings = {
 const dock = document.getElementById('surface-scan-dock');
 const panel = document.getElementById('surface-scanner');
 const openButton = document.getElementById('btn-open-surface-scanner');
-const toggleButton = document.getElementById('btn-surface-scanner-toggle');
 const closeButton = document.getElementById('btn-close-surface-scanner');
 let cancelScan;
 let scanReady = false;
@@ -57,18 +56,15 @@ function setOpen(open, moveFocus = false) {
   panel.hidden = !open;
   openButton.hidden = open;
   openButton.setAttribute('aria-expanded', String(open));
-  toggleButton.setAttribute('aria-expanded', String(open));
   if (moveFocus) (open ? closeButton : openButton).focus();
 }
 
 export function bindSurfaceScanner() {
-  toggleButton.addEventListener('click', () => setOpen(panel.hidden));
   openButton.addEventListener('click', () => setOpen(true, true));
   closeButton.addEventListener('click', () => setOpen(false, true));
 }
 
 export function updateSurfaceScannerVisibility() {
-  toggleButton.disabled = !scanReady;
   dock.hidden = !scanReady || (!state.hudVisible && !preferences.showCinematicScanner);
 }
 

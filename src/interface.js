@@ -296,6 +296,8 @@ export function updateTelemetryVisibility() {
     : preferences.showCinematicScanner && state.cinematicTelemetryOpen;
   const destination = scannerOpen ? scannerTarget : null;
   panel.hidden = !destination;
+  document.getElementById('btn-open-cinematic-scanner').hidden =
+    state.hudVisible || !preferences.showCinematicScanner || !scannerTarget || scannerOpen;
   toggle.disabled = !scannerTarget;
   toggle.title = scannerTarget ? 'Toggle Cosmic Scanner' : 'Approach a charted object to use the Cosmic Scanner';
   toggle.setAttribute('aria-expanded', String(Boolean(destination)));

@@ -13,12 +13,13 @@
   <script type="importmap">
     {
       "imports": {
-        "./components/index.js": "./components/index.js?v=51",
+        "./components/index.js": "./components/index.js?v=52",
         "./components/carmine-ladder/index.js": "./components/carmine-ladder/index.js?v=51",
         "./components/red-sepulcher/index.js": "./components/red-sepulcher/index.js?v=51",
-        "./components/milky-way/index.js": "./components/milky-way/index.js?v=51",
+        "./components/milky-way/index.js": "./components/milky-way/index.js?v=52",
+        "./components/milky-way/earth.js": "./components/milky-way/earth.js?v=52",
         "./components/milky-way/observed-systems.js": "./components/milky-way/observed-systems.js?v=50.22",
-        "./src/app.js": "./src/app.js?v=51.3",
+        "./src/app.js": "./src/app.js?v=51.4",
         "./src/audio.js": "./src/audio.js?v=51",
         "./src/cosmic-web.js": "./src/cosmic-web.js?v=51.3",
         "./src/destination-details.js": "./src/destination-details.js?v=51",
@@ -27,17 +28,17 @@
         "./src/galaxy-light.js": "./src/galaxy-light.js?v=51.1",
         "./src/galaxy-shape.js": "./src/galaxy-shape.js?v=50.3",
         "./src/asteroids.js": "./src/asteroids.js?v=50.18",
-        "./src/input.js": "./src/input.js?v=57",
-        "./src/interface.js": "./src/interface.js?v=55",
+        "./src/input.js": "./src/input.js?v=58",
+        "./src/interface.js": "./src/interface.js?v=56",
         "./src/local-destinations.js": "./src/local-destinations.js?v=51",
-        "./src/scene.js": "./src/scene.js?v=60",
-        "./src/settings.js": "./src/settings.js?v=59",
+        "./src/scene.js": "./src/scene.js?v=62",
+        "./src/settings.js": "./src/settings.js?v=60",
         "./src/space-assets.js": "./src/space-assets.js?v=50.18",
         "./src/starfield.js": "./src/starfield.js?v=50.3",
-        "./src/state.js": "./src/state.js?v=53",
+        "./src/state.js": "./src/state.js?v=54",
         "./src/survey-systems.js": "./src/survey-systems.js?v=50.22",
         "./src/surface-profiles.js": "./src/surface-profiles.js?v=51.6",
-        "./src/surface-scanner.js": "./src/surface-scanner.js?v=53",
+        "./src/surface-scanner.js": "./src/surface-scanner.js?v=54",
         "./src/surface-scene.js": "./src/surface-scene.js?v=53",
         "./src/surface-shaders.js": "./src/surface-shaders.js?v=51.6",
         "./src/text-stream.js": "./src/text-stream.js?v=50.17",
@@ -45,7 +46,7 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="./styles.css?v=60" />
+  <link rel="stylesheet" href="./styles.css?v=61" />
 </head>
 <body class="antialiased selection:bg-sky-500/30">
   <!-- 3D Viewport -->
@@ -77,10 +78,14 @@
 
   <!-- Main HUD Wrapper -->
   <div id="hud-root" class="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-3 sm:p-4 md:p-5">
-    <button id="btn-restore-hud" type="button" class="hidden fixed top-4 right-4 z-30 pointer-events-auto glass-pill px-3.5 py-2 rounded-full text-xs font-medium text-sky-200 flex items-center gap-2 cursor-pointer">
-      <i data-lucide="eye" class="w-4 h-4"></i>
-      <span>Show Cockpit (H)</span>
-    </button>
+    <div id="cinematic-actions" class="view-actions flex gap-1.5" hidden>
+      <button id="btn-open-cinematic-scanner" type="button" class="glass-pill rounded-xl p-2 text-sky-300 cursor-pointer" aria-label="Open Cosmic Scanner" aria-controls="telemetry-panel" title="Open Cosmic Scanner" hidden>
+        <i data-lucide="scan-eye" class="w-4 h-4" aria-hidden="true"></i>
+      </button>
+      <button id="btn-restore-hud" type="button" class="glass-pill rounded-xl p-2 text-sky-200 cursor-pointer" aria-label="Show Cockpit (H)" title="Show Cockpit (H)">
+        <i data-lucide="eye" class="w-4 h-4" aria-hidden="true"></i>
+      </button>
+    </div>
 
     <!-- TOP NAVIGATION BAR -->
     <header class="cockpit-header hud-layer hud-fade">
@@ -311,7 +316,7 @@
           <i data-lucide="chevron-right" class="w-4 h-4"></i>
         </button>
       </div>
-      <div id="cockpit-actions" class="hud-layer hud-fade flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+      <div id="cockpit-actions" class="view-actions hud-layer hud-fade flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
         <button id="btn-science-tour" type="button" hidden aria-haspopup="dialog" aria-controls="science-tour" class="glass-pill rounded-xl px-2.5 py-2 text-xs font-medium text-sky-100 flex items-center gap-1.5 cursor-pointer">
           <i data-lucide="telescope" class="w-4 h-4" aria-hidden="true"></i>
           <span>Universe Tour</span>
@@ -367,9 +372,8 @@
         <p id="surface-site"></p>
       </header>
       <div id="surface-scan-dock" hidden>
-        <button id="btn-open-surface-scanner" type="button" class="surface-action" aria-controls="surface-scanner" aria-expanded="false">
+        <button id="btn-open-surface-scanner" type="button" class="surface-action" aria-label="Open Surface Scanner" title="Open Surface Scanner" aria-controls="surface-scanner" aria-expanded="false">
           <i data-lucide="scan-eye" aria-hidden="true"></i>
-          <span>Surface Scanner</span>
         </button>
         <aside id="surface-scanner" hidden class="glass-panel surface-scanner" aria-labelledby="surface-scanner-title">
           <header class="surface-scanner-header">
@@ -394,20 +398,20 @@
         </aside>
       </div>
     </div>
+    <div class="view-actions surface-view-actions">
+      <button id="btn-restore-surface-hud" type="button" class="surface-action" aria-label="Show controls (H)" title="Show controls (H)" hidden>
+        <i data-lucide="eye" aria-hidden="true"></i>
+      </button>
+      <div id="surface-cockpit-actions" class="flex gap-1.5" role="group" aria-label="Surface cockpit controls">
+        <button id="btn-surface-settings" class="surface-action" type="button" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings-dialog" title="Settings"><i data-lucide="settings-2" aria-hidden="true"></i></button>
+        <button id="btn-surface-cinematic" class="surface-action" type="button" aria-label="Cinematic View" title="Cinematic View"><i data-lucide="eye-off" aria-hidden="true"></i></button>
+      </div>
+    </div>
     <div class="surface-controls">
       <button id="btn-takeoff" type="button" class="surface-action">
         <i data-lucide="arrow-up-to-line" aria-hidden="true"></i>
         <span>Return to orbit</span>
       </button>
-      <button id="btn-restore-surface-hud" type="button" class="surface-action" hidden>
-        <i data-lucide="eye" aria-hidden="true"></i>
-        <span>Show controls</span>
-      </button>
-      <div id="surface-cockpit-actions" class="flex flex-wrap gap-1.5" role="group" aria-label="Surface cockpit controls">
-        <button id="btn-surface-settings" class="surface-action" type="button" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings-dialog" title="Settings"><i data-lucide="settings-2" aria-hidden="true"></i></button>
-        <button id="btn-surface-scanner-toggle" class="surface-action" type="button" aria-label="Toggle Surface Scanner" aria-controls="surface-scanner" aria-expanded="false" title="Surface Scanner" disabled><i data-lucide="scan-eye" aria-hidden="true"></i></button>
-        <button id="btn-surface-cinematic" class="surface-action" type="button" aria-label="Cinematic View" title="Cinematic View"><i data-lucide="eye-off" aria-hidden="true"></i></button>
-      </div>
       <div id="surface-adjustments" class="surface-adjustments" role="group" aria-label="Surface camera controls" hidden>
         <div class="surface-touch-controls" role="group" aria-label="Move on the surface">
           <button type="button" class="surface-action" data-surface-key="KeyA" aria-label="Move left"><i data-lucide="arrow-left" aria-hidden="true"></i></button>
@@ -452,6 +456,10 @@
       <label class="settings-option">
         <span>Space audio</span>
         <input id="settings-audio" type="checkbox" class="settings-toggle">
+      </label>
+      <label class="settings-option">
+        <span>Show simulated objects</span>
+        <input id="settings-simulated-objects" type="checkbox" class="settings-toggle">
       </label>
       <footer class="settings-footer">
         <button id="btn-settings-passport" type="button" class="settings-action">Exploration Log</button>

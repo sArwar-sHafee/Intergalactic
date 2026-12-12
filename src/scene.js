@@ -174,11 +174,17 @@ export function pickSkyTarget(x, y) {
   return pickBodyOnHoverRay();
 }
 
+function isEarthOrbit() {
+  return state.flightMode === 'orbit' && state.currentTargetId === 'earth';
+}
+
 function pickBodyOnHoverRay() {
   hoverHits.length = 0;
   hoverRay.intersectObjects(hoverMeshes, false, hoverHits);
   if (simulatedSystems?.visible) hoverRay.intersectObjects(simulatedHoverMeshes, false, hoverHits);
-  const hit = hoverHits[0];
+  const hit = isEarthOrbit()
+    ? hoverHits.find(({ object }) => object.userData.hoverTarget?.destination?.id !== 'sgr_a')
+    : hoverHits[0];
   let target = hit?.object.userData.hoverTarget;
   let hitDistance = hit?.distance ?? camera.far;
   for (const { radius, position, hoverTarget } of hoverRegions) {
@@ -335,6 +341,8 @@ export function renderScene() {
   const region = getSkyRegion(state.currentGalaxyId, camera.position);
   const webExposure = state.flightMode === 'free' ? region.webExposure : 0;
   const galaxyVisibility = 1 - THREE.MathUtils.smoothstep(webExposure, 0.04, 0.87);
+  const sagittariusA = destinationMeshes.get('sgr_a');
+  if (sagittariusA) sagittariusA.visible = !isEarthOrbit();
   setGalaxyAppearance(galaxyPoints, galacticDistance, (inOverview ? 1 : farView) * galaxyVisibility, time);
   const backgroundExposure = inOverview ? 1 : THREE.MathUtils.smoothstep(region.distanceRatio, 1.08, 1.88);
   const unitsPerPixel = 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, container.clientHeight);
@@ -348,7 +356,7 @@ export function renderScene() {
     setAtlasGalaxyAppearance(galaxy, distance, detail, unitsPerPixel, time, galaxyVisibility);
   }
   setCosmicWebExposure(cosmicWeb, webExposure);
-  setSimulatedUniversesExposure(simulatedUniverses, preferences.showSimulatedUniverses
+  setSimulatedUniversesExposure(simulatedUniverses, preferences.showSimulatedObjects
     ? THREE.MathUtils.smoothstep(webExposure, 0.52, 1) : 0);
   // Compare the sky points with a typical featured planet at its projected distance.
   const depth = camera.position.distanceTo(overviewSystemCenter);

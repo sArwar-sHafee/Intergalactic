@@ -111,16 +111,27 @@ export function bindEvents() {
     updateTelemetryVisibility();
     audioEngine.playClick();
   });
-  document.getElementById('btn-close-telemetry').addEventListener('click', () => {
+  const cinematicScannerButton = document.getElementById('btn-open-cinematic-scanner');
+  const closeScannerButton = document.getElementById('btn-close-telemetry');
+  cinematicScannerButton.addEventListener('click', () => {
+    state.cinematicTelemetryOpen = true;
+    updateTelemetryVisibility();
+    closeScannerButton.focus();
+  });
+  closeScannerButton.addEventListener('click', () => {
     if (state.hudVisible) state.telemetryOpen = false;
     else state.cinematicTelemetryOpen = false;
     updateTelemetryVisibility();
+    (state.hudVisible ? document.getElementById('btn-toggle-telemetry') : cinematicScannerButton).focus();
   });
 
   const hud = document.getElementById('hud-root');
   const normalHudLayers = hud.querySelectorAll('.hud-fade');
+  const cinematicActions = document.getElementById('cinematic-actions');
   const cinematicButton = document.getElementById('btn-hide-hud');
   const restoreButton = document.getElementById('btn-restore-hud');
+  const surfaceCinematicButton = document.getElementById('btn-surface-cinematic');
+  const surfaceRestoreButton = document.getElementById('btn-restore-surface-hud');
   const page = document.documentElement;
   let cinematicOwnsFullscreen = false;
   let landscapeLocked = false;
@@ -157,15 +168,17 @@ export function bindEvents() {
     state.hudVisible = visible;
     hud.classList.toggle('hud-hidden', !visible);
     syncCinematicControls();
-    restoreButton.classList.toggle('hidden', visible);
+    cinematicActions.hidden = visible;
     if (!visible) state.cinematicTelemetryOpen = true;
     updateTelemetryVisibility();
 
     if (visible) {
-      if (previouslyFocused === restoreButton) cinematicButton.focus();
+      if (previouslyFocused === restoreButton || previouslyFocused === cinematicScannerButton) cinematicButton.focus();
+      if (previouslyFocused === surfaceRestoreButton) surfaceCinematicButton.focus();
       exitCinematicFullscreen();
     } else {
       if (previouslyFocused?.closest('.hud-fade')) restoreButton.focus();
+      if (previouslyFocused?.closest('#surface-cockpit-actions')) surfaceRestoreButton.focus();
       if ((mobileCockpit.matches || preferences.cinematicFullscreen) && document.fullscreenEnabled && page.requestFullscreen
         && !document.fullscreenElement && !cinematicOwnsFullscreen) {
         cinematicOwnsFullscreen = true;
@@ -177,12 +190,9 @@ export function bindEvents() {
     }
   }
   cinematicButton.addEventListener('click', () => toggleHud(false));
-  document.getElementById('btn-surface-cinematic').addEventListener('click', () => toggleHud(false));
+  surfaceCinematicButton.addEventListener('click', () => toggleHud(false));
   restoreButton.addEventListener('click', () => toggleHud(true));
-  document.getElementById('btn-restore-surface-hud').addEventListener('click', () => {
-    toggleHud(true);
-    document.getElementById('btn-takeoff').focus();
-  });
+  surfaceRestoreButton.addEventListener('click', () => toggleHud(true));
   document.addEventListener('fullscreenchange', () => {
     if (!document.fullscreenElement && landscapeLocked) {
       screen.orientation.unlock?.();

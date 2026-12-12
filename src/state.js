@@ -25,8 +25,7 @@ const defaultPreferences = {
   showScannerControls: false,
   cinematicFullscreen: true,
   showCinematicScanner: true,
-  showSimulatedObjects: false,
-  showSimulatedUniverses: false
+  showSimulatedObjects: false
 };
 export const preferences = { ...defaultPreferences };
 
@@ -43,6 +42,7 @@ try {
       preferences[key] = saved[key];
     }
   }
+  if (saved?.showSimulatedUniverses === true) preferences.showSimulatedObjects = true;
 } catch (e) {}
 
 export function savePreferences() {
