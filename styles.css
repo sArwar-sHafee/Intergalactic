@@ -694,6 +694,13 @@ input[type="range"].space-slider::-webkit-slider-thumb {
 .flight-dock > * {
   pointer-events: auto;
 }
+.flight-dock > .landing-slot {
+  display: contents;
+  pointer-events: none;
+}
+#btn-land {
+  pointer-events: auto;
+}
 .hud-hidden .flight-dock > #galaxy-quick-bar,
 .hud-hidden #destination-bar {
   display: none;
@@ -951,6 +958,10 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
 .mobile-only { display: none; }
 
 @media (max-width: 680px), (hover: none) and (pointer: coarse) {
+  .flight-dock > .landing-slot {
+    display: flex;
+    min-block-size: 44px;
+  }
   .cockpit-left {
     position: absolute;
     inset: 0;

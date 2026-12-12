@@ -46,7 +46,7 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="./styles.css?v=72" />
+  <link rel="stylesheet" href="./styles.css?v=73" />
 </head>
 <body class="antialiased selection:bg-sky-500/30">
   <!-- 3D Viewport -->
@@ -297,10 +297,12 @@
 
     <!-- BOTTOM COCKPIT CONTROLS -->
     <footer class="flight-dock flex flex-col gap-2">
-      <button id="btn-land" type="button" hidden class="surface-action" aria-controls="surface-hud">
-        <i data-lucide="arrow-down-to-line" aria-hidden="true"></i>
-        <span>Land</span>
-      </button>
+      <div class="landing-slot">
+        <button id="btn-land" type="button" hidden class="surface-action" aria-controls="surface-hud">
+          <i data-lucide="arrow-down-to-line" aria-hidden="true"></i>
+          <span>Land</span>
+        </button>
+      </div>
       <!-- Quick Galaxy Switcher Strip -->
       <div id="galaxy-quick-bar" hidden class="flex w-full items-center gap-1.5 min-w-0 overflow-x-auto no-scrollbar" role="navigation" aria-label="Quick Galaxy Selection">
         <!-- Populated dynamically -->
