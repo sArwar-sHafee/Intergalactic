@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'ash-meridian',
-  name: 'Ash Meridian',
+  name: 'NGC 4459',
   shape: 'lenticular',
   type: 'Bulge and disk',
   profile: 'eccentric',
-  distanceLy: 46_100_000,
+  distanceLy: 52_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'ivory-drift',
-  name: 'Ivory Drift',
+  name: 'NGC 4889',
   shape: 'elliptical',
   type: 'Elliptical',
   profile: 'drift',
-  distanceLy: 61_600_000,
+  distanceLy: 300_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

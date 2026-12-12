@@ -1,7 +1,7 @@
 import { addAsteroidFields } from './asteroids.js';
 import { createBinaryComponent, createMoonDestination } from './local-destinations.js';
 import { addPulsar } from './pulsar.js';
-import { createOrbit } from './physics.js';
+import { angularRate, createOrbit } from './physics.js';
 import { addCrabFilaments, addMagnetar, addRelativisticJet } from './science-meshes.js';
 import {
   createGlowSpriteTexture, createOrbitLine, createRadialRingMesh, generateCloudTexture,
@@ -18,7 +18,7 @@ export function addDestinations(galaxyRoot, galaxy, animatedHooks, registerBody)
     const group = new THREE.Group();
     group.name = dest.id;
     group.position.fromArray(dest.pos);
-    const orbitalSpeed = dest.orbitalVelKms * 0.16 * physics.orbitRate;
+    const orbitalSpeed = dest.periodDays ? -angularRate(dest.periodDays) * dest.orbitRingR : dest.orbitalVelKms * 0.16 * physics.orbitRate;
 
     if (dest.orbitAround && dest.orbitRingR) {
       const isBelt = dest.kind === 'asteroids';
@@ -143,9 +143,13 @@ export function addDestinations(galaxyRoot, galaxy, animatedHooks, registerBody)
       else mat = new THREE.MeshStandardMaterial({ map: tex, roughness: dest.surfaceRoughness ?? 0.78, metalness: 0.06 });
 
       const mesh = new THREE.Mesh(geo, mat);
-      mesh.rotation.z = THREE.MathUtils.degToRad(dest.tiltDeg);
-      group.add(mesh);
-      animatedHooks.push((dt) => { mesh.rotation.y += dest.rotSpeed * 60 * dt; });
+      // Tilt the frame once, then spin around its local pole (including Venus and Uranus).
+      const axis = new THREE.Group();
+      axis.rotation.z = THREE.MathUtils.degToRad(dest.tiltDeg);
+      group.add(axis);
+      const spin = dest.spinDays ? angularRate(dest.spinDays) : dest.rotSpeed * 60;
+      axis.add(mesh);
+      animatedHooks.push((dt) => { mesh.rotation.y += spin * dt; });
 
       if (isStar) {
         const coronaColors = dest.kind === 'star_blue'
@@ -166,7 +170,7 @@ export function addDestinations(galaxyRoot, galaxy, animatedHooks, registerBody)
           new THREE.SphereGeometry(dest.radius * 1.022, 44, 34),
           new THREE.MeshStandardMaterial({ map: generateCloudTexture(), transparent: true, opacity: 0.78, depthWrite: false })
         );
-        group.add(cloudMesh);
+        axis.add(cloudMesh);
         animatedHooks.push((dt) => { cloudMesh.rotation.y += 0.0052 * 60 * dt; });
 
         const atmo = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -187,8 +191,9 @@ export function addDestinations(galaxyRoot, galaxy, animatedHooks, registerBody)
         moonMesh.scale.setScalar(satellite.radius);
         moonMesh.position.set(dest.radius * moon.orbitRadiusMultiplier, moon.orbitHeight, 0);
         moonPivot.add(moonMesh);
-        group.add(moonPivot);
-        animatedHooks.push((dt) => { moonPivot.rotation.y += moon.angularSpeed * dt; });
+        (moon.periodDays && dest.id !== 'earth' ? axis : group).add(moonPivot);
+        const rate = moon.periodDays ? angularRate(moon.periodDays) : moon.angularSpeed;
+        animatedHooks.push((dt) => { moonPivot.rotation.y += rate * dt; });
         registerBody(satellite, moonMesh);
       }
 
@@ -196,8 +201,7 @@ export function addDestinations(galaxyRoot, galaxy, animatedHooks, registerBody)
         const { style, innerRadiusMultiplier, outerRadiusMultiplier } = dest.rings;
         const ring = createRadialRingMesh(dest.radius * innerRadiusMultiplier, dest.radius * outerRadiusMultiplier, style, false);
         ring.rotation.x = Math.PI / 2;
-        ring.rotation.y = THREE.MathUtils.degToRad(dest.tiltDeg);
-        group.add(ring);
+        axis.add(ring);
       }
 
       if (isBlackHole) {

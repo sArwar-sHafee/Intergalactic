@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'blue-hour-pair',
-  name: 'Blue Hour Pair',
+  name: 'NGC 2207 and IC 2163',
   shape: 'pair',
   type: 'Interacting pair',
   profile: 'inclined',
-  distanceLy: 88_900_000,
+  distanceLy: 114_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

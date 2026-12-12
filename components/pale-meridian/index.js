@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'pale-meridian',
-  name: 'Pale Meridian',
+  name: 'NGC 1672',
   shape: 'barred',
   type: 'Barred spiral',
   profile: 'inclined',
-  distanceLy: 30_500_000,
+  distanceLy: 60_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

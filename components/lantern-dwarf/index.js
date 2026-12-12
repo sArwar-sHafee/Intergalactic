@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'lantern-dwarf',
-  name: 'Lantern Dwarf',
+  name: 'Leo I',
   shape: 'dwarf',
   type: 'Dwarf',
   profile: 'standard',
-  distanceLy: 114_400_000,
+  distanceLy: 820_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

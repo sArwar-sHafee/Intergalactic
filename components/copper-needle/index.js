@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'copper-needle',
-  name: 'Copper Needle',
+  name: 'NGC 2787',
   shape: 'lenticular',
   type: 'Bulge and disk',
   profile: 'rapid',
-  distanceLy: 40_200_000,
+  distanceLy: 24_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

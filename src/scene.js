@@ -173,15 +173,11 @@ export function pickSkyTarget(x, y) {
   return pickBodyOnHoverRay();
 }
 
-function isEarthOrbit() {
-  return state.flightMode === 'orbit' && state.currentTargetId === 'earth';
-}
-
 function pickBodyOnHoverRay() {
   hoverHits.length = 0;
   hoverRay.intersectObjects(hoverMeshes, false, hoverHits);
   if (simulatedSystems?.visible) hoverRay.intersectObjects(simulatedHoverMeshes, false, hoverHits);
-  const hit = isEarthOrbit()
+  const hit = destinationMeshes.get('sgr_a')?.visible === false
     ? hoverHits.find(({ object }) => object.userData.hoverTarget?.destination?.id !== 'sgr_a')
     : hoverHits[0];
   let target = hit?.object.userData.hoverTarget;
@@ -336,12 +332,19 @@ export function renderScene() {
   distantStars.position.copy(camera.position);
   const inOverview = state.flightMode === 'overview';
   const galacticDistance = camera.position.length();
-  const farView = THREE.MathUtils.smoothstep(galacticDistance, overviewRadius * 0.55, overviewRadius + 360);
+  const depth = camera.position.distanceTo(overviewSystemCenter);
+  const localFade = state.currentGalaxyId === 'milky_way' ? THREE.MathUtils.smoothstep(depth, 1050, 1600) : 1;
+  const farView = localFade * THREE.MathUtils.smoothstep(galacticDistance, overviewRadius * 0.55, overviewRadius + 360);
   const region = getSkyRegion(state.currentGalaxyId, camera.position);
   const webExposure = state.flightMode === 'free' ? region.webExposure : 0;
   const galaxyVisibility = 1 - THREE.MathUtils.smoothstep(webExposure, 0.04, 0.87);
   const sagittariusA = destinationMeshes.get('sgr_a');
-  if (sagittariusA) sagittariusA.visible = !isEarthOrbit();
+  if (sagittariusA) {
+    // Resolve the distant core by distance alone so switching flight modes is seamless.
+    const scale = 1 - THREE.MathUtils.smoothstep(galacticDistance, 1800, 3800);
+    sagittariusA.visible = scale > 0;
+    sagittariusA.scale.setScalar(Math.max(scale, 0.0001));
+  }
   setGalaxyAppearance(galaxyPoints, galacticDistance, (inOverview ? 1 : farView) * galaxyVisibility, time);
   const backgroundExposure = inOverview ? 1 : THREE.MathUtils.smoothstep(region.distanceRatio, 1.08, 1.88);
   const unitsPerPixel = 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, container.clientHeight);
@@ -358,7 +361,6 @@ export function renderScene() {
   setSimulatedUniversesExposure(simulatedUniverses, preferences.showSimulatedObjects
     ? THREE.MathUtils.smoothstep(webExposure, 0.52, 1) : 0);
   // Compare the sky points with a typical featured planet at its projected distance.
-  const depth = camera.position.distanceTo(overviewSystemCenter);
   const planetPixels = container.clientHeight * overviewPlanetRadius / (Math.max(depth, 1) * Math.tan(camera.fov * Math.PI / 360));
   const overviewSize = THREE.MathUtils.clamp(planetPixels * 0.85, 8.5, 18);
   distantStars.children.forEach((stars, i) => {

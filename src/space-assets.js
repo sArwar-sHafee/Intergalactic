@@ -335,7 +335,7 @@ export function getPlanetTexture(dest) {
     ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 256);
   } else if (key === 'neptune') {
     const g = ctx.createLinearGradient(0, 0, 0, 256);
-    g.addColorStop(0, '#1e3a8a'); g.addColorStop(0.5, '#2563eb'); g.addColorStop(1, '#1d4ed8');
+    g.addColorStop(0, '#447f98'); g.addColorStop(0.5, '#83c8d7'); g.addColorStop(1, '#538ca8');
     ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 256);
     for (let i = 0; i < 65; i++) {
       ctx.fillStyle = rand() > 0.35 ? 'rgba(147,197,253,0.18)' : 'rgba(255,255,255,0.26)';

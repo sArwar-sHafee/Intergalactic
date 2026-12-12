@@ -14,21 +14,39 @@ import { observedSystems } from './observed-systems.js';
 import { scienceDestinations } from './science-destinations.js';
 
 const solarSpacing = 2;
+// Rounded orbital and spin periods (days), eccentricity, inclination (degrees),
+// and satellite periods in catalog order. Negative satellite periods are retrograde.
+// https://ssd.jpl.nasa.gov/planets/approx_pos.html and /sats/elem/
+const elements = {
+  mercury: [87.969, 58.646, .2056, 7],
+  venus: [224.701, 243.018, .0068, 3.39],
+  earth: [365.256, .99727, .0167, 0, [27.322]],
+  mars: [686.98, 1.02596, .0934, 1.85, [.31891, 1.26244]],
+  asteroid_belt: [1680, null, 0, 0],
+  jupiter: [4332.59, .41354, .0484, 1.3, [1.769, 3.551, 7.155]],
+  saturn: [10759, .444, .0539, 2.49, [1.37, 15.945]],
+  uranus: [30687, .71833, .0473, .77, [8.706]],
+  neptune: [60190, .67125, .0086, 1.77, [-5.877]]
+};
 const moonSpacing = 1.5;
-// Keep Neptune's expanded orbit clear of the galactic core.
-const solarCenter = [1170, 0, 255];
+// Keep the space between systems independent of local navigation distances.
+// Shift the whole system by Earth’s former starting position relative to Sagittarius A*.
+const solarCenter = [4086.23, 0, 640.831];
 
 function spaceSolarDestination(destination) {
+  const [periodDays, spinDays, eccentricity, inclinationDeg, moons] = elements[destination.id] ?? [];
   return {
     ...destination,
     pos: destination.pos.map((coordinate, axis) =>
       solarCenter[axis] + (coordinate - sun.pos[axis]) * solarSpacing),
     ...(destination.orbitAround && {
       orbitAround: solarCenter,
-      orbitRingR: destination.orbitRingR * solarSpacing
+      orbitRingR: destination.orbitRingR * solarSpacing, periodDays, spinDays, eccentricity, inclinationDeg,
+      ...(spinDays && { orbit: periodDays.toLocaleString('en-US', {maximumFractionDigits: 1}) + ' days' })
     }),
     ...(destination.satellites && {
-      satellites: destination.satellites.map((moon) => ({
+      satellites: destination.satellites.map((moon, index) => ({
+        periodDays: moons[index],
         ...moon,
         orbitRadiusMultiplier: moon.orbitRadiusMultiplier * moonSpacing,
         orbitHeight: moon.orbitHeight * moonSpacing

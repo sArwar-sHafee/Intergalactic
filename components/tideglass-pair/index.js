@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'tideglass-pair',
-  name: 'Tideglass Pair',
+  name: 'Antennae Galaxies',
   shape: 'pair',
   type: 'Interacting pair',
   profile: 'tidal',
-  distanceLy: 81_200_000,
+  distanceLy: 65_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

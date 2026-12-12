@@ -1,6 +1,6 @@
 # Intergalactic
 
-Intergalactic is a browser-based 3D space explorer. Start in orbit around Earth and explore 219 charted destinations across 51 galaxies. The Milky Way, Andromeda, Whirlpool, Sombrero, and M87 are joined by 46 simulated regions, including Interstellar Space. Browse the [galaxy roster](./GALAXIES.md) for their shapes and physics profiles.
+Intergalactic is a browser-based 3D space explorer. Start in orbit around Earth and explore 219 charted destinations across 51 galaxies. Real galaxy names identify stylized models. Invented destinations are labeled fictional. One Earth day of simulation takes 24 seconds. Body sizes and distances are stylized for gameplay. Browse the [galaxy roster](./GALAXIES.md) for their shapes and physics profiles.
 
 ## Run locally
 
@@ -22,7 +22,7 @@ The flight guide opens when a page load starts in Earth orbit. It covers mouse a
 
 1. To visit Saturn, open **Quick settings**, turn on **Destination bar**, then scroll the destination list on the left and select **Saturn**. After the jump, drag across the sky to see how the rings change shape with your viewing angle. Scroll to move closer.
 2. The **Cosmic Scanner** opens near Saturn and types a single stream of text. It shows the description, readings, and Rocket and Light travel times before **Object details**. At light speed the trip takes about 71 minutes. The on-screen jump has its own cinematic duration.
-3. Select **Free Fly** in **Settings** to fly away from Saturn, or select the **Galaxy Map** icon to search by name, shape, or physics. Try Winter Crown to see a ring galaxy with steeply tilted orbits. Select the **Exploration Log** icon to review your discoveries.
+3. Select **Free Fly** in **Settings** to fly away from Saturn, or select the **Galaxy Map** icon to search by name, shape, or physics. Try Hoag’s Object to see a ring galaxy with steeply tilted orbits. Select the **Exploration Log** icon to review your discoveries.
 
 The **Flight mode** switch changes your current mode and saves it for your next visit. **Reset settings** restores Orbit, 1× flight speed, and space audio on. The Universe Tour button, galaxy object counts, and simulation options are off by default. Settings saves your choices in this browser. Enable **Free Fly helm** for on-screen thrust controls, **Flight compass** for the separate Free Fly navigation panel, or **Scanner controls** for zoom buttons and camera reset. The **Status bar** checkbox controls the status display in orbit and on surfaces.
 
@@ -34,7 +34,7 @@ In **Settings**, check **Universe Tour button**, then open **Universe Tour** in 
 
 Choose an **Auto Tour start mode** in Quick settings or on the Settings page, then select the **Auto Tour** icon. **Start from beginning** hyper-boosts to Earth first. **Resume** uses your full-tour checkpoint or the nearest eligible stop from your Exploration Log. With no progress, Resume starts at Earth. The full tour visits the charted destinations in each galaxy before boosting to the next. It shows a 360° view after each available descent, returns to orbit, and circles destinations that have no descent. After the final object, the ship boosts to the outer flight boundary and turns to show the Cosmic Web.
 
-**Short Tour** follows the 13-stop itinerary listed in Settings. It includes descents on Earth, the Moon, the Sun’s modeled photosphere, Kepler-16 b’s cloud deck, and two worlds in other galaxies. It shows a black-hole merger and a galaxy cluster before the Cosmic Web finale. Select **Short Tour** again to resume an interrupted short run. The full tour has a separate checkpoint.
+**Short Tour** follows the 13-stop itinerary listed in Settings. It includes descents on Earth, the Moon, the Sun’s modeled photosphere, Kepler-16 b’s cloud deck, and two fictional worlds in other galaxies. It shows a black-hole merger and a galaxy cluster before the Cosmic Web finale. Select **Short Tour** again to resume an interrupted short run. The full tour has a separate checkpoint.
 
 Select **Stop Auto Tour** or press **Escape** to take over. The Exploration Log saves your checkpoint in this browser. Resuming revisits the interrupted stop. A **Landed** stamp marks a touchdown, and a check mark records exploration, including atmospheric or simulated stellar descents.
 
@@ -96,4 +96,9 @@ The 51 charted galaxies occupy a shared, bounded 3D space with compressed separa
 
 - **Give the Solar System a clock.** Compute planet positions from approximate orbital elements and let visitors pause or advance the date. Use the same positions to calculate Earth-to-target distances in physical units before scaling the scene for display. A visitor could then find a close approach to Mars and watch its light-travel time shrink.
 - **Turn the first Saturn visit into an observation.** Ask visitors to find a view where the rings appear edge-on. Compare the camera direction with the ring plane and record the observation in the exploration log. This is a small first addition that gives visitors a reason to experiment with the existing orbit controls.
-- **Show where the science ends and the fiction begins.** Give each scanner entry an observed or fictional designation. For observed bodies, cite the source of measured properties and identify artistic choices such as exaggerated sizes. That lets a visitor distinguish what is known about Saturn from what was imagined for Mirach-IV.
+
+## Checking the simulation
+
+Run `node scripts/check-orbits.mjs` with Node 24 to check the configured scale, catalog and orbital periods. The starting phases and orientations are for gameplay. The planets use approximate eccentricities and inclinations, and moons use simplified circular tracks. The scanner retains fixed travel examples independent of the animation.
+
+Reference tables include [planetary parameters](https://ssd.jpl.nasa.gov/planets/phys_par.html), [orbital elements](https://ssd.jpl.nasa.gov/planets/approx_pos.html), [moon orbits](https://ssd.jpl.nasa.gov/sats/elem/) and [JPL satellite counts](https://ssd.jpl.nasa.gov/sats/discovery.html). Moon totals are a snapshot and can change as discoveries are confirmed.

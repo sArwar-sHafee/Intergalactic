@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'mistral-dwarf',
-  name: 'Mistral Dwarf',
+  name: 'Sculptor Dwarf',
   shape: 'dwarf',
   type: 'Dwarf',
   profile: 'inclined',
-  distanceLy: 122_200_000,
+  distanceLy: 290_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

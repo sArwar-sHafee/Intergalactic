@@ -1,12 +1,17 @@
 import { catalogSeed } from '../components/physics-profiles.js';
 
+// One Earth day every 24 seconds. Preserve relative periods even at game scale.
+export const angularRate = days => 2 * Math.PI / (24 * days);
+
 export function createOrbit(destination, physics) {
   const { orbitAround: center, orbitRingR: radius, pos } = destination;
   const seed = catalogSeed(destination.id);
   const ratio = 0.7 + (seed % 61) / 100;
   const isBelt = destination.kind === 'asteroids';
-  const eccentricity = isBelt ? 0 : physics.eccentricity * ratio;
-  const inclination = isBelt ? 0 : physics.inclination * ratio * (seed % 2 === 0 ? 1 : -1);
+  const eccentricity = destination.eccentricity ?? (isBelt ? 0 : physics.eccentricity * ratio);
+  const inclination = destination.inclinationDeg != null
+    ? destination.inclinationDeg * Math.PI / 180
+    : isBelt ? 0 : physics.inclination * ratio * (seed % 2 === 0 ? 1 : -1);
   const apsis = eccentricity === 0 ? 0 : (seed % 360) * Math.PI / 180;
   const sinApsis = Math.sin(apsis), cosApsis = Math.cos(apsis);
   const sinTilt = Math.sin(inclination), cosTilt = Math.cos(inclination);
@@ -24,7 +29,7 @@ export function createOrbit(destination, physics) {
   }
 
   let meanAnomaly = phase - eccentricity * Math.sin(phase);
-  const angularSpeed = destination.orbitalVelKms * 0.16 * physics.orbitRate / radius;
+  const angularSpeed = destination.periodDays ? -angularRate(destination.periodDays) : destination.orbitalVelKms * 0.16 * physics.orbitRate / radius;
   return {
     positionAt,
     advance(dt, output) {

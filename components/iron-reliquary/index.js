@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'iron-reliquary',
-  name: 'Iron Reliquary',
+  name: 'M60',
   shape: 'elliptical',
   type: 'Elliptical',
   profile: 'compact',
-  distanceLy: 52_000_000,
+  distanceLy: 54_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

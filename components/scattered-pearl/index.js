@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'scattered-pearl',
-  name: 'Scattered Pearl',
+  name: 'Sextans A',
   shape: 'irregular',
   type: 'Irregular',
   profile: 'eccentric',
-  distanceLy: 110_400_000,
+  distanceLy: 4_300_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

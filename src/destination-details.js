@@ -113,7 +113,7 @@ export function getDestinationDetails(destination, galaxy) {
   const primary = destination.orbitAround && galaxy.destinations.find((other) =>
     other !== destination && other.pos.every((coordinate, axis) => coordinate === destination.orbitAround[axis])
   );
-  const location = galaxy.catalog === 'Fictional'
+  const location = destination.fictional
     ? `Fictional destination in ${galaxy.name}.`
     : `${observed && destination.id !== 'halley_comet' ? 'Charted in' : 'Modeled in'} ${galaxy.name}.`;
   const orbit = primary ? `The plotted orbit is centered on ${primary.name}.` : '';

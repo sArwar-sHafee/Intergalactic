@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'cinderwheel',
-  name: 'Cinderwheel',
+  name: 'Pinwheel (M101)',
   shape: 'spiral',
   type: 'Spiral',
   profile: 'rapid',
-  distanceLy: 5_100_000,
+  distanceLy: 21_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

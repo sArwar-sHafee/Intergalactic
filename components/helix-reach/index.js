@@ -6,16 +6,12 @@ import landmark from './landmark.js';
 
 const galaxy = createFictionalGalaxy({
   id: 'helix-reach',
-  name: 'Interstellar Space',
+  name: 'Phantom Galaxy (M74)',
   shape: 'spiral',
   type: 'Spiral',
   profile: 'eccentric',
-  distanceLy: 11_000_000,
+  distanceLy: 32_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });
 
-export default {
-  ...galaxy,
-  catalog: 'Simulated region',
-  desc: 'A simulated stretch of interstellar space with a hot blue star, two planetary stops, and a glowing nebula.'
-};
+export default galaxy;

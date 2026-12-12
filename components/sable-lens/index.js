@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'sable-lens',
-  name: 'Sable Lens',
+  name: 'NGC 3115',
   shape: 'lenticular',
   type: 'Bulge and disk',
   profile: 'compact',
-  distanceLy: 36_500_000,
+  distanceLy: 32_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

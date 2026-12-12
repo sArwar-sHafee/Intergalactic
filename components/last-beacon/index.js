@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'last-beacon',
-  name: 'Last Beacon',
+  name: 'Ursa Minor Dwarf',
   shape: 'dwarf',
   type: 'Dwarf',
   profile: 'compact',
-  distanceLy: 128_100_000,
+  distanceLy: 230_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

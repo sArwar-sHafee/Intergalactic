@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'lantern-crossing',
-  name: 'Lantern Crossing',
+  name: 'M91',
   shape: 'barred',
   type: 'Barred spiral',
   profile: 'tidal',
-  distanceLy: 22_800_000,
+  distanceLy: 63_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'velvet-basin',
-  name: 'Velvet Basin',
+  name: 'M49',
   shape: 'elliptical',
   type: 'Elliptical',
   profile: 'drift',
-  distanceLy: 50_100_000,
+  distanceLy: 56_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

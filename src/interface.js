@@ -21,11 +21,18 @@ const firstFlightGuide = document.getElementById('first-flight-guide');
 let firstFlightEnded = false;
 let displayedGalaxyId;
 let displayedRegion;
+let scannerBeforeWeb;
 let displayedTargetId;
 let flightStatusTimer;
 let navigationTimer;
 let destinationBarTimer;
 let galaxyCountsTimer;
+const webScan = {
+  name: 'Cosmic Web', type: 'Schematic view', color: '#c084fc',
+  desc: 'You reached the game’s flight limit. The universe does not end here. This view zooms out to reveal the cosmic web throughout space.',
+  scanNote: 'Gravity draws matter into long filaments around vast, emptier regions called voids. Galaxy clusters gather where filaments meet. Our Milky Way belongs to this web too.',
+  source: 'https://science.nasa.gov/universe/galaxies/large-scale-structures/'
+};
 let scannerTarget = null;
 let displayedScannerTarget = null;
 let cancelScannerStream;
@@ -142,6 +149,16 @@ export function updateGalaxyLocationUI(inGalaxy, nearCosmicWeb = false) {
   const region = nearCosmicWeb ? 'cosmic-web' : galaxyId;
   if (displayedRegion === region) return;
   displayedRegion = region;
+  if (nearCosmicWeb) {
+    scannerBeforeWeb = state.telemetryOpen;
+    state.telemetryOpen = true;
+    setScannerTarget(webScan);
+  } else if (scannerBeforeWeb !== undefined) {
+    state.telemetryOpen = scannerBeforeWeb;
+    scannerBeforeWeb = undefined;
+    if (scannerTarget === webScan) setScannerTarget(null);
+    else updateTelemetryVisibility();
+  }
   displayedGalaxyId = galaxyId;
 
   const heading = document.getElementById('header-galaxy-name');
@@ -158,7 +175,7 @@ export function updateGalaxyLocationUI(inGalaxy, nearCosmicWeb = false) {
 }
 
 export function updateTargetUI(dest) {
-  if (displayedTargetId !== dest.id) {
+  if (displayedTargetId !== dest.id || (displayedGalaxyId && statusTarget.textContent !== dest.name)) {
     displayedTargetId = dest.id;
     if (displayedGalaxyId) statusTarget.textContent = dest.name;
   }
@@ -168,13 +185,18 @@ export function updateTargetUI(dest) {
 }
 
 function renderScanner(dest) {
-  const details = getDestinationDetails(dest, getCurrentGalaxy());
+  const web = dest === webScan;
+  document.getElementById('telemetry-panel').classList.toggle('scanner-backdrop', web || dest.id === 'sun');
+  document.getElementById('stat-distance').closest('.grid').hidden = web;
+  document.getElementById('travel-time-title').parentElement.hidden = web;
+  const details = web ? { note: dest.scanNote, context: 'Illustrative positions and scale.', source: dest.source }
+    : getDestinationDetails(dest, getCurrentGalaxy());
   document.getElementById('info-type').textContent = dest.type;
   document.getElementById('info-name').textContent = dest.name;
   const fields = {
     'info-desc': dest.desc,
     'info-notes': details.note,
-    'info-context': details.context,
+    'info-context': web ? details.context : [details.context, 'Game view · sizes and distances are compressed.'].filter(Boolean).join(' '),
     'stat-diam-label': dest.diamLabel ?? (/\b(?:km|ly)\b/.test(dest.diameter) ? 'Size' : 'Feature'),
     'stat-diameter': dest.diameter,
     'stat-dist-label': dest.distLabel,
@@ -392,13 +414,14 @@ export function updateTelemetryVisibility() {
 }
 
 export function setScannerTarget(destination) {
+  if (!destination && displayedRegion === 'cosmic-web' && state.flightMode === 'free' && !state.isWarping) return;
   if (scannerTarget === destination) return;
   scannerTarget = destination;
   updateTelemetryVisibility();
 }
 
 export function getDisplayedScannerTarget() {
-  return displayedScannerTarget;
+  return displayedScannerTarget === webScan ? null : displayedScannerTarget;
 }
 
 export function updatePassportUI(onChooseDestination) {

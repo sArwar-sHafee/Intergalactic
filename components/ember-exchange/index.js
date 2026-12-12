@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'ember-exchange',
-  name: 'Ember Exchange',
+  name: 'Butterfly Galaxies (NGC 4567 and 4568)',
   shape: 'pair',
   type: 'Interacting pair',
   profile: 'rapid',
-  distanceLy: 94_800_000,
+  distanceLy: 60_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

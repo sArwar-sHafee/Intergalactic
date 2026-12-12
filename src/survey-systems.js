@@ -1,6 +1,6 @@
 import { sampleGalaxy } from './galaxy-shape.js';
 import { createLocalDestination, createMoonDestination } from './local-destinations.js';
-import { createOrbit } from './physics.js';
+import { angularRate, createOrbit } from './physics.js';
 import { createGlowSpriteTexture, createOrbitCircleLine, createRadialRingMesh, getPlanetTexture } from './space-assets.js';
 
 const THREE = window.THREE;
@@ -185,7 +185,7 @@ export function addSurveySystems(root, simulatedRoot, galaxy, random, animatedHo
         planetMesh.add(ring);
       }
       system.add(pivot, createOrbitCircleLine([0, 0, 0], sceneOrbitRadius, 0x94a3b8, 0.12));
-      const orbitSpeed = sceneOrbitSpeed * galaxy.physics.orbitRate;
+      const orbitSpeed = simulated ? sceneOrbitSpeed * galaxy.physics.orbitRate : angularRate(planet.periodDays);
       animatedHooks.push((dt) => {
         pivot.rotation.y += orbitSpeed * dt;
         planetMesh.rotation.y += 0.07 * dt;

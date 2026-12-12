@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'porcelain-loop',
-  name: 'Porcelain Loop',
+  name: 'Lindsay–Shapley Ring (AM 0644-741)',
   shape: 'ring',
   type: 'Ring',
   profile: 'standard',
-  distanceLy: 71_500_000,
+  distanceLy: 300_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

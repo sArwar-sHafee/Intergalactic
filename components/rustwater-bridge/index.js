@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'rustwater-bridge',
-  name: 'Rustwater Bridge',
+  name: 'Arp 273',
   shape: 'pair',
   type: 'Interacting pair',
   profile: 'eccentric',
-  distanceLy: 87_100_000,
+  distanceLy: 300_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

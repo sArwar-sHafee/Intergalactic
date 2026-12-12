@@ -1094,6 +1094,8 @@ function isOnScreen(position) {
     && Math.abs(captureScreenPoint.z) <= 1;
 }
 
+const flightSystemCenter = new THREE.Vector3();
+let freeFlightLocation;
 function updateNearbyDestination(dt) {
   let nearest = null;
   let nearestDistance = Infinity;
@@ -1109,12 +1111,13 @@ function updateNearbyDestination(dt) {
     const position = getDestinationPosition(destination);
     const distance = camera.position.distanceTo(position);
     const scanDistance = getScannerDistance(destination, camera.position, distance);
-    const captureRange = destination.orbitDist * captureRangeMultiplier;
+    const proximity = destination.orbitDist;
+    const captureRange = proximity * captureRangeMultiplier;
     if (scanDistance < nearestDistance) {
       nearest = destination;
       nearestDistance = scanDistance;
     }
-    if (scanDistance <= destination.orbitDist * scannerRangeMultiplier) {
+    if (scanDistance <= proximity * scannerRangeMultiplier) {
       if (scanDistance < nearbyDistance) {
         nearby = destination;
         nearbyDistance = scanDistance;
@@ -1138,6 +1141,9 @@ function updateNearbyDestination(dt) {
   nearby = jumpTimer === null ? hoveredNearby ?? nearby : null;
   setOrbitActionTarget(nearby);
   if (jumpTimer !== null) candidate = null;
+  freeFlightLocation = !nearby && nearestDistance > 120
+    && camera.position.distanceTo(flightSystemCenter.fromArray(getCurrentGalaxy().systemCenter)) > 1050
+    ? 'Interstellar Space' : (nearby ?? nearest).name;
   setScannerTarget(nearby);
   if (nearby) trackFlyby(nearby);
 
@@ -1364,6 +1370,10 @@ function animate(now) {
   const region = renderScene();
   const inGalaxy = state.flightMode === 'overview' || region.insideActiveGalaxy;
   updateGalaxyLocationUI(inGalaxy, state.flightMode === 'free' && region.webExposure >= 0.35);
+  if (inGalaxy && state.flightMode === 'free' && freeFlightLocation) {
+    const label = document.getElementById('header-target-name');
+    if (label.textContent !== freeFlightLocation) label.textContent = freeFlightLocation;
+  }
   audioEngine.setSoundtrack(inGalaxy ? state.currentGalaxyId : null);
 }
 

@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'jade-circuit',
-  name: 'Jade Circuit',
+  name: 'II Zw 28',
   shape: 'ring',
   type: 'Ring',
   profile: 'tidal',
-  distanceLy: 75_300_000,
+  distanceLy: 400_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });
