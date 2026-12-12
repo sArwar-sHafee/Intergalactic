@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings · Intergalactic</title>
+  <link rel="stylesheet" href="./styles.css?v=81">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body class="settings-page">
+  <main class="settings-page-panel" aria-labelledby="settings-title">
+    <form class="settings-form">
+      <header class="settings-header">
+        <h1 id="settings-title">Settings</h1>
+        <a href="./" class="settings-action">Back to cockpit</a>
+      </header>
+
+      <div class="settings-grid">
+        <section aria-labelledby="settings-flight-title" class="settings-card settings-flight">
+          <h3 id="settings-flight-title">Flight and audio</h3>
+          <label class="settings-option">
+            <span>
+              Flight mode
+              <span id="settings-startup-mode" class="settings-detail">Starts in Orbit</span>
+            </span>
+            <span>
+              <input id="settings-flight-mode" type="checkbox" role="switch" aria-label="Free Fly" aria-describedby="settings-startup-mode" class="settings-switch">
+            </span>
+          </label>
+          <div class="settings-option">
+            <label for="warp-speed-slider">Flight speed</label>
+            <div class="settings-speed-control">
+              <input id="warp-speed-slider" type="range" min="0.25" max="3.0" step="0.25" value="1" class="space-slider">
+              <output id="warp-speed-readout" for="warp-speed-slider">1.00×</output>
+            </div>
+          </div>
+          <label class="settings-option">
+            <span>Space audio</span>
+            <input id="settings-audio" type="checkbox" class="settings-toggle" checked>
+          </label>
+          <label class="settings-option">
+            <span>Milky Way soundtrack</span>
+            <select id="settings-milky-way-music" class="settings-select">
+              <option value="warm">Warm ambient</option>
+              <option value="cinematic">Cinematic ambient</option>
+            </select>
+          </label>
+        </section>
+
+        <section aria-labelledby="settings-cockpit-title" class="settings-card settings-cockpit">
+          <h3 id="settings-cockpit-title">Show in cockpit</h3>
+          <div class="settings-cockpit-options">
+            <label class="settings-option">
+              <span>Status bar</span>
+              <input type="checkbox" data-display-setting="showStatusBar" class="settings-toggle" checked>
+            </label>
+            <label class="settings-option">
+              <span>Flight compass</span>
+              <input type="checkbox" data-display-setting="showFreeFlyNavigation" data-requires-webgl class="settings-toggle">
+            </label>
+            <label class="settings-option">
+              <span>Galaxy View button</span>
+              <input type="checkbox" data-display-setting="showGalaxyView" data-requires-webgl class="settings-toggle">
+            </label>
+            <label class="settings-option">
+              <span>Galaxy bar</span>
+              <input type="checkbox" data-display-setting="showGalaxyBar" class="settings-toggle">
+            </label>
+            <label class="settings-option">
+              <span>Orbit and Free Fly buttons</span>
+              <input type="checkbox" data-display-setting="showFlightModes" data-requires-webgl class="settings-toggle">
+            </label>
+            <label class="settings-option">
+              <span>Galaxy Map</span>
+              <input type="checkbox" data-display-setting="showGalaxyMap" class="settings-toggle" checked>
+            </label>
+            <label class="settings-option">
+              <span>Auto Tour</span>
+              <input type="checkbox" data-display-setting="showAutoTour" data-requires-webgl class="settings-toggle">
+            </label>
+            <label class="settings-option">
+              <span>Exploration Log</span>
+              <input type="checkbox" data-display-setting="showExplorationCounter" class="settings-toggle" checked>
+            </label>
+            <div class="settings-option">
+              <label for="settings-auto-tour-mode">Auto Tour start mode</label>
+              <select id="settings-auto-tour-mode" class="settings-select tour-mode-select">
+                <option value="resume">Resume</option>
+                <option value="beginning">Start from beginning</option>
+                <option value="short">Short Tour</option>
+              </select>
+            </div>
+            <details class="short-tour-itinerary">
+              <summary>Short Tour itinerary</summary>
+              <ol id="short-tour-itinerary-list"></ol>
+            </details>
+            <label class="settings-option">
+              <span>Galaxy object counts</span>
+              <input type="checkbox" data-display-setting="showGalaxyObjectCounts" class="settings-toggle">
+            </label>
+            <label class="settings-option">
+              <span>Universe Tour button</span>
+              <input type="checkbox" data-display-setting="showScienceTour" class="settings-toggle">
+            </label>
+            <label class="settings-option">
+              <span>Free Fly helm</span>
+              <input type="checkbox" data-display-setting="showFreeFlyHelm" data-requires-webgl class="settings-toggle">
+            </label>
+            <label class="settings-option">
+              <span>Mobile controller</span>
+              <input type="checkbox" data-display-setting="showMobileController" data-requires-webgl class="settings-toggle">
+            </label>
+            <label class="settings-option">
+              <span>Scanner controls</span>
+              <input type="checkbox" data-display-setting="showScannerControls" data-requires-webgl class="settings-toggle">
+            </label>
+          </div>
+        </section>
+
+        <section aria-labelledby="settings-cinematic-title" class="settings-card settings-cinematic">
+          <h3 id="settings-cinematic-title">Cinematic View</h3>
+          <label class="settings-option">
+            <span>Enter fullscreen</span>
+            <input type="checkbox" data-display-setting="cinematicFullscreen" class="settings-toggle" checked>
+          </label>
+          <label class="settings-option">
+            <span>Show Cosmic Scanner</span>
+            <input type="checkbox" data-display-setting="showCinematicScanner" class="settings-toggle" checked>
+          </label>
+          <label class="settings-option">
+            <span>Eye icon in Cinematic View</span>
+            <input type="checkbox" data-display-setting="showCinematicEye" class="settings-toggle" checked>
+          </label>
+        </section>
+
+        <section aria-labelledby="settings-simulation-title" class="settings-card settings-simulation">
+          <h3 id="settings-simulation-title">Simulation</h3>
+          <label class="settings-option">
+            <span>Simulated objects<span class="settings-detail">Generated stars, planets and distant galaxies</span></span>
+            <input type="checkbox" data-display-setting="showSimulatedObjects" data-requires-webgl class="settings-toggle">
+          </label>
+        </section>
+      </div>
+
+      <footer class="settings-footer">
+        <button id="btn-reset-settings" type="button" class="settings-action">Reset settings</button>
+        <a href="./" class="settings-action settings-done">Done</a>
+      </footer>
+    </form>
+  </main>
+  <script type="module" src="./src/settings-page.js?v=61"></script>
+</body>
+</html>

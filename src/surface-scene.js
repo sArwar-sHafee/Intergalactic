@@ -1,11 +1,13 @@
 import { catalogSeed } from '../components/physics-profiles.js';
+import { preferences } from './state.js';
 import { mulberry32 } from './space-assets.js';
 import { groundFragment, groundVertex, skyFragment, skyVertex } from './surface-shaders.js';
 
 const THREE = window.THREE;
 const terrainSize = 560;
 const siteRadius = 110;
-const pitchLimit = 1.35;
+const pitchLimit = Math.PI / 2;
+const edgeTurn = (position) => -Math.sign(position) * THREE.MathUtils.smoothstep(Math.abs(position), 0.88, 0.99);
 const mouseYawSensitivity = 0.002;
 const mousePitchSensitivity = 0.00165;
 const mouseLookResponse = 20;
@@ -247,7 +249,8 @@ export function createSurfaceScene(destination, profile, parent, aspect, reduced
     uHaze: { value: color(profile.haze) }
   };
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(60, aspect(), 0.15, 850);
+  const surfaceFov = 60;
+  const camera = new THREE.PerspectiveCamera(surfaceFov, aspect(), 0.15, 850);
   const hostSize = parent ? Math.min(0.14, Math.max(0.036, parent.radius / destination.radius * 0.01)) : 0;
   const sky = new THREE.Mesh(new THREE.SphereGeometry(690, 36, 22), new THREE.ShaderMaterial({
     vertexShader: skyVertex, fragmentShader: skyFragment, side: THREE.BackSide, depthWrite: false,
@@ -291,10 +294,11 @@ export function createSurfaceScene(destination, profile, parent, aspect, reduced
   let jumpHeight = 0;
   let jumpVelocity = 0;
   let heightAdjustment = 0;
-  function updateCamera() {
-    const height = eyeHeight + 9 * descent ** 2 + jumpHeight + heightAdjustment;
+  let takeoffPitch = 0;
+  function updateCamera(ascent = 0, pitch = direction.x) {
+    const height = eyeHeight + 9 * descent ** 2 + jumpHeight + heightAdjustment + 130 * ascent;
     camera.position.set(position.x, siteFloor(position.x, position.z) + height, position.z);
-    camera.quaternion.setFromEuler(direction);
+    camera.rotation.set(pitch, direction.y, 0, 'YXZ');
     sky.position.copy(camera.position);
   }
   function look(horizontal, vertical) {
@@ -316,26 +320,29 @@ export function createSurfaceScene(destination, profile, parent, aspect, reduced
 
   return {
     lookWithPointer,
+    beginTakeoff() {
+      takeoffPitch = direction.x;
+    },
+    turn: (yaw) => look(yaw, 0),
     jump() {
       if (descent === 0 && jumpHeight === 0 && jumpVelocity === 0) jumpVelocity = jumpSpeed;
     },
-    render(renderer, dt, keys, heldControls, mouseLookX) {
-      if (mouseLookX === null) pendingMouseLook.set(0, 0);
+    render(renderer, dt, keys, heldControls, mouseLook, takeoffProgress = 0) {
+      if (!mouseLook) pendingMouseLook.set(0, 0);
       const mouseBlend = reducedMotion.matches ? 1 : -Math.expm1(-mouseLookResponse * dt);
-      const edgePosition = mouseLookX ?? 0;
-      const edgeStrength = THREE.MathUtils.smoothstep(Math.abs(edgePosition), 0.88, 0.99);
-      const edgeYaw = -Math.sign(edgePosition) * edgeStrength * edgeTurnRate * dt;
+      const edgeYaw = edgeTurn(mouseLook?.x ?? 0) * edgeTurnRate * dt;
+      const edgePitch = edgeTurn(mouseLook?.y ?? 0) * edgeTurnRate * dt;
       const turnLeft = keys.ArrowLeft || keys.KeyZ || heldControls.KeyZ;
       const turnRight = keys.ArrowRight || keys.KeyX || heldControls.KeyX;
       const keyYaw = (Number(Boolean(turnLeft)) - Number(Boolean(turnRight))) * dt * 0.95;
       const keyPitch = (Number(Boolean(keys.ArrowUp)) - Number(Boolean(keys.ArrowDown))) * dt * 0.82;
-      look(keyYaw + edgeYaw + pendingMouseLook.x * mouseBlend, keyPitch + pendingMouseLook.y * mouseBlend);
+      look(keyYaw + edgeYaw + pendingMouseLook.x * mouseBlend, keyPitch + edgePitch + pendingMouseLook.y * mouseBlend);
       pendingMouseLook.multiplyScalar(1 - mouseBlend);
       forward.set(-Math.sin(direction.y), 0, -Math.cos(direction.y));
       strafe.set(Math.cos(direction.y), 0, -Math.sin(direction.y));
       movement.copy(forward).multiplyScalar(Number(Boolean(keys.KeyW || heldControls.KeyW)) - Number(Boolean(keys.KeyS || heldControls.KeyS)));
       movement.addScaledVector(strafe, Number(Boolean(keys.KeyD || heldControls.KeyD)) - Number(Boolean(keys.KeyA || heldControls.KeyA)));
-      const movementSpeed = (profile.airborne ? 18 : 8)
+      const movementSpeed = (profile.airborne ? 18 : 8) * preferences.warpSpeedMultiplier
         * (keys.ShiftLeft || keys.ShiftRight ? runSpeedMultiplier : 1);
       position.addScaledVector(movement.normalize(), dt * movementSpeed);
       position.clampLength(0, siteRadius);
@@ -350,11 +357,17 @@ export function createSurfaceScene(destination, profile, parent, aspect, reduced
       }
       if (!reducedMotion.matches) uniforms.uTime.value += dt;
       const viewportAspect = aspect();
-      if (camera.aspect !== viewportAspect) {
+      const ascent = THREE.MathUtils.smootherstep(takeoffProgress, 0.33, 1);
+      const pitch = takeoffProgress > 0
+        ? THREE.MathUtils.lerp(takeoffPitch, -pitchLimit, THREE.MathUtils.smoothstep(takeoffProgress, 0, 0.33))
+        : direction.x;
+      const fov = surfaceFov + 26 * ascent;
+      if (camera.aspect !== viewportAspect || camera.fov !== fov) {
         camera.aspect = viewportAspect;
+        camera.fov = fov;
         camera.updateProjectionMatrix();
       }
-      updateCamera();
+      updateCamera(ascent, pitch);
       renderer.render(scene, camera);
       return descent === 0;
     },

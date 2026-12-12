@@ -1,14 +1,19 @@
 import { ALL_DESTINATIONS, GALAXIES } from '../components/index.js';
 import { getDestinationDetails } from './destination-details.js';
 import { renderGalaxyCard } from './galaxy-card.js';
-import { getGalaxyObjectCounts } from './scene.js';
-import { getCurrentGalaxy, getDestination, getObservedDestinations, preferences, state } from './state.js';
+import { shortTourStops } from './auto-tour-route.js';
+import { getActiveDestinations, getGalaxyObjectCounts, webglAvailable } from './scene.js';
+import { getCurrentGalaxy, getDestination, mobileCockpit, preferences, state } from './state.js';
 import { setStreamText, streamText } from './text-stream.js';
 
 const scannerSpeeds = { rocket: 11.2, light: 299792.458 };
 const scannerCharacterInterval = 6;
 const statusDisplayTime = 2000;
+const destinationBar = document.getElementById('destination-bar');
+const destinationDock = document.getElementById('destination-dock');
 const flightStatus = document.getElementById('flight-status');
+const flightNavigation = document.getElementById('free-flight-navigation');
+const cosmicWebCard = document.getElementById('btn-map-cosmic-web');
 const flightStatusBadge = document.getElementById('status-badge-text');
 const galaxyCounts = document.getElementById('header-galaxy-count');
 const statusTarget = document.getElementById('header-target-name');
@@ -18,6 +23,8 @@ let displayedGalaxyId;
 let displayedRegion;
 let displayedTargetId;
 let flightStatusTimer;
+let navigationTimer;
+let destinationBarTimer;
 let galaxyCountsTimer;
 let scannerTarget = null;
 let displayedScannerTarget = null;
@@ -33,7 +40,7 @@ export function bindFirstFlightGuide() {
 
 export function updateFirstFlightGuide() {
   if (firstFlightEnded) return;
-  firstFlightEnded = state.flightMode !== 'orbit' || state.currentTargetId !== 'earth';
+  firstFlightEnded = state.autoTour || state.flightMode !== 'orbit' || state.currentTargetId !== 'earth';
   firstFlightGuide.hidden = firstFlightEnded;
 }
 
@@ -57,6 +64,26 @@ function highlightFlightStatus() {
   flightStatus.classList.remove('is-idle');
   clearTimeout(flightStatusTimer);
   flightStatusTimer = setTimeout(() => flightStatus.classList.add('is-idle'), statusDisplayTime);
+}
+
+export function revealFlightNavigation() {
+  flightNavigation.classList.remove('is-idle');
+  clearTimeout(navigationTimer);
+  navigationTimer = setTimeout(() => flightNavigation.classList.add('is-idle'), statusDisplayTime);
+}
+
+export function updateNavigationReadout(id, text) {
+  const readout = document.getElementById(id);
+  if (readout.textContent === text) return;
+  readout.textContent = text;
+  revealFlightNavigation();
+}
+
+export function updateFlightNavigationVisibility() {
+  const showNavigation = webglAvailable && state.flightMode === 'free' && preferences.showFreeFlyNavigation &&
+    document.getElementById('btn-land').hidden && document.getElementById('btn-orbit-nearby').hidden;
+  if (showNavigation && flightNavigation.hidden) revealFlightNavigation();
+  flightNavigation.hidden = !showNavigation;
 }
 
 export function setFlightStatus(status) {
@@ -209,9 +236,10 @@ export function buildGalaxyModalGrid(onChooseGalaxy, query = '') {
     const text = `${galaxy.name} ${galaxy.type} ${galaxy.catalog} ${galaxy.physics.label}`.toLowerCase();
     return terms.every((term) => text.includes(term));
   });
+  const showCosmicWeb = terms.every((term) => 'cosmic web observation point outer flight boundary'.includes(term));
   document.getElementById('galaxy-map-count').textContent = matches.length
     ? `${matches.length} of ${GALAXIES.length} galaxies`
-    : 'No galaxies match your search.';
+    : showCosmicWeb ? '1 observation point' : 'No destinations match your search.';
   matches.forEach((g) => {
     const isCurrent = g.id === state.currentGalaxyId;
     const card = document.createElement('button');
@@ -228,36 +256,85 @@ export function buildGalaxyModalGrid(onChooseGalaxy, query = '') {
     });
     grid.appendChild(card);
   });
+  if (showCosmicWeb) grid.appendChild(cosmicWebCard);
+}
+
+export function getDockDestinations() {
+  const destinations = getActiveDestinations();
+  const ids = new Set(destinations.map(({ id }) => id));
+  const children = new Map();
+  const roots = [];
+  for (const destination of destinations) {
+    const { primaryId } = destination;
+    if (!ids.has(primaryId)) {
+      roots.push(destination);
+      continue;
+    }
+    if (!children.has(primaryId)) children.set(primaryId, []);
+    children.get(primaryId).push(destination);
+  }
+
+  function includeChildren(destination) {
+    return [destination, ...(children.get(destination.id) ?? []).flatMap(includeChildren)];
+  }
+  return roots.flatMap(includeChildren);
 }
 
 export function buildDestinationDock(onChooseDestination) {
-  const dock = document.getElementById('destination-dock');
-  dock.innerHTML = '';
-  const list = [...getCurrentGalaxy().destinations, ...getObservedDestinations()];
-  list.forEach((d, idx) => {
+  destinationDock.innerHTML = '';
+  const shortcuts = new Map(getCurrentGalaxy().destinations.slice(0, 9).map(({ id }, index) => [id, index + 1]));
+  getDockDestinations().forEach((d) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.dataset.destId = d.id;
-    btn.className = 'dest-btn glass-pill rounded-xl px-2.5 sm:px-3 py-1.5 sm:py-2 flex items-center gap-2 shrink-0 text-xs font-medium text-slate-300 cursor-pointer';
-    btn.title = `Warp to ${d.name}${idx < 9 ? ` (Key ${idx + 1})` : ''}`;
-    btn.innerHTML = `
-      <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${d.color}; box-shadow: 0 0 8px ${d.color}88;"></span>
-      <span>${d.shortName ?? d.name}</span>
-    `;
+    btn.className = 'dest-btn';
+    const shortcut = shortcuts.get(d.id);
+    btn.title = `Warp to ${d.name}${shortcut ? ` (Key ${shortcut})` : ''}`;
+    const dot = document.createElement('span');
+    dot.className = 'dest-dot';
+    dot.style.backgroundColor = d.color;
+    dot.setAttribute('aria-hidden', 'true');
+    const name = document.createElement('span');
+    name.className = 'dest-name';
+    name.textContent = d.shortName ?? d.name;
+    btn.append(dot, name);
     btn.addEventListener('click', () => {
       stopAutoTour();
       onChooseDestination(d.id);
     });
-    dock.appendChild(btn);
+    destinationDock.appendChild(btn);
   });
   updateDockUI();
 }
 
+function revealDestinationBar() {
+  destinationBar.classList.remove('is-idle');
+  clearTimeout(destinationBarTimer);
+  destinationBarTimer = setTimeout(() => destinationBar.classList.add('is-idle'), statusDisplayTime);
+}
+
+export function bindDestinationBar() {
+  destinationBar.addEventListener('pointerenter', (event) => {
+    if (event.pointerType === 'touch') return;
+    destinationBar.classList.add('is-hovered');
+    revealDestinationBar();
+  });
+  destinationBar.addEventListener('pointerleave', (event) => {
+    if (event.pointerType === 'touch') return;
+    destinationBar.classList.remove('is-hovered');
+    revealDestinationBar();
+  });
+  destinationBar.addEventListener('pointerdown', revealDestinationBar);
+  destinationBar.addEventListener('pointerup', revealDestinationBar);
+  destinationDock.addEventListener('scroll', revealDestinationBar);
+}
+
 export function updateDockUI() {
-  document.querySelectorAll('.dest-btn').forEach((btn) => {
+  revealDestinationBar();
+  destinationDock.querySelectorAll('.dest-btn').forEach((btn) => {
     const active = btn.dataset.destId === state.currentTargetId;
     btn.classList.toggle('active', active);
-    if (active) btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    if (active) btn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
   });
 }
 
@@ -268,7 +345,6 @@ export function updateModeUI() {
   const overviewBtn = document.getElementById('btn-galaxy-overview');
   const freePanel = document.getElementById('free-flight-panel');
   const reticle = document.getElementById('flight-reticle');
-  const modeSwitch = document.getElementById('settings-flight-mode');
 
   const isOrbit = state.flightMode === 'orbit';
   const isFree = state.flightMode === 'free';
@@ -284,11 +360,11 @@ export function updateModeUI() {
     isOverview ? 'bg-sky-500/30 border-sky-400/70 text-white' : 'text-sky-200'
   }`;
 
-  freePanel.hidden = !isFree || !preferences.showFreeFlyHelm;
+  document.getElementById('flight-mode-buttons').hidden = !webglAvailable || mobileCockpit.matches || !preferences.showFlightModes;
+  freePanel.hidden = !webglAvailable || !(mobileCockpit.matches ? preferences.showMobileController && (isOrbit || isFree || isOverview) : isFree && preferences.showFreeFlyHelm);
+  updateFlightNavigationVisibility();
   reticle.classList.toggle('visible', isFree && preferences.showFlightReticle);
   document.getElementById('space-container').classList.toggle('free-flight', isFree);
-  modeSwitch.checked = isFree;
-  document.getElementById('settings-current-mode').textContent = isFree ? 'Free Fly' : isOverview ? 'Galaxy View' : 'Orbit';
 }
 
 export function updateTelemetryVisibility() {
@@ -298,6 +374,8 @@ export function updateTelemetryVisibility() {
     : preferences.showCinematicScanner && state.cinematicTelemetryOpen;
   const destination = scannerOpen ? scannerTarget : null;
   panel.hidden = !destination;
+  document.getElementById('btn-open-cinematic-scanner').hidden =
+    state.hudVisible || !preferences.showCinematicScanner || !scannerTarget || scannerOpen;
   toggle.disabled = !scannerTarget;
   toggle.title = scannerTarget ? 'Toggle Cosmic Scanner' : 'Approach a charted object to use the Cosmic Scanner';
   toggle.setAttribute('aria-expanded', String(Boolean(destination)));
@@ -326,14 +404,26 @@ export function getDisplayedScannerTarget() {
 export function updatePassportUI(onChooseDestination) {
   const count = state.visitedIds.size;
   const total = ALL_DESTINATIONS.length;
-  document.getElementById('passport-summary').textContent = `Visit ${total} charted destinations across ${GALAXIES.length} galaxies.`;
-  document.getElementById('passport-counter').textContent = `${count} / ${total} Explored`;
+  document.getElementById('passport-summary').textContent =
+    `${count} of ${total} charted destinations explored · ${state.landedIds.size} landed · ${GALAXIES.length} galaxies`;
+  const checkpoint = state.tourCheckpoint;
+  const checkpointName = checkpoint?.phase === 'cosmic-web' ? 'Cosmic Web'
+    : checkpoint?.destinationId ? getDestination(checkpoint.destinationId).name : '';
+  document.getElementById('passport-tour-progress').textContent = checkpoint?.complete
+    ? ['Auto Tour complete', checkpointName].filter(Boolean).join(' · ')
+    : checkpoint ? `Auto Tour checkpoint · ${checkpointName}` : '';
+  const shortCheckpoint = state.shortTourCheckpoint;
+  const shortStop = shortTourStops.find(({ id }) => id === shortCheckpoint?.stopId);
+  document.getElementById('passport-short-tour-progress').textContent = shortCheckpoint?.complete
+    ? 'Short Tour complete · Cosmic Web'
+    : shortStop ? `Short Tour checkpoint · ${shortStop.title}` : '';
   document.getElementById('passport-bar').style.width = `${(count / total) * 100}%`;
 
   const list = document.getElementById('passport-list');
   list.innerHTML = '';
   ALL_DESTINATIONS.forEach((d) => {
     const visited = state.visitedIds.has(d.id);
+    const landed = state.landedIds.has(d.id);
     const item = document.createElement('button');
     item.type = 'button';
     item.className = `flex items-center justify-between px-3 py-2 rounded-xl border text-left text-xs transition-all cursor-pointer ${
@@ -347,7 +437,9 @@ export function updatePassportUI(onChooseDestination) {
         </span>
         <span class="text-[9px] text-slate-500 pl-3.5 truncate">${d.galaxyName}</span>
       </span>
-      <span class="text-[10px] font-semibold shrink-0 ${visited ? 'text-emerald-400' : 'text-slate-600'}">${visited ? '✓' : 'Go'}</span>
+      ${landed ? '<span class="passport-landed">Landed</span>'
+        : visited ? '<span class="text-emerald-400 shrink-0"><span aria-hidden="true">✓</span><span class="sr-only">Explored</span></span>'
+          : '<span class="text-[10px] text-slate-600 shrink-0">Go</span>'}
     `;
     item.addEventListener('click', () => {
       document.getElementById('passport-modal').classList.add('hidden');
@@ -375,10 +467,20 @@ export function showToast(message, tone) {
   }, 2800);
 }
 
+export function updateAutoTourControls() {
+  const active = state.autoTour;
+  document.getElementById('auto-tour-controls').hidden = !active;
+  document.getElementById('icon-tour-play').classList.toggle('hidden', active);
+  document.getElementById('icon-tour-pause').classList.toggle('hidden', !active);
+  const label = active ? 'Stop Auto Tour' : 'Auto Tour';
+  const button = document.getElementById('btn-tour-toggle');
+  button.title = label;
+  button.setAttribute('aria-label', label);
+}
+
 export function stopAutoTour() {
+  if (!state.autoTour) return;
   state.autoTour = false;
-  state.autoTourTimer = 0;
-  document.getElementById('icon-tour-play').classList.remove('hidden');
-  document.getElementById('icon-tour-pause').classList.add('hidden');
-  document.getElementById('tour-btn-label').textContent = 'Auto Tour';
+  document.getElementById('short-tour-exhibit').hidden = true;
+  updateAutoTourControls();
 }

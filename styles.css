@@ -53,12 +53,6 @@ html, body {
   border-color: rgba(125, 211, 252, 0.48);
   transform: translateY(-1px);
 }
-.dest-btn.active {
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(99, 102, 241, 0.3));
-  border-color: rgba(56, 189, 248, 0.85);
-  box-shadow: 0 0 18px rgba(56, 189, 248, 0.3);
-  color: #ffffff;
-}
 .galaxy-chip.active {
   background: linear-gradient(135deg, rgba(168, 85, 247, 0.32), rgba(56, 189, 248, 0.28));
   border-color: rgba(192, 132, 252, 0.85);
@@ -79,31 +73,183 @@ html, body {
   align-items: start;
   gap: 0.35rem 0.5rem;
 }
-#cockpit-actions {
+.view-actions {
   position: absolute;
   top: 0.75rem;
   right: 0.75rem;
+}
+#cockpit-actions {
   max-width: calc(100% - 23rem);
 }
-@media (min-width: 640px) { #cockpit-actions { top: 1rem; right: 1rem; } }
-@media (min-width: 768px) { #cockpit-actions { top: 1.25rem; right: 1.25rem; } }
-#hud-root:not(.hud-hidden) :is(#flight-status, #cockpit-actions) {
+#hud-root.cinematic-mode #cockpit-actions {
+  margin-inline-end: 5.75rem;
+  max-width: calc(100% - 28.75rem);
+}
+:is(#btn-cinematic-eye, #btn-surface-cinematic-eye)[aria-pressed="true"] {
+  background: #213f63;
+  border-color: #7dd3fc;
+}
+.cockpit-icon {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: 0.65rem;
+  color: #bae6fd;
+  border-color: #7dd3fc40;
+  cursor: pointer;
+}
+.cockpit-icon svg {
+  width: 1rem;
+  height: 1rem;
+}
+:is(#btn-galaxy-map, #btn-tour-toggle) svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+@media (min-width: 640px) { .view-actions { top: 1rem; right: 1rem; } }
+@media (min-width: 768px) { .view-actions { top: 1.25rem; right: 1.25rem; } }
+#hud-root:not(.hud-hidden) :is(#flight-status, #cockpit-actions),
+#cinematic-actions button,
+.surface-view-actions button {
   pointer-events: auto;
 }
+.flight-readouts,
 .flight-status-wrap {
   position: relative;
   min-width: 0;
 }
-:is(#flight-status, #surface-info) {
+:is(#flight-status, #surface-info, #destination-bar, #free-flight-navigation) {
   transition: opacity 0.2s ease-out;
 }
-:is(#flight-status, #surface-info).is-idle:not(.is-hovered):not(:focus-visible) {
+:is(#flight-status, #surface-info).is-idle:not(.is-hovered):not(:focus-visible),
+:is(#destination-bar, #free-flight-navigation).is-idle:not(.is-hovered, :has(:focus-visible)) {
   opacity: 0.4;
   transition-duration: 0.55s;
 }
 #flight-status:focus-visible {
   outline: 1px solid #7dd3fc;
   outline-offset: 2px;
+}
+.cockpit-left {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: stretch;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  min-height: 0;
+}
+.destination-rail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: min(14rem, 52%);
+  min-height: 0;
+}
+#destination-bar {
+  display: flex;
+  flex-direction: column;
+  width: 11rem;
+  min-height: 0;
+  padding: 0.3rem;
+  pointer-events: auto;
+}
+#destination-bar button {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  text-shadow: 0 1px 3px #020617;
+}
+#destination-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+}
+.dest-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+  min-height: 1.3rem;
+  padding: 0.1rem 0.35rem;
+  border: 1px solid transparent;
+  border-radius: 0;
+  color: #cbd5e1;
+  font-size: 0.7rem;
+  line-height: 1.15;
+  text-align: left;
+  cursor: pointer;
+}
+.dest-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+.dest-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dest-btn:hover,
+.dest-btn.active {
+  color: #fff;
+}
+.dest-btn.active {
+  border-color: #94a3b8;
+}
+.dest-btn:focus-visible {
+  outline: 1px solid #7dd3fc;
+  outline-offset: -2px;
+}
+#free-flight-panel {
+  align-self: flex-start;
+  flex-shrink: 0;
+}
+.cockpit-left:has(#destination-bar:not([hidden])) #free-flight-panel {
+  position: absolute;
+  inset-inline-start: 11.5rem;
+  inset-block-end: 0;
+}
+#free-flight-navigation {
+  width: min(10.5rem, 46vw);
+  padding: 0.3rem 0.4rem;
+  font-size: 0.65rem;
+  line-height: 1.25;
+  pointer-events: auto;
+}
+.hud-hidden #free-flight-navigation { pointer-events: none; }
+.cosmic-web-card {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.8rem;
+  border: 1px dashed #5eead4;
+  border-radius: 0.8rem;
+  background: #0d2c37;
+  color: #99f6e4;
+  text-align: left;
+  cursor: pointer;
+}
+.cosmic-web-card:hover:not(:disabled) { background: #164351; }
+.cosmic-web-card:disabled { opacity: 0.5; cursor: default; }
+.cosmic-web-card svg { width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
+.cosmic-web-card-title,
+.cosmic-web-card-detail { display: block; }
+.cosmic-web-card-title { font-weight: 650; }
+.cosmic-web-card-detail { color: #b5d9de; font-size: 0.75rem; }
+.cockpit-middle:has(#destination-bar:not([hidden])) .first-flight-guide {
+  left: 11.5rem;
+  max-width: calc(100% - 11.5rem);
 }
 .first-flight-guide {
   position: absolute;
@@ -125,12 +271,24 @@ html, body {
 .guide-controls { display: grid; grid-template-columns: max-content 1fr; gap: 0.33rem 0.62rem; margin: 0; color: #c5d7ed; font-size: 0.74rem; line-height: 1.34; }
 .guide-controls dt { color: #a8d9ff; font-weight: 650; }
 .guide-controls dd { margin: 0; }
+.guide-controls strong { color: #bae6fd; font-weight: 700; }
+.guide-controls kbd {
+  display: inline-block;
+  padding: 0 0.21rem;
+  border: 1px solid #6b86a7;
+  border-radius: 0.25rem;
+  background: #192e48;
+  color: #f0f7ff;
+  font-size: 0.95em;
+  font-weight: 700;
+  white-space: nowrap;
+}
 .guide-touch { display: none; }
 .first-flight-guide details { margin-top: 0.62rem; padding-top: 0.42rem; border-top: 1px solid #324a68; }
 .first-flight-guide summary { cursor: pointer; color: #9dd6ff; font-size: 0.73rem; }
 .first-flight-guide details .guide-controls { margin-top: 0.5rem; }
 
-@media (max-width: 680px), (hover: none) and (max-height: 600px) {
+@media (max-width: 680px), (hover: none) and (pointer: coarse) {
   #hud-root { padding-bottom: max(0.65rem, env(safe-area-inset-bottom)); }
   .cockpit-header { grid-template-columns: minmax(0, max-content); }
   #cockpit-actions {
@@ -142,9 +300,13 @@ html, body {
     border-radius: 0.9rem;
     background: #081426ee;
   }
-  #cockpit-actions > button, #flight-mode-buttons > button { min-height: 2.55rem; min-width: 2.55rem; justify-content: center; }
-  #flight-mode-buttons { padding: 0.15rem; }
-  #btn-restore-hud { top: auto; bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+  #cockpit-actions > button { min-height: 2.55rem; min-width: 2.55rem; justify-content: center; }
+  #hud-root.cinematic-mode #cockpit-actions {
+    margin-inline-end: 0;
+    max-width: 100%;
+  }
+  .desktop-flight-mode { display: none; }
+  #cinematic-actions button { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
   .flight-dock { gap: 0.35rem; }
   #telemetry-panel {
     position: absolute;
@@ -155,7 +317,6 @@ html, body {
     border-radius: 0.65rem;
     background: #081426f2;
   }
-  #free-flight-panel { position: absolute; bottom: 0; left: 0; width: min(12rem, 100%); padding: 0.55rem; margin: 0; }
   #free-flight-panel .thrust-btn { min-height: 2.2rem; padding-block: 0.2rem; }
   .first-flight-guide { width: min(25rem, 100%); max-height: min(100%, 51dvh); }
 }
@@ -164,7 +325,7 @@ html, body {
   .guide-mouse, .mouse-control-key { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(#flight-status, #surface-info) {
+  :is(#flight-status, #surface-info, #destination-bar, #free-flight-navigation) {
     transition: none;
   }
 }
@@ -186,6 +347,18 @@ html, body {
 }
 .warp-vignette.active {
   opacity: 1;
+}
+.warp-vignette.surface-boost::after {
+  position: absolute;
+  inset: -25%;
+  content: '';
+  background: repeating-conic-gradient(from 12deg, transparent 0 11deg, #bae6fd52 11deg 11.4deg, transparent 11.4deg 17deg);
+  mask-image: radial-gradient(ellipse, transparent 27%, #000 63%, transparent 84%);
+  animation: surface-boost-streaks 0.97s 0.48s ease-in both;
+}
+@keyframes surface-boost-streaks {
+  from { opacity: 0; transform: scale(0.7); }
+  to { opacity: 1; transform: scale(1.25); }
 }
 .galaxy-flash {
   position: fixed;
@@ -315,6 +488,104 @@ html, body {
 .settings-action svg { width: 0.87rem; height: 0.87rem; }
 .settings-done { margin-left: auto; padding-inline: 0.9rem; background: #8ad9ff; border-color: #8ad9ff; color: #08253b; font-weight: 700; }
 .settings-done:hover { background: #b1e7ff; }
+.settings-action:disabled { opacity: 0.5; cursor: default; }
+.tour-mode-select {
+  appearance: none;
+  min-width: 10rem;
+  min-height: 2.25rem;
+  padding-inline: 0.68rem 1.65rem;
+  border-color: #6b83c0;
+  border-radius: 0.68rem;
+  background: linear-gradient(45deg, transparent 50%, #a5c8ff 50%) right 0.85rem center / 0.28rem 0.28rem no-repeat,
+    linear-gradient(135deg, #a5c8ff 50%, transparent 50%) right 0.57rem center / 0.28rem 0.28rem no-repeat,
+    linear-gradient(145deg, #20395c, #172645);
+  font-weight: 650;
+  cursor: pointer;
+}
+.tour-mode-select:hover { border-color: #a5c8ff; }
+.tour-mode-select option { background: #14243e; color: #e5efff; }
+@supports (appearance: base-select) {
+  .tour-mode-select,
+  .tour-mode-select::picker(select) { appearance: base-select; }
+  .tour-mode-select {
+    padding-inline-end: 0.68rem;
+    background: linear-gradient(145deg, #20395c, #172645);
+  }
+  .tour-mode-select::picker-icon { color: #a5c8ff; }
+  .tour-mode-select:open::picker-icon { rotate: 180deg; }
+  .tour-mode-select::picker(select) {
+    margin-block: 0.25rem;
+    padding: 0.24rem;
+    border: 1px solid #5877aa;
+    border-radius: 0.68rem;
+    background: #101c33;
+    box-shadow: 0 10px 24px #0008;
+  }
+  .tour-mode-select option {
+    min-height: 2rem;
+    padding: 0.35rem 0.52rem;
+    border-radius: 0.4rem;
+    background: transparent;
+  }
+  .tour-mode-select option:hover,
+  .tour-mode-select option:focus-visible { background: #253e63; }
+  .tour-mode-select option:checked { color: #a5e8ff; }
+}
+.short-tour-itinerary {
+  margin: 0.4rem 0;
+  color: #c7dbf8;
+  font-size: 0.73rem;
+}
+.short-tour-itinerary summary { cursor: pointer; }
+.short-tour-itinerary ol {
+  margin: 0.35rem 0 0;
+  padding-inline-start: 1.2rem;
+  list-style: decimal;
+}
+#passport-short-tour-progress:empty { display: none; }
+#short-tour-exhibit {
+  position: fixed;
+  z-index: 39;
+  left: 50%;
+  top: 50%;
+  width: min(33rem, calc(100% - 1.5rem));
+  padding: 0.75rem;
+  transform: translate(-50%, -50%);
+  border-radius: 0.9rem;
+  background: #0b1428;
+  color: #dbeafe;
+}
+#short-tour-exhibit h2 { margin-bottom: 0.42rem; font-weight: 700; }
+#short-tour-exhibit p { margin-top: 0.45rem; font-size: 0.8rem; }
+#auto-tour-controls {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  top: max(3.6rem, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: max-content;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.35rem;
+  border-radius: 0.75rem;
+  background: #0a1222;
+  color: #dfedfc;
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
+}
+#auto-tour-controls button { flex-shrink: 0; }
+.passport-landed {
+  flex-shrink: 0;
+  padding: 0.08rem 0.22rem;
+  border: 1px solid currentColor;
+  border-radius: 0.2rem;
+  color: #6ee7b7;
+  font-size: 0.55rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
 .settings-grid {
   display: grid;
   grid-template-areas: 'flight cockpit' 'cinematic cockpit' 'simulation cockpit';
@@ -516,10 +787,56 @@ input[type="range"].space-slider::-webkit-slider-thumb {
   flex: none;
   color: #7dd3fc;
 }
+.cinematic-trigger {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border-radius: 0.75rem;
+  background: linear-gradient(145deg, #24345a, #171e37);
+  border-color: #93a9e680;
+  color: #e0ebff;
+  cursor: pointer;
+}
+.surface-action.cinematic-trigger {
+  width: 2.875rem;
+  height: 2.875rem;
+}
+.cinematic-trigger svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: inherit;
+}
+.cinematic-trigger:hover {
+  background: linear-gradient(145deg, #304778, #202b4b);
+  border-color: #b1c5ff;
+  box-shadow: 0 0 14px #719bff40;
+}
+.cinematic-trigger:focus-visible {
+  outline: 2px solid #bae6fd;
+  outline-offset: 2px;
+}
+#btn-land,
+#btn-orbit-nearby,
+#btn-takeoff {
+  font-size: 0.75rem;
+}
 .flight-dock > * {
   pointer-events: auto;
 }
-.hud-hidden .flight-dock > :is(#galaxy-quick-bar, #destination-bar) {
+.landing-slot {
+  display: flex;
+  align-items: center;
+  block-size: 44px;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+:is(#btn-land, #btn-orbit-nearby) {
+  pointer-events: auto;
+}
+.hud-hidden .flight-dock > #galaxy-quick-bar,
+.hud-hidden #destination-bar {
   display: none;
 }
 #surface-veil {
@@ -527,7 +844,7 @@ input[type="range"].space-slider::-webkit-slider-thumb {
   inset: 0;
   z-index: 11;
   pointer-events: none;
-  background: #070d1c;
+  background: radial-gradient(ellipse, #dbeafe, #819bc888 55%, #0b1429);
   opacity: 0;
 }
 body:has(#surface-hud:not([hidden])) #toast-container {
@@ -586,8 +903,18 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
   color: #e2e8f0;
   font-size: 0.75rem;
 }
+.surface-view-actions {
+  z-index: 1;
+}
+.surface-view-actions button,
+#btn-open-surface-scanner {
+  width: 44px;
+  justify-content: center;
+  padding-inline: 0;
+}
 #surface-scan-dock {
   grid-column: 2;
+  margin-top: 3rem;
   justify-self: end;
   max-width: 100%;
 }
@@ -719,26 +1046,6 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
   display: none;
 }
 .surface-touch-controls { display: none; }
-@media (max-width: 600px) {
-  .surface-overview {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  #surface-scan-dock {
-    grid-column: 1;
-  }
-  .surface-scanner {
-    width: min(17.5rem, calc(100vw - 3rem));
-    max-height: min(22rem, calc(100dvh - 12rem));
-  }
-  #surface-scan-dock.surface-scan-below-suns {
-    position: absolute;
-    right: clamp(0.75rem, 3vw, 1.5rem);
-    bottom: 4.6rem;
-  }
-  .surface-scan-below-suns .surface-scanner {
-    max-height: min(21rem, 36dvh);
-  }
-}
 @media (pointer: coarse) {
   .surface-mouse-hint,
   .surface-key-hint {
@@ -747,11 +1054,152 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
   .surface-touch-hint {
     display: inline;
   }
+}
+@media (max-width: 680px), (hover: none) and (pointer: coarse) {
+  #surface-hud {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: 0.5rem;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+  .surface-overview {
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  #surface-scan-dock,
+  #surface-scan-dock.surface-scan-below-suns {
+    position: static;
+    align-self: stretch;
+    min-height: 0;
+  }
+  #surface-scan-dock .surface-scanner { max-height: 100%; }
+  .surface-scanner-scroll { min-height: 0; overscroll-behavior: contain; }
   .surface-adjustments { width: 100%; flex-wrap: wrap; }
   .surface-touch-controls { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 0.35rem; }
   .surface-touch-controls .surface-action { min-width: 2.4rem; padding-inline: 0.58rem; justify-content: center; }
 }
-@media (pointer: coarse) and (max-width: 600px) {
-  #surface-scan-dock.surface-scan-below-suns { bottom: 11.25rem; }
-  .surface-scan-below-suns .surface-scanner { max-height: min(20rem, 30dvh); }
+@media (max-width: 600px) {
+  .surface-overview {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  #surface-info { grid-row: 1; }
+  #surface-scan-dock { grid-area: 2 / 1; }
+  #surface-scan-dock .surface-scanner { width: min(17.5rem, calc(100vw - 1.5rem)); }
 }
+
+.mobile-only { display: none; }
+
+@media (max-width: 680px), (hover: none) and (pointer: coarse) {
+  .cockpit-left {
+    position: absolute;
+    inset: 0;
+  }
+  #destination-bar {
+    width: min(10rem, 42vw);
+  }
+  .destination-rail {
+    max-height: min(10.5rem, 64%);
+  }
+  #destination-dock .dest-btn { min-height: 1.6rem; }
+  #free-flight-panel {
+    display: grid;
+    grid-template-columns: min(10rem, 42vw) minmax(0, 1fr) min(10rem, 48%);
+    grid-template-rows: auto auto minmax(2.8rem, auto);
+    gap: 0.35rem;
+    align-items: end;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    backdrop-filter: none;
+    pointer-events: none;
+  }
+  #free-flight-panel > * { pointer-events: auto; }
+  .cockpit-left:has(#destination-bar:not([hidden])) #free-flight-panel {
+    position: static;
+  }
+  #free-flight-panel > div:first-child { display: none; }
+  #free-flight-panel .mouse-control-key,
+  #flight-directions button:not([data-thrust="up"], [data-thrust="down"]) { display: none; }
+  .hud-hidden #free-flight-panel { opacity: 1; transform: none; }
+  #flight-directions { grid-area: 1 / 3; grid-template-columns: repeat(2, 1fr); margin: 0; }
+  #btn-boost-hold {
+    grid-area: 1 / 1;
+    min-height: 44px;
+    padding-inline: 0.7rem;
+    background-color: #102c35;
+    touch-action: none;
+  }
+  #btn-touch-reverse {
+    display: inline-flex;
+    grid-area: 2 / 1;
+    justify-content: center;
+    min-height: 44px;
+    touch-action: none;
+  }
+  #mobile-aim-label {
+    display: grid;
+    position: static;
+    grid-area: 3 / 1;
+    max-width: min(10rem, 42vw);
+    overflow-wrap: anywhere;
+    pointer-events: none;
+  }
+  #flight-directions button { min-height: 44px; touch-action: none; background-color: #10243aee; }
+  #btn-touch-space { display: inline-flex; grid-area: 2 / 3; justify-self: end; min-height: 44px; }
+}
+
+@media (max-width: 680px), (hover: none) and (pointer: coarse) {
+  .cockpit-middle:has(#free-flight-panel:not([hidden])) .first-flight-guide {
+    bottom: 9.2rem;
+    max-height: max(0px, calc(100% - 9.2rem));
+  }
+  .cockpit-middle:has(#destination-bar:not([hidden])) .first-flight-guide {
+    left: auto;
+    right: 0;
+    max-width: 55%;
+  }
+  @media (orientation: landscape) and (max-height: 480px) {
+    #hud-root:not(.hud-hidden) .cockpit-left:has(#destination-bar:not([hidden])) {
+      #free-flight-panel {
+        grid-template-columns: min(10rem, 42vw) auto minmax(0, 1fr) auto auto;
+        grid-template-rows: minmax(2.8rem, auto);
+      }
+      #btn-touch-reverse { grid-area: 1 / 2; }
+      #mobile-aim-label {
+        grid-area: 1 / 3;
+        justify-self: center;
+      }
+      #flight-directions { grid-area: 1 / 4; }
+      #btn-touch-space { grid-area: 1 / 5; }
+    }
+    .cockpit-middle:has(#destination-bar:not([hidden])):has(#free-flight-panel:not([hidden])) .first-flight-guide {
+      bottom: 3.15rem;
+      max-height: calc(100% - 3.15rem);
+    }
+  }
+}
+
+#settings-dialog { width: min(25rem, calc(100% - 1.5rem)); }
+.settings-page {
+  overflow-y: auto;
+  background: radial-gradient(ellipse at top, #152741, #060d19 65%);
+}
+.settings-page-panel {
+  box-sizing: border-box;
+  width: min(44rem, calc(100% - 1.5rem));
+  margin: clamp(0.75rem, 6vh, 3rem) auto;
+  border: 1px solid #35516e;
+  border-radius: 0.9rem;
+  background: #0a1222;
+}
+.settings-page-panel h1, .settings-page-panel h3 { margin-top: 0; }
+.settings-page-panel h1 { margin-bottom: 0; font-size: 1.25rem; }
+.settings-page-panel a { text-decoration: none; }
+.settings-speed-control { display: flex; align-items: center; gap: 0.5rem; }
+.settings-speed-control input { width: clamp(4rem, 20vw, 7rem); }
+.settings-speed-control output { min-width: 3rem; text-align: right; color: #a4d7fb; }
+.settings-page-panel :focus-visible { outline: 2px solid #38bdf8; outline-offset: 3px; }

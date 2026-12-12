@@ -250,7 +250,24 @@ function drawString(ctx, { toggle, yaw }) {
   ctx.restore();
 }
 
-const views = { diamonds: drawDiamonds, magnetar: drawMagnetar, supernova: drawSupernova, merger: drawMerger, web: drawWeb, string: drawString };
+function drawCluster(ctx, { yaw, pitch }) {
+  const project = projector(yaw, pitch, 45);
+  for (const [index, point] of clusters.slice(0, 19).entries()) {
+    const [x, y] = project(point);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(index * 2.4 + yaw);
+    ctx.scale(1.45, index % 3 === 0 ? 0.46 : 0.78);
+    halo(ctx, 0, 0, index === 0 ? 27 : 12 + index % 5,
+      index % 3 === 0 ? '#ffddb1' : '#bddcff', 'rgba(111,135,219,0.26)');
+    ctx.restore();
+  }
+}
+
+const views = {
+  diamonds: drawDiamonds, magnetar: drawMagnetar, supernova: drawSupernova,
+  merger: drawMerger, cluster: drawCluster, web: drawWeb, string: drawString
+};
 
 export function drawTourVisual(canvas, view, settings) {
   const ratio = Math.min(window.devicePixelRatio || 1, 2);

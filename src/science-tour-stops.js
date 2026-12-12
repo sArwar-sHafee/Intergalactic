@@ -65,6 +65,11 @@ export const scienceStops = [
     source: 'https://www.ligo.caltech.edu/page/press-release-gw150914'
   },
   {
+    id: 'cluster', title: 'A galaxy cluster', region: 'Large-scale universe', status: 'Schematic illustration', view: 'cluster',
+    text: 'See a cluster of galaxies up close before widening the view to the filaments and voids of the cosmic web.',
+    source: 'https://science.nasa.gov/universe/galaxies/large-scale-structures/'
+  },
+  {
     id: 'web', title: 'The cosmic web', region: 'Observable universe', status: 'Observed structure · schematic map', view: 'web',
     text: 'Zoom from galaxy groups out to a wider view of clusters, filaments, and voids. This schematic uses simulated positions to illustrate the large-scale pattern astronomers map in galaxy surveys.',
     source: 'https://science.nasa.gov/universe/galaxies/large-scale-structures/'

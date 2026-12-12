@@ -1,7 +1,9 @@
 import { preferences, state } from './state.js';
+import { getSurfaceMusicTheme, renderSurfaceMusic } from './surface-music.js';
 
 const fadeSeconds = 2;
 let soundtrackId;
+let surfaceSoundtrack;
 let currentTrack;
 let pendingTrack;
 let fadingTrack;
@@ -16,11 +18,38 @@ function ramp(gain, value, now, duration) {
 
 function releaseTrack(track) {
   if (!track) return;
-  track.media.pause();
-  track.media.removeAttribute('src');
-  track.media.load();
-  track.source.disconnect();
-  track.gain.disconnect();
+  pauseTrack(track);
+  if (track.media) {
+    track.media.removeAttribute('src');
+    track.media.load();
+  }
+  track.source?.disconnect();
+  track.gain?.disconnect();
+}
+
+function pauseTrack(track) {
+  if (track?.media) {
+    track.media.pause();
+  } else if (track?.source) {
+    track.offset = (track.offset + track.gain.context.currentTime - track.startedAt) % track.buffer.duration;
+    track.source.stop();
+    track.source.disconnect();
+    track.source = null;
+  }
+}
+
+async function playTrack(ctx, track) {
+  if (track.media) {
+    if (track.media.paused) await track.media.play();
+  } else if (!track.source) {
+    const source = ctx.createBufferSource();
+    source.buffer = track.buffer;
+    source.loop = true;
+    source.connect(track.gain);
+    track.startedAt = ctx.currentTime;
+    source.start(track.startedAt, track.offset);
+    track.source = source;
+  }
 }
 
 export const audioEngine = {
@@ -53,42 +82,57 @@ export const audioEngine = {
     }
     releaseTrack(pendingTrack);
     pendingTrack = null;
-    muteTimer = setTimeout(() => currentTrack?.media.pause(), 350);
+    muteTimer = setTimeout(() => pauseTrack(currentTrack), 350);
   },
 
   setSoundtrack(galaxyId) {
     const trackId = galaxyId ?? 'intergalactic';
-    if (soundtrackId === trackId) return;
+    if (soundtrackId === trackId && !surfaceSoundtrack) return;
+    surfaceSoundtrack = null;
     soundtrackId = trackId;
     this.playSoundtrack();
   },
 
-  playSoundtrack() {
+  setSurfaceSoundtrack(destination, profile) {
+    surfaceSoundtrack = { id: destination.id, theme: getSurfaceMusicTheme(destination, profile) };
+    this.playSoundtrack();
+  },
+
+  async playSoundtrack() {
     if (!preferences.audioEnabled || !this.ctx) return;
     const zone = soundtrackId ?? state.currentGalaxyId;
-    const trackId = zone === 'milky_way' && preferences.milkyWayMusic === 'cinematic' ? 'milky_way-cinematic'
+    const surface = surfaceSoundtrack;
+    const trackId = surface ? `surface:${surface.id}`
+      : zone === 'milky_way' && preferences.milkyWayMusic === 'cinematic' ? 'milky_way-cinematic'
       : zone === 'm87' ? 'intergalactic' : zone;
     if (pendingTrack?.trackId === trackId) return;
     releaseTrack(pendingTrack);
     pendingTrack = null;
     if (currentTrack?.trackId === trackId) {
-      if (currentTrack.media.paused) currentTrack.media.play().catch(() => {});
+      playTrack(this.ctx, currentTrack).catch(() => {});
       return;
     }
 
-    const trackUrl = new URL(`../assets/audio/${trackId}.mp3`, import.meta.url);
-    if (zone === 'milky_way') trackUrl.searchParams.set('v', '51');
-    const media = new Audio(trackUrl);
-    media.loop = true;
-    const source = this.ctx.createMediaElementSource(media);
-    const gain = this.ctx.createGain();
-    gain.gain.value = 0;
-    source.connect(gain);
-    gain.connect(this.masterGain);
-    const next = { trackId, media, source, gain };
+    const next = { trackId, offset: 0 };
     pendingTrack = next;
 
-    media.play().then(() => {
+    try {
+      if (surface) {
+        next.buffer = await renderSurfaceMusic(surface.id, surface.theme);
+        if (pendingTrack !== next) return;
+      }
+      next.gain = this.ctx.createGain();
+      next.gain.gain.value = 0;
+      next.gain.connect(this.masterGain);
+      if (!surface) {
+        const trackUrl = new URL(`../assets/audio/${trackId}.mp3`, import.meta.url);
+        if (zone === 'milky_way') trackUrl.searchParams.set('v', '51');
+        next.media = new Audio(trackUrl);
+        next.media.loop = true;
+        next.source = this.ctx.createMediaElementSource(next.media);
+        next.source.connect(next.gain);
+      }
+      await playTrack(this.ctx, next);
       if (pendingTrack !== next) return;
       pendingTrack = null;
       clearTimeout(fadeTimer);
@@ -104,12 +148,12 @@ export const audioEngine = {
       }
       currentTrack = next;
       ramp(next.gain.gain, 0.8, now, fadeSeconds);
-    }).catch((error) => {
+    } catch (error) {
       if (pendingTrack !== next) return;
       pendingTrack = null;
       releaseTrack(next);
       console.warn('Soundtrack could not play:', trackId, error);
-    });
+    }
   },
 
   playWarp(intergalactic) {

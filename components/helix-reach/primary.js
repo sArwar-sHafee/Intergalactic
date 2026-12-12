@@ -1,6 +1,6 @@
 export default {
   id: "helix-reach-primary",
-  name: "Helix Reach Primary",
+  name: "Interstellar Primary",
   shortName: "Primary",
   kind: "star_blue"
 };

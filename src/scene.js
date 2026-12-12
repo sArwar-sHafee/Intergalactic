@@ -10,7 +10,7 @@ import { createDistantStars } from './starfield.js';
 import { streamText } from './text-stream.js';
 import { addSurveySystems } from './survey-systems.js';
 import { createGalaxyAtlas, getSkyRegion, setAtlasGalaxyAppearance, setAtlasOrigin } from './universe.js';
-import { getCurrentGalaxy, getDestination, preferences, setLocalDestinations, state } from './state.js';
+import { getCurrentGalaxy, getDestination, mobileCockpit, preferences, setLocalDestinations, state } from './state.js';
 
 const THREE = window.THREE;
 const remoteCenter = new THREE.Vector3();
@@ -24,8 +24,7 @@ const asteroidHits = [];
 const hoverGalaxyCenter = new THREE.Vector3();
 const hoverSphere = new THREE.Sphere();
 const hoverLabel = document.getElementById('destination-hover-label');
-const hoverLabelWidth = hoverLabel.querySelector('.destination-hover-width');
-const hoverLabelText = hoverLabel.querySelector('.destination-hover-text');
+const mobileAimLabel = document.getElementById('mobile-aim-label');
 const galaxyHoverCard = document.getElementById('galaxy-hover-card');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const hoverCharacterInterval = 45;
@@ -131,13 +130,12 @@ export function getDestinationPosition(destination) {
 }
 
 export function getActiveDestinations() {
-  return activeDestinations;
+  return webglAvailable ? activeDestinations : getCurrentGalaxy().destinations;
 }
 
 export function getGalaxyObjectCounts() {
   const counts = new Map(simulatedSystems?.visible ? simulatedObjectCounts : []);
-  const destinations = webglAvailable ? activeDestinations : getCurrentGalaxy().destinations;
-  for (const destination of destinations) {
+  for (const destination of getActiveDestinations()) {
     const category = getObjectCategory(destination.kind);
     if (category) counts.set(category, (counts.get(category) ?? 0) + 1);
   }
@@ -175,11 +173,17 @@ export function pickSkyTarget(x, y) {
   return pickBodyOnHoverRay();
 }
 
+function isEarthOrbit() {
+  return state.flightMode === 'orbit' && state.currentTargetId === 'earth';
+}
+
 function pickBodyOnHoverRay() {
   hoverHits.length = 0;
   hoverRay.intersectObjects(hoverMeshes, false, hoverHits);
   if (simulatedSystems?.visible) hoverRay.intersectObjects(simulatedHoverMeshes, false, hoverHits);
-  const hit = hoverHits[0];
+  const hit = isEarthOrbit()
+    ? hoverHits.find(({ object }) => object.userData.hoverTarget?.destination?.id !== 'sgr_a')
+    : hoverHits[0];
   let target = hit?.object.userData.hoverTarget;
   let hitDistance = hit?.distance ?? camera.far;
   for (const { radius, position, hoverTarget } of hoverRegions) {
@@ -256,20 +260,20 @@ function hideGalaxyHover() {
   galaxyHoverCard.hidden = true;
 }
 
-function showBodyHover(target, x, y) {
-  const label = `${target.name} · ${target.type}`;
-  const starting = hoverLabel.hidden || activeBodyLabel !== label;
+function showTargetLabel(element, label) {
+  const starting = element.hidden || activeBodyLabel !== label;
   const now = performance.now();
   if (starting) {
     hoverStartedAt = now;
     activeBodyLabel = label;
-    hoverLabelWidth.textContent = label;
-    hoverLabel.hidden = false;
+    element.querySelector('.destination-hover-width').textContent = label;
+    element.hidden = false;
   }
   const count = reducedMotion.matches ? label.length : 1 + Math.floor((now - hoverStartedAt) / hoverCharacterInterval);
   const visibleText = label.slice(0, count);
-  if (hoverLabelText.textContent !== visibleText) hoverLabelText.textContent = visibleText;
-  positionSkyHover(hoverLabel, x, y, starting);
+  const text = element.querySelector('.destination-hover-text');
+  if (text.textContent !== visibleText) text.textContent = visibleText;
+  return starting;
 }
 
 function showGalaxyHover(galaxy, x, y) {
@@ -286,6 +290,22 @@ function showGalaxyHover(galaxy, x, y) {
 
 function updateSkyHover(outsideGalaxies) {
   hoveredDestination = undefined;
+  if (mobileCockpit.matches) {
+    hoverLabel.hidden = true;
+    hideGalaxyHover();
+    if (state.flightMode !== 'free' || state.isWarping || !preferences.showMobileController) {
+      mobileAimLabel.hidden = true;
+      return;
+    }
+    setHoverRay(window.innerWidth / 2, window.innerHeight / 2);
+    const galaxy = outsideGalaxies && pickVisibleGalaxy();
+    const body = galaxy ? null : pickBodyOnHoverRay();
+    if (galaxy) showTargetLabel(mobileAimLabel, `${galaxy.name} · Galaxy`);
+    else if (body) showTargetLabel(mobileAimLabel, `${body.name} · ${body.type}`);
+    else mobileAimLabel.hidden = true;
+    return;
+  }
+  mobileAimLabel.hidden = true;
   if (!state.pointerOnSky || state.isDragging || state.isWarping || !state.hudVisible) {
     if (!hoverLabel.hidden) hoverLabel.hidden = true;
     hideGalaxyHover();
@@ -304,7 +324,8 @@ function updateSkyHover(outsideGalaxies) {
   const body = pickBodyOnHoverRay();
   if (body) {
     hoveredDestination = body.destination;
-    showBodyHover(body, x, y);
+    const starting = showTargetLabel(hoverLabel, `${body.name} · ${body.type}`);
+    positionSkyHover(hoverLabel, x, y, starting);
   } else if (!hoverLabel.hidden) {
     hoverLabel.hidden = true;
   }
@@ -319,6 +340,8 @@ export function renderScene() {
   const region = getSkyRegion(state.currentGalaxyId, camera.position);
   const webExposure = state.flightMode === 'free' ? region.webExposure : 0;
   const galaxyVisibility = 1 - THREE.MathUtils.smoothstep(webExposure, 0.04, 0.87);
+  const sagittariusA = destinationMeshes.get('sgr_a');
+  if (sagittariusA) sagittariusA.visible = !isEarthOrbit();
   setGalaxyAppearance(galaxyPoints, galacticDistance, (inOverview ? 1 : farView) * galaxyVisibility, time);
   const backgroundExposure = inOverview ? 1 : THREE.MathUtils.smoothstep(region.distanceRatio, 1.08, 1.88);
   const unitsPerPixel = 2 * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, container.clientHeight);
@@ -332,7 +355,7 @@ export function renderScene() {
     setAtlasGalaxyAppearance(galaxy, distance, detail, unitsPerPixel, time, galaxyVisibility);
   }
   setCosmicWebExposure(cosmicWeb, webExposure);
-  setSimulatedUniversesExposure(simulatedUniverses, preferences.showSimulatedUniverses
+  setSimulatedUniversesExposure(simulatedUniverses, preferences.showSimulatedObjects
     ? THREE.MathUtils.smoothstep(webExposure, 0.52, 1) : 0);
   // Compare the sky points with a typical featured planet at its projected distance.
   const depth = camera.position.distanceTo(overviewSystemCenter);
