@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'pale-vault',
-  name: 'Pale Vault',
+  name: 'M105',
   shape: 'elliptical',
   type: 'Elliptical',
   profile: 'standard',
-  distanceLy: 57_900_000,
+  distanceLy: 32_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

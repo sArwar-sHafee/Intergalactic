@@ -18,6 +18,14 @@ export const GALAXIES = [...originalRoster, ...expandedRoster,
 
 export const ALL_DESTINATIONS = GALAXIES.flatMap((galaxy) =>
   galaxy.destinations.map((destination) => {
+    // Distinguish invented local systems from the observed galaxies hosting them.
+    if (['andromeda', 'whirlpool', 'sombrero'].includes(galaxy.id) && !destination.kind.startsWith('blackhole')) {
+      destination.fictional = true;
+    }
+    if (destination.fictional) {
+      destination.type = 'Fictional · ' + destination.type;
+      destination.desc = 'Fictional game destination. ' + destination.desc;
+    }
     destination.galaxyId = galaxy.id;
     destination.galaxyName = galaxy.name;
     return destination;

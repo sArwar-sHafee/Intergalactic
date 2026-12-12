@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'opaline-disk',
-  name: 'Opaline Disk',
+  name: 'NGC 4526',
   shape: 'lenticular',
   type: 'Bulge and disk',
   profile: 'standard',
-  distanceLy: 44_200_000,
+  distanceLy: 55_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

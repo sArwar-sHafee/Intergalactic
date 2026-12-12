@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'violet-halo',
-  name: 'Violet Halo',
+  name: 'Cartwheel Galaxy',
   shape: 'ring',
   type: 'Ring',
   profile: 'eccentric',
-  distanceLy: 67_500_000,
+  distanceLy: 500_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'broken-circlet',
-  name: 'Broken Circlet',
+  name: 'Kathryn’s Wheel',
   shape: 'ring',
   type: 'Ring',
   profile: 'tidal',
-  distanceLy: 79_300_000,
+  distanceLy: 30_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

@@ -6,11 +6,11 @@ import landmark from './landmark.js';
 
 const galaxy = createFictionalGalaxy({
   id: 'red-sepulcher',
-  name: 'Red Sepulcher',
+  name: 'M32',
   shape: 'elliptical',
   type: 'Elliptical',
   profile: 'compact',
-  distanceLy: 59_700_000,
+  distanceLy: 2_500_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });
 

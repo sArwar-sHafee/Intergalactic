@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'amber-current',
-  name: 'Amber Current',
+  name: 'Black Eye (M64)',
   shape: 'spiral',
   type: 'Spiral',
   profile: 'eccentric',
-  distanceLy: 26_500_000,
+  distanceLy: 17_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

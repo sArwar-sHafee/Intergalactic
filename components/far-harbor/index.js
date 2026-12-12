@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'far-harbor',
-  name: 'Far Harbor',
+  name: 'Fornax Dwarf',
   shape: 'dwarf',
   type: 'Dwarf',
   profile: 'drift',
-  distanceLy: 120_300_000,
+  distanceLy: 460_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

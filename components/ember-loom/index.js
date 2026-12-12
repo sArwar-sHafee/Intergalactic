@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'ember-loom',
-  name: 'Ember Loom',
+  name: 'M95',
   shape: 'barred',
   type: 'Barred spiral',
   profile: 'compact',
-  distanceLy: 18_700_000,
+  distanceLy: 33_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

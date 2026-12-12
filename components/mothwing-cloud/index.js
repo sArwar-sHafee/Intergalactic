@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'mothwing-cloud',
-  name: 'Mothwing Cloud',
+  name: 'NGC 1427A',
   shape: 'irregular',
   type: 'Irregular',
   profile: 'inclined',
-  distanceLy: 96_700_000,
+  distanceLy: 62_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

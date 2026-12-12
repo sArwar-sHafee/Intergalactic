@@ -32,7 +32,7 @@ const siteReadings = {
   jupiter: ['Banded cloud tops', 'Dense cloud layers', 'Bright cloud belts run alongside darker bands. Look for a broad swirl where the bands bend around the storm.'],
   saturn: ['Upper cloud layers', 'Golden haze beneath the rings', 'Follow the parallel ring bands above the horizon. Below them, brighter layers of cloud pass over the darker cloud deck.'],
   uranus: ['Pale cyan cloud tops', 'Blue-green haze', 'Faint streaks mark the cloud deck. Look for the narrow rings above the horizon where they cross the paler sky.'],
-  neptune: ['Deep blue cloud bands', 'Blue haze', 'Look for the darker storm pattern where the blue cloud bands curve and break.'],
+  neptune: ['Blue-green cloud bands', 'Blue haze', 'Look for the darker storm pattern where the blue cloud bands curve and break.'],
   'kepler-16b': ['Upper cloud layers', 'Two suns above the horizon', 'The larger orange star appears brighter than its smaller red companion. This descent shows a modeled sky above a gas giant’s cloud tops.'],
   'earth-satellite-1': ['Basalt and loose regolith', 'Dark, airless-looking sky', 'The low light brings out craters across the lunar mare. Look up to find Earth above the ridgeline.'],
   'mars-satellite-1': ['Dark rock and crater rubble', 'Dark sky', 'The raised impact rim drops into a broad hollow. Look for the sharper scars along its edge and Mars above the horizon.'],

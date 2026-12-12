@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'gilded-collision',
-  name: 'Gilded Collision',
+  name: 'Arp 271',
   shape: 'pair',
   type: 'Interacting pair',
   profile: 'compact',
-  distanceLy: 93_000_000,
+  distanceLy: 130_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

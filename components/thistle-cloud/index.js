@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'thistle-cloud',
-  name: 'Thistle Cloud',
+  name: 'NGC 4449',
   shape: 'irregular',
   type: 'Irregular',
   profile: 'drift',
-  distanceLy: 100_700_000,
+  distanceLy: 12_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

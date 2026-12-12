@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'ochre-shards',
-  name: 'Ochre Shards',
+  name: 'Small Magellanic Cloud',
   shape: 'irregular',
   type: 'Irregular',
   profile: 'tidal',
-  distanceLy: 106_700_000,
+  distanceLy: 200_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

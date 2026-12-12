@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'black-kelp',
-  name: 'Black Kelp',
+  name: 'Barnard’s Galaxy (NGC 6822)',
   shape: 'irregular',
   type: 'Irregular',
   profile: 'compact',
-  distanceLy: 108_500_000,
+  distanceLy: 1_600_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

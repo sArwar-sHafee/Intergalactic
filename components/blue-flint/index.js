@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'blue-flint',
-  name: 'Blue Flint',
+  name: 'NGC 1569',
   shape: 'irregular',
   type: 'Irregular',
   profile: 'rapid',
-  distanceLy: 102_600_000,
+  distanceLy: 11_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

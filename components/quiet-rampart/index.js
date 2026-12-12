@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'quiet-rampart',
-  name: 'Quiet Rampart',
+  name: 'NGC 1023',
   shape: 'lenticular',
   type: 'Bulge and disk',
   profile: 'drift',
-  distanceLy: 38_300_000,
+  distanceLy: 34_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

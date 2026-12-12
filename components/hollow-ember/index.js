@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'hollow-ember',
-  name: 'Hollow Ember',
+  name: 'M89',
   shape: 'elliptical',
   type: 'Elliptical',
   profile: 'eccentric',
-  distanceLy: 53_800_000,
+  distanceLy: 50_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

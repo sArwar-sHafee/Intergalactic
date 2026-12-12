@@ -17,9 +17,9 @@ export function renderGalaxyCard(card, galaxy) {
   accent.style.boxShadow = `0 0 8px ${galaxy.accent}`;
   const fields = {
     name: galaxy.name,
-    distance: galaxy.distanceLabel,
+    distance: galaxy.catalog === 'Galaxy model' ? '≈' + galaxy.distanceLabel : galaxy.distanceLabel,
     type: `${galaxy.type} • ${galaxy.destinations.length} charted`,
-    physics: `${galaxy.physics.label} physics`,
+    physics: `${galaxy.physics.label} flight settings`,
     description: galaxy.desc
   };
   for (const element of card.querySelectorAll('[data-galaxy-field]')) {

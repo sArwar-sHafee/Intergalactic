@@ -48,7 +48,7 @@ function completeBody(component, galaxy, index) {
   const diameters = { exoplanet_ocean: 13200, exoplanet_emerald: 104000, exoplanet_ice: 12800, exoplanet_lava: 14800 };
   const diameterKm = diameters[component.kind] ?? (isStar ? 1250000 : 35);
   return {
-    ...component, type, color, radius, pos, desc,
+    ...component, fictional: true, type, color, radius, pos, desc,
     orbitAround: orbitRadius ? galaxy.systemCenter : undefined,
     orbitRingR: orbitRadius,
     orbitDist: Math.max(15, radius * 3.4),
@@ -76,8 +76,8 @@ export function createFictionalGalaxy({ id, name, shape, type, profile, distance
   const angle = (seed % 360) * Math.PI / 180;
   const galaxy = {
     id, name, type, shape, distanceLy,
-    catalog: 'Fictional',
-    distanceLabel: `${Number((distanceLy / 1e6).toFixed(1))}M ly`,
+    catalog: 'Galaxy model',
+    distanceLabel: `${Number((distanceLy / 1e6).toFixed(2))}M ly`,
     physics: createPhysics(profile, id),
     accent: arm,
     fogColor: 0x050513,
@@ -86,7 +86,7 @@ export function createFictionalGalaxy({ id, name, shape, type, profile, distance
     nebulaA: [`${arm}36`, `${halo}13`],
     nebulaB: [`${halo}33`, `${core}10`],
     systemCenter: [Math.cos(angle) * 530, 0, Math.sin(angle) * 530],
-    desc: `Fictional ${type.toLowerCase()} with ${bodies[1].name}, ${bodies[2].name}, and ${bodies[3].name} charted for exploration.`
+    desc: `Artistic model of a real galaxy. The featured system and its destinations are fictional.`
   };
   galaxy.destinations = bodies.map((body, index) => completeBody(body, galaxy, index));
   return galaxy;

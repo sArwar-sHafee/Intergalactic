@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'winter-crown',
-  name: 'Winter Crown',
+  name: 'Hoag’s Object',
   shape: 'ring',
   type: 'Ring',
   profile: 'inclined',
-  distanceLy: 65_600_000,
+  distanceLy: 600_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

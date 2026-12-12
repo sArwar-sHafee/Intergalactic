@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'frostseed',
-  name: 'Frostseed',
+  name: 'Draco Dwarf',
   shape: 'dwarf',
   type: 'Dwarf',
   profile: 'eccentric',
-  distanceLy: 124_000_000,
+  distanceLy: 250_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

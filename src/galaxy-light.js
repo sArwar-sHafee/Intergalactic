@@ -5,6 +5,7 @@ import { getSoftPointTexture, mulberry32 } from './space-assets.js';
 const THREE = window.THREE;
 
 export function galaxyRadius(galaxy) {
+  if (galaxy.id === 'milky_way') return 5300;
   return { dwarf: 1160, ring: 1810, elliptical: 2000, lenticular: 2160, irregular: 1990, pair: 1960 }[galaxy.shape] ?? 2330;
 }
 
@@ -138,6 +139,7 @@ export function createGalaxyLight(galaxy, count, rand = mulberry32(catalogSeed(g
     jet.renderOrder = 3;
     light.add(jet);
   }
+  if (galaxy.id === 'milky_way') light.scale.setScalar(galaxyRadius(galaxy) / 2330);
   light.userData = { radius: galaxyRadius(galaxy), galaxy, stars, haze, glints, jet, shimmerPhase: catalogSeed(galaxy.id) % 29 };
   return light;
 }

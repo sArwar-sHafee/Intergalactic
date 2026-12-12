@@ -428,6 +428,10 @@ html, body {
   background: transparent;
   text-shadow: 0 1px 3px #020617, 0 0 5px #020617;
 }
+.scanner-panel.scanner-backdrop {
+  background: rgba(3, 10, 25, 0.84);
+  border-radius: 16px;
+}
 .scanner-scroll {
   min-height: 0;
   overflow-y: auto;

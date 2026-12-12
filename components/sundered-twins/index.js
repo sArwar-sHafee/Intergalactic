@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'sundered-twins',
-  name: 'Sundered Twins',
+  name: 'Mice Galaxies',
   shape: 'pair',
   type: 'Interacting pair',
   profile: 'tidal',
-  distanceLy: 85_200_000,
+  distanceLy: 290_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

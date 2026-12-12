@@ -6,11 +6,11 @@ import landmark from './landmark.js';
 
 const galaxy = createFictionalGalaxy({
   id: 'carmine-ladder',
-  name: 'Carmine Ladder',
+  name: 'NGC 1365',
   shape: 'barred',
   type: 'Barred spiral',
   profile: 'rapid',
-  distanceLy: 16_900_000,
+  distanceLy: 56_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });
 

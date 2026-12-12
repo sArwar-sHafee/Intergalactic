@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'aster-vale',
-  name: 'Aster Vale',
+  name: 'Triangulum (M33)',
   shape: 'spiral',
   type: 'Spiral',
   profile: 'drift',
-  distanceLy: 9_100_000,
+  distanceLy: 2_700_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });

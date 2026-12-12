@@ -6,10 +6,10 @@ import landmark from './landmark.js';
 
 export default createFictionalGalaxy({
   id: 'northlight',
-  name: 'Northlight',
+  name: 'NGC 1300',
   shape: 'barred',
   type: 'Barred spiral',
   profile: 'standard',
-  distanceLy: 15_000_000,
+  distanceLy: 61_000_000,
   bodies: [primary, innerWorld, outerWorld, landmark]
 });
