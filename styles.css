@@ -81,6 +81,14 @@ html, body {
 #cockpit-actions {
   max-width: calc(100% - 23rem);
 }
+#hud-root.cinematic-mode #cockpit-actions {
+  margin-inline-end: 5.75rem;
+  max-width: calc(100% - 28.75rem);
+}
+:is(#btn-cinematic-eye, #btn-surface-cinematic-eye)[aria-pressed="true"] {
+  background: #213f63;
+  border-color: #7dd3fc;
+}
 .cockpit-icon {
   display: grid;
   width: 2.25rem;
@@ -106,15 +114,16 @@ html, body {
 .surface-view-actions button {
   pointer-events: auto;
 }
+.flight-readouts,
 .flight-status-wrap {
   position: relative;
   min-width: 0;
 }
-:is(#flight-status, #surface-info, #destination-bar) {
+:is(#flight-status, #surface-info, #destination-bar, #free-flight-navigation) {
   transition: opacity 0.2s ease-out;
 }
 :is(#flight-status, #surface-info).is-idle:not(.is-hovered):not(:focus-visible),
-#destination-bar.is-idle:not(.is-hovered, :has(:focus-visible)) {
+:is(#destination-bar, #free-flight-navigation).is-idle:not(.is-hovered, :has(:focus-visible)) {
   opacity: 0.4;
   transition-duration: 0.55s;
 }
@@ -123,6 +132,7 @@ html, body {
   outline-offset: 2px;
 }
 .cockpit-left {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -131,12 +141,18 @@ html, body {
   gap: 0.4rem;
   min-height: 0;
 }
+.destination-rail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: min(14rem, 52%);
+  min-height: 0;
+}
 #destination-bar {
   display: flex;
   flex-direction: column;
   width: 11rem;
   min-height: 0;
-  max-height: min(14rem, 52%);
   padding: 0.3rem;
   pointer-events: auto;
 }
@@ -198,6 +214,42 @@ html, body {
   align-self: flex-start;
   flex-shrink: 0;
 }
+.cockpit-left:has(#destination-bar:not([hidden])) #free-flight-panel {
+  position: absolute;
+  inset-inline-start: 11.5rem;
+  inset-block-end: 0;
+}
+#free-flight-navigation {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: calc(100% + 0.3rem);
+  width: min(10.5rem, 46vw);
+  padding: 0.3rem 0.4rem;
+  font-size: 0.65rem;
+  line-height: 1.25;
+  pointer-events: auto;
+}
+.hud-hidden #free-flight-navigation { pointer-events: none; }
+.cosmic-web-card {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.8rem;
+  border: 1px dashed #5eead4;
+  border-radius: 0.8rem;
+  background: #0d2c37;
+  color: #99f6e4;
+  text-align: left;
+  cursor: pointer;
+}
+.cosmic-web-card:hover:not(:disabled) { background: #164351; }
+.cosmic-web-card:disabled { opacity: 0.5; cursor: default; }
+.cosmic-web-card svg { width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
+.cosmic-web-card-title,
+.cosmic-web-card-detail { display: block; }
+.cosmic-web-card-title { font-weight: 650; }
+.cosmic-web-card-detail { color: #b5d9de; font-size: 0.75rem; }
 .cockpit-middle:has(#destination-bar:not([hidden])) .first-flight-guide {
   left: 11.5rem;
   max-width: calc(100% - 11.5rem);
@@ -222,6 +274,18 @@ html, body {
 .guide-controls { display: grid; grid-template-columns: max-content 1fr; gap: 0.33rem 0.62rem; margin: 0; color: #c5d7ed; font-size: 0.74rem; line-height: 1.34; }
 .guide-controls dt { color: #a8d9ff; font-weight: 650; }
 .guide-controls dd { margin: 0; }
+.guide-controls strong { color: #bae6fd; font-weight: 700; }
+.guide-controls kbd {
+  display: inline-block;
+  padding: 0 0.21rem;
+  border: 1px solid #6b86a7;
+  border-radius: 0.25rem;
+  background: #192e48;
+  color: #f0f7ff;
+  font-size: 0.95em;
+  font-weight: 700;
+  white-space: nowrap;
+}
 .guide-touch { display: none; }
 .first-flight-guide details { margin-top: 0.62rem; padding-top: 0.42rem; border-top: 1px solid #324a68; }
 .first-flight-guide summary { cursor: pointer; color: #9dd6ff; font-size: 0.73rem; }
@@ -240,6 +304,10 @@ html, body {
     background: #081426ee;
   }
   #cockpit-actions > button { min-height: 2.55rem; min-width: 2.55rem; justify-content: center; }
+  #hud-root.cinematic-mode #cockpit-actions {
+    margin-inline-end: 0;
+    max-width: 100%;
+  }
   .desktop-flight-mode { display: none; }
   #cinematic-actions button { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
   .flight-dock { gap: 0.35rem; }
@@ -260,7 +328,7 @@ html, body {
   .guide-mouse, .mouse-control-key { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(#flight-status, #surface-info, #destination-bar) {
+  :is(#flight-status, #surface-info, #destination-bar, #free-flight-navigation) {
     transition: none;
   }
 }
@@ -695,7 +763,8 @@ input[type="range"].space-slider::-webkit-slider-thumb {
   pointer-events: auto;
 }
 .flight-dock > .landing-slot {
-  display: contents;
+  display: flex;
+  min-block-size: 44px;
   pointer-events: none;
 }
 #btn-land {
@@ -958,16 +1027,14 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
 .mobile-only { display: none; }
 
 @media (max-width: 680px), (hover: none) and (pointer: coarse) {
-  .flight-dock > .landing-slot {
-    display: flex;
-    min-block-size: 44px;
-  }
   .cockpit-left {
     position: absolute;
     inset: 0;
   }
   #destination-bar {
     width: min(10rem, 42vw);
+  }
+  .destination-rail {
     max-height: min(10.5rem, 64%);
   }
   #destination-dock .dest-btn { min-height: 1.6rem; }
@@ -986,8 +1053,10 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
     pointer-events: none;
   }
   #free-flight-panel > * { pointer-events: auto; }
-  #free-flight-panel > div:first-child,
-  #free-flight-panel > div:nth-last-child(2) { display: none; }
+  .cockpit-left:has(#destination-bar:not([hidden])) #free-flight-panel {
+    position: static;
+  }
+  #free-flight-panel > div:first-child { display: none; }
   #free-flight-panel .mouse-control-key,
   #flight-directions button:not([data-thrust="up"], [data-thrust="down"]) { display: none; }
   .hud-hidden #free-flight-panel { opacity: 1; transform: none; }
@@ -1006,7 +1075,6 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
     min-height: 44px;
     touch-action: none;
   }
-  #free-flight-panel #btn-aim-galaxy { display: none; }
   #mobile-aim-label {
     display: grid;
     position: static;

@@ -1,6 +1,6 @@
 export default {
   id: "helix-reach-landmark",
-  name: "Helix Reach Nebula",
+  name: "Interstellar Nebula",
   shortName: "Nebula",
   kind: "nebula"
 };

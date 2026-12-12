@@ -1,6 +1,6 @@
-# ASTRALIS galaxy roster
+# Intergalactic galaxy roster
 
-The Milky Way, Andromeda, Whirlpool, Sombrero, and M87 are based on observed galaxies. Entries 5–50 are fictional systems with charted stops and simulated local physics. Their distances, properties, and orbital rates are game values.
+The Milky Way, Andromeda, Whirlpool, Sombrero, and M87 are based on observed galaxies. Entries 5–50 use simulated stops and local physics, including the Interstellar Space region.
 
 | # | Galaxy | Structure | Physics profile |
 | --- | --- | --- | --- |
@@ -10,7 +10,7 @@ The Milky Way, Andromeda, Whirlpool, Sombrero, and M87 are based on observed gal
 | 4 | Sombrero (M104) | Bulge and disk | Compact |
 | 5 | Cinderwheel | Spiral | Rapid |
 | 6 | Aster Vale | Spiral | Drift |
-| 7 | Helix Reach | Spiral | Eccentric |
+| 7 | Interstellar Space | Spiral | Eccentric |
 | 8 | Northlight | Barred spiral | Standard |
 | 9 | Carmine Ladder | Barred spiral | Rapid |
 | 10 | Ember Loom | Barred spiral | Compact |

@@ -21,6 +21,8 @@ const defaultPreferences = {
   autoTourStartMode: 'resume',
   showScienceTour: false,
   showDestinationBar: true,
+  showStatusBar: true,
+  showFreeFlyNavigation: false,
   showFlightModes: false,
   showExplorationCounter: true,
   showGalaxyObjectCounts: false,
@@ -29,6 +31,7 @@ const defaultPreferences = {
   showScannerControls: false,
   cinematicFullscreen: true,
   showCinematicScanner: true,
+  showCinematicEye: true,
   showSimulatedObjects: false
 };
 export const preferences = { ...defaultPreferences };
@@ -67,6 +70,7 @@ export const state = {
   flightMode: 'orbit', // 'orbit' | 'free' | 'overview' | 'surface'
   isWarping: false,
   hudVisible: true,
+  cinematicMode: false,
   telemetryOpen: !mobileCockpit.matches,
   cinematicTelemetryOpen: true,
   autoTour: false,

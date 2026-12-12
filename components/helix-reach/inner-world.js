@@ -1,6 +1,6 @@
 export default {
   id: "helix-reach-inner-world",
-  name: "Helix Reach Forge",
+  name: "Interstellar Forge",
   shortName: "Forge",
   kind: "exoplanet_lava",
   orbitRadius: 91

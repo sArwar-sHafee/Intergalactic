@@ -5,7 +5,8 @@ import { galaxyRadius } from './galaxy-light.js';
 import { applyFlightGravity } from './physics.js';
 import {
   buildDestinationDock, buildGalaxyQuickBar, getDisplayedScannerTarget, setFlightStatus, setScannerTarget, showToast, stopAutoTour,
-  updateAutoTourControls, updateDockUI, updateFirstFlightGuide, updateGalaxyLocationUI, updateModeUI, updatePassportUI, updateTargetUI
+  updateAutoTourControls, updateDockUI, updateFirstFlightGuide, updateGalaxyLocationUI, updateModeUI, updateNavigationReadout,
+  updatePassportUI, updateTargetUI
 } from './interface.js';
 import {
   advanceScene, buildGalaxyScene, camera, container, drawFallback2D, getActiveDestinations, getDestinationPosition,
@@ -19,7 +20,7 @@ import { convertGalaxyPosition, findGalaxyAhead, getCosmicWebView, getGalaxyCent
 
 const THREE = window.THREE;
 
-const baseFlightMultiplier = 0.25;
+const baseFlightMultiplier = 0.375;
 
 const warpAnim = {
   startPos: new THREE.Vector3(),
@@ -119,9 +120,13 @@ function cancelSurfaceTransition() {
 
 export function updateSurfaceHudVisibility() {
   if (state.flightMode !== 'surface') return;
-  surfaceStatus.hidden = !state.hudVisible;
+  surfaceStatus.hidden = !state.hudVisible || !preferences.showStatusBar;
   document.getElementById('surface-cockpit-actions').hidden = !state.hudVisible;
-  document.getElementById('btn-restore-surface-hud').hidden = state.hudVisible;
+  document.getElementById('btn-surface-cinematic').hidden = state.cinematicMode;
+  document.getElementById('btn-restore-surface-hud').hidden = !state.cinematicMode;
+  const eye = document.getElementById('btn-surface-cinematic-eye');
+  eye.hidden = !state.cinematicMode || !preferences.showCinematicEye;
+  eye.setAttribute('aria-pressed', String(state.hudVisible));
   if (surfaceStatus.hidden) surfaceStatus.classList.remove('is-hovered');
   const showControls = mobileCockpit.matches ? preferences.showMobileController
     : state.hudVisible && preferences.showFreeFlyHelm;
@@ -413,7 +418,7 @@ function refreshGalaxyControls(target) {
   updateTargetUI(target);
   setScannerTarget(state.flightMode === 'orbit' ? target : null);
   updatePassportUI(warpToDestination);
-  document.getElementById('btn-lock-nearest').textContent = target.name;
+  updateNavigationReadout('btn-lock-nearest', target.name);
 }
 
 function crossIntoGalaxy(previous, galaxy) {
@@ -690,8 +695,6 @@ export function startAutoTour() {
 }
 
 function beginCosmicWebFinale() {
-  cancelSurfaceTransition();
-  if (surfaceScene) finishReturnToOrbit(true);
   const checkpoint = state.tourCheckpoint;
   state.tourCheckpoint = {
     destinationId: checkpoint?.destinationId ?? tourRoute.at(-1).id,
@@ -700,12 +703,31 @@ function beginCosmicWebFinale() {
   };
   saveTourLog();
   document.getElementById('auto-tour-progress').textContent = 'Hyper-boost · Cosmic Web';
+  beginCosmicWebFlight(true);
+}
 
+export function travelToCosmicWeb() {
+  if (!webglAvailable) return;
+  stopAutoTour();
+  beginCosmicWebFlight(false);
+}
+
+function beginCosmicWebFlight(tour) {
+  clearTimeout(jumpTimer);
+  jumpTimer = null;
+  clearTimeout(arrivalTimer);
+  document.getElementById('galaxy-flash').classList.remove('active');
+  galaxyTransfer = null;
+  cancelSurfaceTransition();
+  if (surfaceScene) finishReturnToOrbit(tour);
+  orbitApproach = null;
+  state.keys = {};
+  state.isDragging = false;
   const from = camera.position.clone();
   const { position, target } = getCosmicWebView(state.currentGalaxyId);
   const heading = new THREE.Matrix4();
   cosmicWebFlight = {
-    from, position, elapsed: 0, startView: camera.quaternion.clone(),
+    from, position, tour, elapsed: 0, startView: camera.quaternion.clone(),
     outwardView: new THREE.Quaternion().setFromRotationMatrix(heading.lookAt(from, position, up)),
     webView: new THREE.Quaternion().setFromRotationMatrix(heading.lookAt(position, target, up))
   };
@@ -733,13 +755,13 @@ function cancelCosmicWebFlight() {
   warpVignette.classList.remove('active');
 }
 
-function advanceCosmicWebFinale(dt) {
-  if (!state.autoTour) {
+function advanceCosmicWebFlight(dt) {
+  const flight = cosmicWebFlight;
+  if (flight.tour && !state.autoTour) {
     cancelCosmicWebFlight();
     return false;
   }
 
-  const flight = cosmicWebFlight;
   const progress = reducedMotion.matches ? 1 : Math.min((flight.elapsed += dt) / 5.8, 1);
   camera.position.copy(flight.from).lerp(flight.position, THREE.MathUtils.smootherstep(progress, 0, 0.86));
   camera.quaternion.copy(flight.startView)
@@ -757,6 +779,10 @@ function advanceCosmicWebFinale(dt) {
   if (progress < 1) return true;
 
   cancelCosmicWebFlight();
+  if (!flight.tour) {
+    showToast('Arrived at the Cosmic Web observation point.', 'purple');
+    return true;
+  }
   state.tourCheckpoint = { complete: true, phase: 'cosmic-web' };
   saveTourLog();
   updatePassportUI(warpToDestination);
@@ -1027,7 +1053,7 @@ function updateNearbyDestination(dt) {
   }
   if (nearest.id !== state.nearestBodyId) {
     state.nearestBodyId = nearest.id;
-    document.getElementById('btn-lock-nearest').textContent = nearest.name;
+    updateNavigationReadout('btn-lock-nearest', nearest.name);
   }
 
   nearby = jumpTimer === null ? hoveredNearby ?? nearby : null;
@@ -1063,7 +1089,7 @@ function animate(now) {
   if (!webglAvailable || tourDialog.open) return;
   if (galaxyTransfer && advanceGalaxyTransfer(worldDt)) return;
   if (!quickSettingsDialog.open && !surfaceTransition && !cosmicWebFlight) advanceAutoTour(worldDt);
-  if (cosmicWebFlight && advanceCosmicWebFinale(worldDt)) return;
+  if (cosmicWebFlight && advanceCosmicWebFlight(worldDt)) return;
   if (surfaceTransition && advanceSurfaceTransition(worldDt)) return;
   updateLandingControl();
   if (surfaceScene) {
@@ -1229,10 +1255,10 @@ function animate(now) {
     }
 
     const nav = findGalaxyAhead(galaxy.id, camera.position, aimDirection, state.flightCourseId);
-    const courseLabel = document.getElementById('galaxy-course-label');
     const range = nav.distance >= 1000 ? `${(nav.distance / 1000).toFixed(1)}k` : String(Math.round(nav.distance));
-    const courseText = `${nav.inSight ? 'Ahead' : 'Aim'} · ${nav.galaxy.name} · ${range} units`;
-    if (courseLabel.textContent !== courseText) courseLabel.textContent = courseText;
+    const bearing = !nav.inSight && state.flightCourseId === nav.galaxy.id ? 'Course' : 'Ahead';
+    const courseText = `${bearing} · ${nav.galaxy.name} · ${range} units`;
+    updateNavigationReadout('galaxy-course-label', courseText);
 
     const speedMag = state.freeVelocity.length();
     const boostRatio = Math.min(1, speedMag / 190);

@@ -1,5 +1,5 @@
 import { audioEngine } from './audio.js';
-import { enterOrbitMode, updateSurfaceHudVisibility } from './flight.js';
+import { enterOrbitMode } from './flight.js';
 import {
   revealActiveGalaxyChip, updateDockUI, updateGalaxyCountVisibility, updateGalaxyObjectCounts, updateModeUI,
   updateTelemetryVisibility
@@ -8,6 +8,7 @@ import { setSimulatedObjectsVisible, webglAvailable } from './scene.js';
 import { mobileCockpit, preferences, resetPreferences, savePreferences, state } from './state.js';
 
 const cockpitControls = {
+  showStatusBar: 'flight-status-wrap',
   showGalaxyView: 'btn-galaxy-overview',
   showGalaxyBar: 'galaxy-quick-bar',
   showGalaxyMap: 'btn-galaxy-map',
@@ -18,11 +19,10 @@ const cockpitControls = {
   showScannerControls: 'scanner-controls'
 };
 
-export function bindSettings() {
+export function bindSettings(syncCinematicControls) {
   const dialog = document.getElementById('settings-dialog');
   const speed = document.getElementById('quick-flight-speed');
   const speedValue = document.getElementById('quick-flight-speed-value');
-  const speeds = [0.25, 0.5, 1, 1.5, 2];
 
   function updateSpeedLabel(multiplier) {
     speedValue.value = multiplier + '×';
@@ -55,11 +55,10 @@ export function bindSettings() {
     updateGalaxyCountVisibility();
     updateModeUI();
     updateTelemetryVisibility();
-    updateSurfaceHudVisibility();
+    syncCinematicControls();
 
     const multiplier = preferences.warpSpeedMultiplier;
-    speed.value = speeds.reduce((nearest, candidate, index) =>
-      Math.abs(candidate - multiplier) < Math.abs(speeds[nearest] - multiplier) ? index : nearest, 0);
+    speed.value = multiplier;
     updateSpeedLabel(multiplier);
     audio.checked = preferences.audioEnabled;
     simulatedObjects.checked = preferences.showSimulatedObjects;
@@ -78,7 +77,7 @@ export function bindSettings() {
   document.getElementById('btn-surface-settings').addEventListener('click', openSettings);
 
   speed.addEventListener('input', () => {
-    preferences.warpSpeedMultiplier = speeds[speed.valueAsNumber];
+    preferences.warpSpeedMultiplier = speed.valueAsNumber;
     updateSpeedLabel(preferences.warpSpeedMultiplier);
     savePreferences();
   });

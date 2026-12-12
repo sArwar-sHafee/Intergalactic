@@ -11,6 +11,8 @@ const statusDisplayTime = 2000;
 const destinationBar = document.getElementById('destination-bar');
 const destinationDock = document.getElementById('destination-dock');
 const flightStatus = document.getElementById('flight-status');
+const flightNavigation = document.getElementById('free-flight-navigation');
+const cosmicWebCard = document.getElementById('btn-map-cosmic-web');
 const flightStatusBadge = document.getElementById('status-badge-text');
 const galaxyCounts = document.getElementById('header-galaxy-count');
 const statusTarget = document.getElementById('header-target-name');
@@ -20,6 +22,7 @@ let displayedGalaxyId;
 let displayedRegion;
 let displayedTargetId;
 let flightStatusTimer;
+let navigationTimer;
 let destinationBarTimer;
 let galaxyCountsTimer;
 let scannerTarget = null;
@@ -60,6 +63,19 @@ function highlightFlightStatus() {
   flightStatus.classList.remove('is-idle');
   clearTimeout(flightStatusTimer);
   flightStatusTimer = setTimeout(() => flightStatus.classList.add('is-idle'), statusDisplayTime);
+}
+
+export function revealFlightNavigation() {
+  flightNavigation.classList.remove('is-idle');
+  clearTimeout(navigationTimer);
+  navigationTimer = setTimeout(() => flightNavigation.classList.add('is-idle'), statusDisplayTime);
+}
+
+export function updateNavigationReadout(id, text) {
+  const readout = document.getElementById(id);
+  if (readout.textContent === text) return;
+  readout.textContent = text;
+  revealFlightNavigation();
 }
 
 export function setFlightStatus(status) {
@@ -212,9 +228,10 @@ export function buildGalaxyModalGrid(onChooseGalaxy, query = '') {
     const text = `${galaxy.name} ${galaxy.type} ${galaxy.catalog} ${galaxy.physics.label}`.toLowerCase();
     return terms.every((term) => text.includes(term));
   });
+  const showCosmicWeb = terms.every((term) => 'cosmic web observation point outer flight boundary'.includes(term));
   document.getElementById('galaxy-map-count').textContent = matches.length
     ? `${matches.length} of ${GALAXIES.length} galaxies`
-    : 'No galaxies match your search.';
+    : showCosmicWeb ? '1 observation point' : 'No destinations match your search.';
   matches.forEach((g) => {
     const isCurrent = g.id === state.currentGalaxyId;
     const card = document.createElement('button');
@@ -231,6 +248,7 @@ export function buildGalaxyModalGrid(onChooseGalaxy, query = '') {
     });
     grid.appendChild(card);
   });
+  if (showCosmicWeb) grid.appendChild(cosmicWebCard);
 }
 
 export function getDockDestinations() {
@@ -336,6 +354,9 @@ export function updateModeUI() {
 
   document.getElementById('flight-mode-buttons').hidden = !webglAvailable || mobileCockpit.matches || !preferences.showFlightModes;
   freePanel.hidden = !webglAvailable || !(mobileCockpit.matches ? preferences.showMobileController && (isOrbit || isFree || isOverview) : isFree && preferences.showFreeFlyHelm);
+  const showNavigation = webglAvailable && isFree && preferences.showFreeFlyNavigation;
+  if (showNavigation && flightNavigation.hidden) revealFlightNavigation();
+  flightNavigation.hidden = !showNavigation;
   reticle.classList.toggle('visible', isFree && preferences.showFlightReticle);
   document.getElementById('space-container').classList.toggle('free-flight', isFree);
 }

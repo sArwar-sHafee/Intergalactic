@@ -96,7 +96,7 @@ def pad_layer(time, melody, random, source, stretch):
 def write_track(mix, track_id, artist, output):
     subprocess.run([
         "ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", "-",
-        "-codec:a", "libmp3lame", "-b:a", "48k", "-metadata", f"title=ASTRALIS · {track_id}",
+        "-codec:a", "libmp3lame", "-b:a", "48k", "-metadata", f"title=Intergalactic · {track_id}",
         "-metadata", f"artist={artist}", str(output / f"{track_id}.mp3"),
     ], input=np.asarray(mix, dtype="<f4").tobytes(), check=True)
 
@@ -112,7 +112,7 @@ def build(job, sources, output):
     mix = recording + pad_layer(time, index // len(sources) + index, random, source, stretch)
     level = np.sqrt(np.mean(mix ** 2))
     mix *= min(0.073 / max(level, 0.001), 0.43 / np.max(np.abs(mix)))
-    write_track(mix, galaxy_id, "ASTRALIS arrangement with music by Kevin MacLeod", output)
+    write_track(mix, galaxy_id, "Intergalactic arrangement with music by Kevin MacLeod", output)
     return galaxy_id
 
 
@@ -153,7 +153,7 @@ def build_intergalactic(output):
 
     rms = np.sqrt(np.mean(mix ** 2))
     mix *= min(0.058 / rms, 0.33 / np.max(np.abs(mix)))
-    write_track(mix, "intergalactic", "ASTRALIS original synth composition", output)
+    write_track(mix, "intergalactic", "Intergalactic original synth composition", output)
 
 
 def build_milky_way(output):
@@ -202,7 +202,7 @@ def build_milky_way(output):
             right += pulse
         mix = np.column_stack((left, right))
         mix *= min(0.063 / np.sqrt(np.mean(mix ** 2)), 0.36 / np.max(np.abs(mix)))
-        write_track(mix, track, "ASTRALIS original composition", output)
+        write_track(mix, track, "Intergalactic original composition", output)
 
 
 def main():

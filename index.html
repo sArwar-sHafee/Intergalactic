@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>ASTRALIS — Realistic Intergalactic 3D Space Travel</title>
+  <title>Intergalactic — 3D Space Explorer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
@@ -14,6 +14,11 @@
     {
       "imports": {
         "./components/index.js": "./components/index.js?v=52",
+        "./components/helix-reach/index.js": "./components/helix-reach/index.js?v=2",
+        "./components/helix-reach/primary.js": "./components/helix-reach/primary.js?v=2",
+        "./components/helix-reach/inner-world.js": "./components/helix-reach/inner-world.js?v=2",
+        "./components/helix-reach/outer-world.js": "./components/helix-reach/outer-world.js?v=2",
+        "./components/helix-reach/landmark.js": "./components/helix-reach/landmark.js?v=2",
         "./components/carmine-ladder/index.js": "./components/carmine-ladder/index.js?v=51",
         "./components/red-sepulcher/index.js": "./components/red-sepulcher/index.js?v=51",
         "./components/milky-way/index.js": "./components/milky-way/index.js?v=52",
@@ -24,18 +29,18 @@
         "./src/cosmic-web.js": "./src/cosmic-web.js?v=51.3",
         "./src/destination-details.js": "./src/destination-details.js?v=51",
         "./src/destination-meshes.js": "./src/destination-meshes.js?v=51",
-        "./src/flight.js": "./src/flight.js?v=63",
+        "./src/flight.js": "./src/flight.js?v=67",
         "./src/galaxy-light.js": "./src/galaxy-light.js?v=51.1",
         "./src/galaxy-shape.js": "./src/galaxy-shape.js?v=50.3",
         "./src/asteroids.js": "./src/asteroids.js?v=50.18",
-        "./src/input.js": "./src/input.js?v=67",
-        "./src/interface.js": "./src/interface.js?v=64",
+        "./src/input.js": "./src/input.js?v=70",
+        "./src/interface.js": "./src/interface.js?v=66",
         "./src/local-destinations.js": "./src/local-destinations.js?v=51",
         "./src/scene.js": "./src/scene.js?v=63",
-        "./src/settings.js": "./src/settings.js?v=64",
+        "./src/settings.js": "./src/settings.js?v=67",
         "./src/space-assets.js": "./src/space-assets.js?v=50.18",
         "./src/starfield.js": "./src/starfield.js?v=50.3",
-        "./src/state.js": "./src/state.js?v=59",
+        "./src/state.js": "./src/state.js?v=61",
         "./src/survey-systems.js": "./src/survey-systems.js?v=50.22",
         "./src/surface-profiles.js": "./src/surface-profiles.js?v=51.6",
         "./src/surface-scanner.js": "./src/surface-scanner.js?v=54",
@@ -46,7 +51,7 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="./styles.css?v=73" />
+  <link rel="stylesheet" href="./styles.css?v=79" />
 </head>
 <body class="antialiased selection:bg-sky-500/30">
   <!-- 3D Viewport -->
@@ -82,23 +87,37 @@
       <button id="btn-open-cinematic-scanner" type="button" class="glass-pill rounded-xl p-2 text-sky-300 cursor-pointer" aria-label="Open Cosmic Scanner" aria-controls="telemetry-panel" title="Open Cosmic Scanner" hidden>
         <i data-lucide="scan-eye" class="w-4 h-4" aria-hidden="true"></i>
       </button>
-      <button id="btn-restore-hud" type="button" class="glass-pill rounded-xl p-2 text-sky-200 cursor-pointer" aria-label="Show Cockpit (H)" title="Show Cockpit (H)">
+      <button id="btn-cinematic-eye" type="button" class="glass-pill rounded-xl p-2 text-sky-200 cursor-pointer" aria-label="Show cockpit controls" title="Show cockpit controls" aria-pressed="false">
         <i data-lucide="eye" class="w-4 h-4" aria-hidden="true"></i>
+      </button>
+      <button id="btn-restore-hud" type="button" class="glass-pill rounded-xl p-2 text-sky-200 cursor-pointer" aria-label="Exit Cinematic View (H)" title="Exit Cinematic View (H)">
+        <i data-lucide="minimize-2" class="w-4 h-4" aria-hidden="true"></i>
       </button>
     </div>
 
     <!-- TOP NAVIGATION BAR -->
     <header class="cockpit-header hud-layer hud-fade">
-      <div class="flight-status-wrap">
-        <div id="flight-status" tabindex="0" aria-controls="header-galaxy-count" class="glass-panel rounded-xl px-3 py-2 min-w-0 max-w-full">
-          <h1 id="header-galaxy-name" class="text-xs sm:text-sm text-purple-300 font-semibold truncate">Milky Way</h1>
-          <div class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px]">
-            <span id="header-target-name" class="text-slate-100 font-medium truncate">Earth</span>
-            <span id="header-speed" class="font-mono text-sky-300 whitespace-nowrap">29.8 km/s</span>
-            <span id="status-badge-text" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/25 whitespace-nowrap">IN ORBIT</span>
+      <div class="flight-readouts">
+        <div id="flight-status-wrap" class="flight-status-wrap">
+          <div id="flight-status" tabindex="0" aria-controls="header-galaxy-count" class="glass-panel rounded-xl px-3 py-2 min-w-0 max-w-full">
+            <h1 id="header-galaxy-name" class="text-xs sm:text-sm text-purple-300 font-semibold truncate">Milky Way</h1>
+            <div class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px]">
+              <span id="header-target-name" class="text-slate-100 font-medium truncate">Earth</span>
+              <span id="header-speed" class="font-mono text-sky-300 whitespace-nowrap">29.8 km/s</span>
+              <span id="status-badge-text" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/25 whitespace-nowrap">IN ORBIT</span>
+            </div>
           </div>
+          <ul id="header-galaxy-count" class="galaxy-counts" role="list" aria-label="Objects in this galaxy" hidden></ul>
         </div>
-        <ul id="header-galaxy-count" class="galaxy-counts" role="list" aria-label="Objects in this galaxy" hidden></ul>
+        <section id="free-flight-navigation" class="glass-panel rounded-xl hud-fade" aria-label="Flight compass" hidden>
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-slate-400">Nearest</span>
+            <button id="btn-lock-nearest" type="button" class="text-sky-300 hover:text-sky-200 font-medium text-right underline decoration-sky-500/40 cursor-pointer">Earth</button>
+          </div>
+          <button id="btn-aim-galaxy" type="button" class="mt-0.5 w-full text-left text-purple-200 cursor-pointer" title="Point the ship toward the next galaxy (G)">
+            <span id="galaxy-course-label">Aim at another galaxy</span>
+          </button>
+        </section>
       </div>
 
     </header>
@@ -108,20 +127,20 @@
 
       <aside id="first-flight-guide" class="first-flight-guide glass-panel hud-layer hud-fade" aria-labelledby="first-flight-title" hidden>
         <header>
-          <h2 id="first-flight-title">First flight from Earth</h2>
+          <h2 id="first-flight-title">Cockpit quick guide</h2>
           <button id="btn-close-first-flight" type="button" class="settings-action" aria-label="Dismiss flight guide">
             <i data-lucide="x" aria-hidden="true"></i>
           </button>
         </header>
         <dl class="guide-controls guide-mouse">
-          <dt>Orbit</dt><dd>Click and drag the sky. Scroll to zoom.</dd>
-          <dt>Free Fly</dt><dd>Move the mouse to aim, or drag to steer. Use W A S D to fly and Shift to boost.</dd>
-          <dt>Lock on</dt><dd>Double-click a visible object to enter orbit. The first click locks onto moving targets. Press Space to face your last stop.</dd>
+          <dt>Orbit</dt><dd><strong>Click and drag</strong> the sky. <strong>Scroll</strong> to zoom.</dd>
+          <dt>Free Fly</dt><dd><strong>Move the mouse</strong> to aim or <strong>drag</strong> to steer. Fly with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> and boost with <kbd>Shift</kbd>.</dd>
+          <dt>Lock on</dt><dd><strong>Double-click</strong> a visible object to enter orbit. The first click locks onto moving targets. Press <kbd>Space</kbd> to face your last stop.</dd>
         </dl>
         <dl class="guide-controls guide-touch">
-          <dt>Orbit</dt><dd>Drag to look around and pinch to zoom.</dd>
-          <dt>Free Fly</dt><dd>Drag to steer. Hold Boost to fly forward or the back arrow to reverse. Tap Focus to face your last stop.</dd>
-          <dt>Travel</dt><dd>Swipe the destination list to find an object, then tap it. Double-tap a visible object to enter its orbit.</dd>
+          <dt>Orbit</dt><dd><strong>Drag</strong> to look around and <strong>pinch</strong> to zoom.</dd>
+          <dt>Free Fly</dt><dd><strong>Drag</strong> to steer. Hold <strong>Boost</strong> to fly forward or the <strong>back arrow</strong> to reverse. Tap <strong>Focus</strong> to face your last stop.</dd>
+          <dt>Travel</dt><dd><strong>Swipe</strong> the destination list, then <strong>tap</strong> an object. <strong>Double-tap</strong> a visible object to enter orbit.</dd>
         </dl>
         <details>
           <summary>Cockpit buttons and shortcuts</summary>
@@ -129,21 +148,24 @@
             <dt>Land / Return</dt><dd>Explore a surface or cloud layer, then return to orbit.</dd>
             <dt class="desktop-flight-mode">Orbit / Free Fly</dt><dd class="desktop-flight-mode">Switch between following a destination and piloting the ship.</dd>
             <dt>Scanner</dt><dd>Read the selected object’s details. Optional scanner controls add zoom and camera reset.</dd>
-            <dt>Galaxy View / Map</dt><dd>Zoom out around your galaxy or choose another from Settings.</dd>
+            <dt>Galaxy View / Map</dt><dd>Zoom out around your galaxy or choose another with the <strong>telescope button</strong>.</dd>
             <dt>Tour / Log</dt><dd>Browse the science stops or review your discoveries.</dd>
-            <dt>Cinematic View</dt><dd>Use the eye button or H for a clear view. Mobile flight controls stay available.</dd>
+            <dt>Cinematic View</dt><dd>Press <kbd>H</kbd> to enter or exit, or use the <strong>viewfinder</strong> and <strong>exit</strong> buttons. The <strong>eye</strong> toggles cockpit controls.</dd>
             <dt>Settings</dt><dd>Show cockpit controls, change flight speed or adjust sound.</dd>
-            <dt>More flight keys</dt><dd>Q and E change altitude, Z and X roll, and [ and ] choose destinations.</dd>
+            <dt>More flight keys</dt><dd><kbd>Q</kbd> and <kbd>E</kbd> change altitude, <kbd>Z</kbd> and <kbd>X</kbd> roll, and <kbd>[</kbd> and <kbd>]</kbd> choose destinations.</dd>
           </dl>
         </details>
       </aside>
 
       <div class="cockpit-left">
-        <!-- Destination List for Current Galaxy -->
-        <div id="destination-bar" hidden class="hud-fade">
-          <div id="destination-dock" class="no-scrollbar" role="navigation" aria-label="Celestial Destinations">
-            <!-- Populated dynamically -->
+        <div class="destination-rail">
+          <!-- Destination List for Current Galaxy -->
+          <div id="destination-bar" hidden class="hud-fade">
+            <div id="destination-dock" class="no-scrollbar" role="navigation" aria-label="Celestial Destinations">
+              <!-- Populated dynamically -->
+            </div>
           </div>
+
         </div>
 
         <!-- Left: Free-Flight Pilot Pad (visible in Free-Flight mode) -->
@@ -194,13 +216,6 @@
           </div>
 
           <button id="btn-touch-space" type="button" class="mobile-only surface-action" aria-label="Focus on the last visited object">Focus</button>
-          <div class="mt-2.5 pt-2 border-t border-slate-700/50 flex items-center justify-between text-[11px]">
-            <span class="text-slate-400">Nearest Object:</span>
-            <button id="btn-lock-nearest" type="button" class="text-sky-300 hover:text-sky-200 font-medium underline decoration-sky-500/40 cursor-pointer">Earth</button>
-          </div>
-          <button id="btn-aim-galaxy" type="button" class="mt-2 w-full glass-pill rounded-lg px-2 py-1.5 text-left text-[11px] text-purple-200 cursor-pointer" title="Point the ship toward the next galaxy (G)">
-            <span id="galaxy-course-label">Aim at another galaxy</span>
-          </button>
         </aside>
       </div>
 
@@ -395,9 +410,12 @@
         </aside>
       </div>
     </div>
-    <div class="view-actions surface-view-actions">
-      <button id="btn-restore-surface-hud" type="button" class="surface-action" aria-label="Show controls (H)" title="Show controls (H)" hidden>
+    <div class="view-actions surface-view-actions flex gap-1.5">
+      <button id="btn-surface-cinematic-eye" type="button" class="surface-action" aria-label="Show cockpit controls" title="Show cockpit controls" aria-pressed="false" hidden>
         <i data-lucide="eye" aria-hidden="true"></i>
+      </button>
+      <button id="btn-restore-surface-hud" type="button" class="surface-action" aria-label="Exit Cinematic View (H)" title="Exit Cinematic View (H)" hidden>
+        <i data-lucide="minimize-2" aria-hidden="true"></i>
       </button>
       <div id="surface-cockpit-actions" class="flex gap-1.5" role="group" aria-label="Surface cockpit controls">
         <button id="btn-surface-settings" class="surface-action" type="button" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings-dialog" title="Settings"><i data-lucide="settings-2" aria-hidden="true"></i></button>
@@ -446,7 +464,7 @@
       <label class="settings-option">
         <span>Flight speed</span>
         <span class="settings-speed-control">
-          <input id="quick-flight-speed" type="range" class="space-slider" min="0" max="4" step="1" value="2">
+          <input id="quick-flight-speed" type="range" class="space-slider" min="0.25" max="3" step="0.25" value="1">
           <output id="quick-flight-speed-value" for="quick-flight-speed">1×</output>
         </span>
       </label>
@@ -455,12 +473,20 @@
         <input id="settings-audio" type="checkbox" class="settings-toggle">
       </label>
       <label class="settings-option">
-        <span>Show simulated objects</span>
+        <span>Simulated objects</span>
         <input id="settings-simulated-objects" type="checkbox" class="settings-toggle">
       </label>
       <label class="settings-option">
         <span>Aiming ring</span>
         <input type="checkbox" data-display-setting="showFlightReticle" data-requires-webgl class="settings-toggle">
+      </label>
+      <label class="settings-option">
+        <span>Status bar</span>
+        <input type="checkbox" data-display-setting="showStatusBar" class="settings-toggle" checked>
+      </label>
+      <label class="settings-option">
+        <span>Flight compass</span>
+        <input type="checkbox" data-display-setting="showFreeFlyNavigation" data-requires-webgl class="settings-toggle">
       </label>
       <label class="settings-option">
         <span>Destination bar</span>
@@ -477,6 +503,10 @@
       <label class="settings-option">
         <span>Exploration Log</span>
         <input type="checkbox" data-display-setting="showExplorationCounter" class="settings-toggle" checked>
+      </label>
+      <label class="settings-option">
+        <span>Eye icon in Cinematic View</span>
+        <input type="checkbox" data-display-setting="showCinematicEye" class="settings-toggle" checked>
       </label>
       <div class="settings-option">
         <label for="settings-auto-tour-mode">Auto Tour start mode</label>
@@ -557,7 +587,13 @@
         <p id="galaxy-map-count" class="mt-2 text-xs text-slate-400" aria-live="polite"></p>
       </div>
       <div id="galaxy-modal-grid" class="grid grid-cols-1 sm:grid-cols-2 auto-rows-max gap-3 mb-4 min-h-0 overflow-y-auto overscroll-contain pr-1">
-        <!-- Populated dynamically -->
+        <button id="btn-map-cosmic-web" type="button" class="cosmic-web-card">
+          <i data-lucide="network" aria-hidden="true"></i>
+          <span>
+            <span class="cosmic-web-card-title">Cosmic Web</span>
+            <span class="cosmic-web-card-detail">Observation point at the outer flight boundary</span>
+          </span>
+        </button>
       </div>
       <div class="flex items-center justify-between">
         <a href="./assets/audio/credits.html" target="_blank" rel="noopener" class="text-xs text-slate-400 hover:text-white underline">Soundtrack credits</a>
@@ -597,7 +633,7 @@
     const status = document.getElementById('launch-status');
     try {
       if (location.protocol === 'file:') {
-        status.textContent = 'Open ASTRALIS through the local HTTP server to load the galaxy catalog.';
+        status.textContent = 'Open Intergalactic through the local HTTP server to load the galaxy catalog.';
       } else {
         const { startApplication } = await import('./src/app.js');
         startApplication();
@@ -605,7 +641,7 @@
       }
     } catch (error) {
       status.textContent = 'The galaxy catalog failed to load. Check the local server and reload this page.';
-      console.error('ASTRALIS startup failed:', error);
+      console.error('Intergalactic startup failed:', error);
     }
   </script>
 </body>

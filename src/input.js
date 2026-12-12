@@ -2,10 +2,11 @@ import { audioEngine } from './audio.js';
 import {
   aimAtGalaxy, centerFlightAim, enterFreeFlight, enterGalaxyOverview, enterOrbitMode, jumpToGalaxy,
   jumpOnSurface, landOnDestination, lookAroundSurface, orbitScannedDestination, recenterSpaceView, returnToOrbit, setFlightAim,
-  startAutoTour, updateSurfaceHudVisibility, warpToDestination
+  startAutoTour, travelToCosmicWeb, updateSurfaceHudVisibility, warpToDestination
 } from './flight.js';
 import {
-  bindDestinationBar, buildGalaxyModalGrid, getDisplayedScannerTarget, getDockDestinations, revealGalaxyObjectCounts, showToast, stopAutoTour,
+  bindDestinationBar, buildGalaxyModalGrid, getDisplayedScannerTarget, getDockDestinations, revealFlightNavigation,
+  revealGalaxyObjectCounts, showToast, stopAutoTour,
   updatePassportUI, updateTelemetryVisibility
 } from './interface.js';
 import { camera, container, getOverviewDistance, pickSkyTarget, resizeSceneViewport, webglAvailable } from './scene.js';
@@ -25,7 +26,8 @@ export function bindEvents() {
   let lastSkyTap;
   let firstSkyClick;
   const flightStatus = document.getElementById('flight-status');
-  for (const card of [flightStatus, document.getElementById('surface-info')]) {
+  const flightNavigation = document.getElementById('free-flight-navigation');
+  for (const card of [flightStatus, flightNavigation, document.getElementById('surface-info')]) {
     card.addEventListener('pointerenter', (e) => {
       if (e.pointerType === 'mouse') card.classList.add('is-hovered');
     });
@@ -33,6 +35,7 @@ export function bindEvents() {
       if (e.pointerType === 'mouse') card.classList.remove('is-hovered');
     });
   }
+  flightNavigation.addEventListener('pointerdown', revealFlightNavigation);
   flightStatus.addEventListener('pointerenter', revealGalaxyObjectCounts);
   flightStatus.addEventListener('focus', revealGalaxyObjectCounts);
   bindDestinationBar();
@@ -73,7 +76,9 @@ export function bindEvents() {
 
   const gModal = document.getElementById('galaxy-modal');
   const galaxySearch = document.getElementById('galaxy-search');
-  document.getElementById('btn-aim-galaxy').classList.toggle('hidden', !webglAvailable);
+  const cosmicWebCard = document.getElementById('btn-map-cosmic-web');
+  cosmicWebCard.disabled = !webglAvailable;
+  if (!webglAvailable) cosmicWebCard.title = 'The Cosmic Web view requires WebGL';
   let galaxyMapOpener;
   const closeGalaxyMap = () => {
     gModal.classList.add('hidden');
@@ -95,6 +100,10 @@ export function bindEvents() {
     audioEngine.playClick();
   };
   galaxySearch.addEventListener('input', () => buildGalaxyModalGrid(chooseGalaxy, galaxySearch.value));
+  cosmicWebCard.addEventListener('click', () => {
+    closeGalaxyMap();
+    travelToCosmicWeb();
+  });
   document.getElementById('btn-galaxy-map').addEventListener('click', openGalaxyMap);
   document.getElementById('btn-close-galaxy-modal').addEventListener('click', closeGalaxyMap);
   document.getElementById('btn-done-galaxy-modal').addEventListener('click', closeGalaxyMap);
@@ -133,6 +142,8 @@ export function bindEvents() {
   const cinematicActions = document.getElementById('cinematic-actions');
   const cinematicButton = document.getElementById('btn-hide-hud');
   const restoreButton = document.getElementById('btn-restore-hud');
+  const cinematicEye = document.getElementById('btn-cinematic-eye');
+  const surfaceCinematicEye = document.getElementById('btn-surface-cinematic-eye');
   const surfaceCinematicButton = document.getElementById('btn-surface-cinematic');
   const surfaceRestoreButton = document.getElementById('btn-restore-surface-hud');
   const page = document.documentElement;
@@ -158,6 +169,12 @@ export function bindEvents() {
   }
 
   function syncCinematicControls() {
+    hud.classList.toggle('hud-hidden', !state.hudVisible);
+    hud.classList.toggle('cinematic-mode', state.cinematicMode);
+    cinematicActions.hidden = !state.cinematicMode;
+    cinematicButton.hidden = state.cinematicMode;
+    cinematicEye.hidden = !preferences.showCinematicEye;
+    cinematicEye.setAttribute('aria-pressed', String(state.hudVisible));
     normalHudLayers.forEach((layer) => {
       layer.inert = !state.hudVisible && !(mobileCockpit.matches && layer.id === 'free-flight-panel');
     });
@@ -166,36 +183,42 @@ export function bindEvents() {
 
   mobileCockpit.addEventListener('change', syncCinematicControls);
 
-  function toggleHud(visible) {
-    const previouslyFocused = document.activeElement;
-    state.hudVisible = visible;
-    hud.classList.toggle('hud-hidden', !visible);
+  function toggleCinematic(active) {
+    state.cinematicMode = active;
+    state.hudVisible = !active;
+    if (active) state.cinematicTelemetryOpen = true;
     syncCinematicControls();
-    cinematicActions.hidden = visible;
-    if (!visible) state.cinematicTelemetryOpen = true;
     updateTelemetryVisibility();
 
-    if (visible) {
-      if (previouslyFocused === restoreButton || previouslyFocused === cinematicScannerButton) cinematicButton.focus();
-      if (previouslyFocused === surfaceRestoreButton) surfaceCinematicButton.focus();
+    const onSurface = state.flightMode === 'surface';
+    if (!active) {
+      (onSurface ? surfaceCinematicButton : cinematicButton).focus();
       exitCinematicFullscreen();
-    } else {
-      if (previouslyFocused?.closest('.hud-fade')) restoreButton.focus();
-      if (previouslyFocused?.closest('#surface-cockpit-actions')) surfaceRestoreButton.focus();
-      if ((mobileCockpit.matches || preferences.cinematicFullscreen) && document.fullscreenEnabled && page.requestFullscreen
-        && !document.fullscreenElement && !cinematicOwnsFullscreen) {
-        cinematicOwnsFullscreen = true;
-        page.requestFullscreen().then(() => {
-          if (state.hudVisible) exitCinematicFullscreen();
-          else if (document.fullscreenElement) void requestLandscape();
-        }).catch(() => { cinematicOwnsFullscreen = false; });
-      }
+      return;
+    }
+    (onSurface ? surfaceRestoreButton : restoreButton).focus();
+    if ((mobileCockpit.matches || preferences.cinematicFullscreen) && document.fullscreenEnabled && page.requestFullscreen
+      && !document.fullscreenElement && !cinematicOwnsFullscreen) {
+      cinematicOwnsFullscreen = true;
+      page.requestFullscreen().then(() => {
+        if (!state.cinematicMode) exitCinematicFullscreen();
+        else if (document.fullscreenElement) void requestLandscape();
+      }).catch(() => { cinematicOwnsFullscreen = false; });
     }
   }
-  cinematicButton.addEventListener('click', () => toggleHud(false));
-  surfaceCinematicButton.addEventListener('click', () => toggleHud(false));
-  restoreButton.addEventListener('click', () => toggleHud(true));
-  surfaceRestoreButton.addEventListener('click', () => toggleHud(true));
+
+  function toggleCinematicControls() {
+    state.hudVisible = !state.hudVisible;
+    syncCinematicControls();
+    updateTelemetryVisibility();
+  }
+
+  cinematicButton.addEventListener('click', () => toggleCinematic(true));
+  surfaceCinematicButton.addEventListener('click', () => toggleCinematic(true));
+  restoreButton.addEventListener('click', () => toggleCinematic(false));
+  surfaceRestoreButton.addEventListener('click', () => toggleCinematic(false));
+  cinematicEye.addEventListener('click', toggleCinematicControls);
+  surfaceCinematicEye.addEventListener('click', toggleCinematicControls);
   document.addEventListener('fullscreenchange', () => {
     if (!document.fullscreenElement && landscapeLocked) {
       screen.orientation.unlock?.();
@@ -203,7 +226,7 @@ export function bindEvents() {
     }
     if (!cinematicOwnsFullscreen || document.fullscreenElement) return;
     cinematicOwnsFullscreen = false;
-    toggleHud(true);
+    toggleCinematic(false);
   });
 
   const passport = document.getElementById('passport-modal');
@@ -253,7 +276,7 @@ export function bindEvents() {
       : (state.hudVisible ? 'btn-settings' : 'btn-restore-hud');
     document.getElementById(id).focus();
   });
-  const settingsDialog = bindSettings();
+  const settingsDialog = bindSettings(syncCinematicControls);
   const scienceTour = bindScienceTour();
   const requestedPanel = new URLSearchParams(location.search).get('open');
   if (requestedPanel === 'galaxies' || requestedPanel === 'log') {
@@ -473,7 +496,7 @@ export function bindEvents() {
         e.preventDefault();
         state.keys[e.code] = true;
       } else if (e.code === 'KeyH' && !e.repeat) {
-        toggleHud(!state.hudVisible);
+        toggleCinematic(!state.cinematicMode);
       }
       return;
     }
@@ -492,7 +515,7 @@ export function bindEvents() {
     }
 
     if (e.code === 'KeyH' && !e.repeat) {
-      toggleHud(!state.hudVisible);
+      toggleCinematic(!state.cinematicMode);
     } else if (e.code === 'KeyG' && state.flightMode === 'free' && !e.repeat) {
       aimAtGalaxy();
     } else if (e.code === 'BracketRight') {

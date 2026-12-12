@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Settings · ASTRALIS</title>
-  <link rel="stylesheet" href="./styles.css?v=68">
+  <title>Settings · Intergalactic</title>
+  <link rel="stylesheet" href="./styles.css?v=79">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body class="settings-page">
@@ -50,6 +50,14 @@
         <section aria-labelledby="settings-cockpit-title" class="settings-card settings-cockpit">
           <h3 id="settings-cockpit-title">Show in cockpit</h3>
           <div class="settings-cockpit-options">
+            <label class="settings-option">
+              <span>Status bar</span>
+              <input type="checkbox" data-display-setting="showStatusBar" class="settings-toggle" checked>
+            </label>
+            <label class="settings-option">
+              <span>Flight compass</span>
+              <input type="checkbox" data-display-setting="showFreeFlyNavigation" data-requires-webgl class="settings-toggle">
+            </label>
             <label class="settings-option">
               <span>Galaxy View button</span>
               <input type="checkbox" data-display-setting="showGalaxyView" data-requires-webgl class="settings-toggle">
@@ -114,12 +122,16 @@
             <span>Show Cosmic Scanner</span>
             <input type="checkbox" data-display-setting="showCinematicScanner" class="settings-toggle" checked>
           </label>
+          <label class="settings-option">
+            <span>Eye icon in Cinematic View</span>
+            <input type="checkbox" data-display-setting="showCinematicEye" class="settings-toggle" checked>
+          </label>
         </section>
 
         <section aria-labelledby="settings-simulation-title" class="settings-card settings-simulation">
           <h3 id="settings-simulation-title">Simulation</h3>
           <label class="settings-option">
-            <span>Show simulated objects<span class="settings-detail">Generated stars, planets and distant galaxies</span></span>
+            <span>Simulated objects<span class="settings-detail">Generated stars, planets and distant galaxies</span></span>
             <input type="checkbox" data-display-setting="showSimulatedObjects" data-requires-webgl class="settings-toggle">
           </label>
         </section>
@@ -131,6 +143,6 @@
       </footer>
     </form>
   </main>
-  <script type="module" src="./src/settings-page.js?v=57"></script>
+  <script type="module" src="./src/settings-page.js?v=59"></script>
 </body>
 </html>
