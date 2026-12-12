@@ -1,4 +1,5 @@
 import { ALL_DESTINATIONS, GALAXIES } from '../components/index.js';
+import { shortTourStops } from './auto-tour-route.js';
 
 const THREE = window.THREE;
 export const mobileCockpit = window.matchMedia('(max-width: 680px), (hover: none) and (pointer: coarse)');
@@ -17,7 +18,7 @@ const defaultPreferences = {
   showGalaxyView: false,
   showGalaxyBar: false,
   showGalaxyMap: true,
-  showAutoTour: true,
+  showAutoTour: false,
   autoTourStartMode: 'resume',
   showScienceTour: false,
   showDestinationBar: true,
@@ -40,7 +41,9 @@ try {
   const saved = JSON.parse(localStorage.getItem(preferencesKey));
   if (saved?.startupMode === 'orbit' || saved?.startupMode === 'free') preferences.startupMode = saved.startupMode;
   if (saved?.milkyWayMusic === 'cinematic') preferences.milkyWayMusic = saved.milkyWayMusic;
-  if (saved?.autoTourStartMode === 'beginning') preferences.autoTourStartMode = 'beginning';
+  if (saved?.autoTourStartMode === 'beginning' || saved?.autoTourStartMode === 'short') {
+    preferences.autoTourStartMode = saved.autoTourStartMode;
+  }
   const speed = saved?.speedMultiplier;
   if (Number.isFinite(speed) && speed >= 0.25 && speed <= 3) {
     preferences.warpSpeedMultiplier = Math.round(speed * 4) / 4;
@@ -75,6 +78,7 @@ export const state = {
   cinematicTelemetryOpen: true,
   autoTour: false,
   tourCheckpoint: null,
+  shortTourCheckpoint: null,
   visitedIds: new Set(['earth']),
   landedIds: new Set(),
   lastVisit: null,
@@ -134,6 +138,10 @@ try {
     state.tourCheckpoint = { destinationId: log.checkpoint.destinationId, startId };
   }
   if (state.tourCheckpoint && log.checkpoint.phase === 'cosmic-web') state.tourCheckpoint.phase = 'cosmic-web';
+  if (log?.shortCheckpoint?.complete === true) state.shortTourCheckpoint = { complete: true };
+  else if (shortTourStops.some(({ id }) => id === log?.shortCheckpoint?.stopId)) {
+    state.shortTourCheckpoint = { stopId: log.shortCheckpoint.stopId };
+  }
 } catch (e) {}
 
 const mostRecentCharted = chartedDestinationsById.get(Array.from(state.visitedIds).at(-1));
@@ -163,7 +171,8 @@ export function saveTourLog() {
   try {
     localStorage.setItem(tourLogKey, JSON.stringify({
       landedIds: Array.from(state.landedIds),
-      checkpoint: state.tourCheckpoint
+      checkpoint: state.tourCheckpoint,
+      shortCheckpoint: state.shortTourCheckpoint
     }));
   } catch (e) {}
 }

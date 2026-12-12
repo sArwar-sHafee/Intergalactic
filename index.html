@@ -29,29 +29,33 @@
         "./src/cosmic-web.js": "./src/cosmic-web.js?v=51.3",
         "./src/destination-details.js": "./src/destination-details.js?v=51",
         "./src/destination-meshes.js": "./src/destination-meshes.js?v=51",
-        "./src/flight.js": "./src/flight.js?v=67",
+        "./src/flight.js": "./src/flight.js?v=69",
         "./src/galaxy-light.js": "./src/galaxy-light.js?v=51.1",
         "./src/galaxy-shape.js": "./src/galaxy-shape.js?v=50.3",
+        "./src/science-tour-visuals.js": "./src/science-tour-visuals.js?v=1",
+        "./src/science-tour-stops.js": "./src/science-tour-stops.js?v=1",
+        "./src/science-tour.js": "./src/science-tour.js?v=1",
+        "./src/auto-tour-route.js": "./src/auto-tour-route.js?v=1",
         "./src/asteroids.js": "./src/asteroids.js?v=50.18",
-        "./src/input.js": "./src/input.js?v=70",
-        "./src/interface.js": "./src/interface.js?v=66",
+        "./src/input.js": "./src/input.js?v=72",
+        "./src/interface.js": "./src/interface.js?v=68",
         "./src/local-destinations.js": "./src/local-destinations.js?v=51",
         "./src/scene.js": "./src/scene.js?v=63",
-        "./src/settings.js": "./src/settings.js?v=67",
+        "./src/settings.js": "./src/settings.js?v=68",
         "./src/space-assets.js": "./src/space-assets.js?v=50.18",
         "./src/starfield.js": "./src/starfield.js?v=50.3",
-        "./src/state.js": "./src/state.js?v=61",
+        "./src/state.js": "./src/state.js?v=63",
         "./src/survey-systems.js": "./src/survey-systems.js?v=50.22",
         "./src/surface-profiles.js": "./src/surface-profiles.js?v=51.6",
         "./src/surface-scanner.js": "./src/surface-scanner.js?v=54",
-        "./src/surface-scene.js": "./src/surface-scene.js?v=55",
+        "./src/surface-scene.js": "./src/surface-scene.js?v=56",
         "./src/surface-shaders.js": "./src/surface-shaders.js?v=51.6",
         "./src/text-stream.js": "./src/text-stream.js?v=50.17",
         "./src/universe.js": "./src/universe.js?v=51.4"
       }
     }
   </script>
-  <link rel="stylesheet" href="./styles.css?v=79" />
+  <link rel="stylesheet" href="./styles.css?v=81" />
 </head>
 <body class="antialiased selection:bg-sky-500/30">
   <!-- 3D Viewport -->
@@ -109,15 +113,6 @@
           </div>
           <ul id="header-galaxy-count" class="galaxy-counts" role="list" aria-label="Objects in this galaxy" hidden></ul>
         </div>
-        <section id="free-flight-navigation" class="glass-panel rounded-xl hud-fade" aria-label="Flight compass" hidden>
-          <div class="flex items-center justify-between gap-1">
-            <span class="text-slate-400">Nearest</span>
-            <button id="btn-lock-nearest" type="button" class="text-sky-300 hover:text-sky-200 font-medium text-right underline decoration-sky-500/40 cursor-pointer">Earth</button>
-          </div>
-          <button id="btn-aim-galaxy" type="button" class="mt-0.5 w-full text-left text-purple-200 cursor-pointer" title="Point the ship toward the next galaxy (G)">
-            <span id="galaxy-course-label">Aim at another galaxy</span>
-          </button>
-        </section>
       </div>
 
     </header>
@@ -145,7 +140,7 @@
         <details>
           <summary>Cockpit buttons and shortcuts</summary>
           <dl class="guide-controls">
-            <dt>Land / Return</dt><dd>Explore a surface or cloud layer, then return to orbit.</dd>
+            <dt>Orbit / Land</dt><dd>Use <strong>Orbit</strong> near an object, <strong>Land</strong> to descend, and <strong>Takeoff</strong> to return.</dd>
             <dt class="desktop-flight-mode">Orbit / Free Fly</dt><dd class="desktop-flight-mode">Switch between following a destination and piloting the ship.</dd>
             <dt>Scanner</dt><dd>Read the selected object’s details. Optional scanner controls add zoom and camera reset.</dd>
             <dt>Galaxy View / Map</dt><dd>Zoom out around your galaxy or choose another with the <strong>telescope button</strong>.</dd>
@@ -166,6 +161,26 @@
             </div>
           </div>
 
+        </div>
+
+        <div class="landing-slot">
+          <button id="btn-land" type="button" hidden class="surface-action" aria-controls="surface-hud">
+            <i data-lucide="arrow-down-to-line" aria-hidden="true"></i>
+            <span>Land</span>
+          </button>
+          <button id="btn-orbit-nearby" type="button" hidden class="surface-action">
+            <i data-lucide="orbit" aria-hidden="true"></i>
+            <span>Orbit</span>
+          </button>
+          <section id="free-flight-navigation" class="glass-panel rounded-xl hud-fade" aria-label="Flight compass" hidden>
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-slate-400">Nearest</span>
+              <button id="btn-lock-nearest" type="button" class="text-sky-300 hover:text-sky-200 font-medium text-right underline decoration-sky-500/40 cursor-pointer">Earth</button>
+            </div>
+            <button id="btn-aim-galaxy" type="button" class="mt-0.5 w-full text-left text-purple-200 cursor-pointer" title="Point the ship toward the next galaxy (G)">
+              <span id="galaxy-course-label">Aim at another galaxy</span>
+            </button>
+          </section>
         </div>
 
         <!-- Left: Free-Flight Pilot Pad (visible in Free-Flight mode) -->
@@ -312,12 +327,6 @@
 
     <!-- BOTTOM COCKPIT CONTROLS -->
     <footer class="flight-dock flex flex-col gap-2">
-      <div class="landing-slot">
-        <button id="btn-land" type="button" hidden class="surface-action" aria-controls="surface-hud">
-          <i data-lucide="arrow-down-to-line" aria-hidden="true"></i>
-          <span>Land</span>
-        </button>
-      </div>
       <!-- Quick Galaxy Switcher Strip -->
       <div id="galaxy-quick-bar" hidden class="flex w-full items-center gap-1.5 min-w-0 overflow-x-auto no-scrollbar" role="navigation" aria-label="Quick Galaxy Selection">
         <!-- Populated dynamically -->
@@ -423,9 +432,9 @@
       </div>
     </div>
     <div class="surface-controls">
-      <button id="btn-takeoff" type="button" class="surface-action" title="Return to orbit">
+      <button id="btn-takeoff" type="button" class="surface-action" title="Take off and return to orbit">
         <i data-lucide="arrow-up-to-line" aria-hidden="true"></i>
-        <span>Return</span>
+        <span>Takeoff</span>
       </button>
       <div id="surface-adjustments" class="surface-adjustments" role="group" aria-label="Surface camera controls" hidden>
         <div class="surface-touch-controls" role="group" aria-label="Move on the surface">
@@ -449,7 +458,7 @@
         </button>
       </div>
       <p id="surface-hint" class="surface-hint" hidden>
-        <span class="surface-mouse-hint">Move mouse to look · Hold at an edge to keep turning</span>
+        <span class="surface-mouse-hint">Move mouse to look · Hold at a screen edge to keep turning</span>
         <span class="surface-touch-hint">Drag to look around</span>
         <span class="surface-key-hint">WASD to move · Shift to run · Space to jump</span>
       </p>
@@ -498,7 +507,7 @@
       </label>
       <label class="settings-option">
         <span>Auto Tour</span>
-        <input type="checkbox" data-display-setting="showAutoTour" data-requires-webgl class="settings-toggle" checked>
+        <input type="checkbox" data-display-setting="showAutoTour" data-requires-webgl class="settings-toggle">
       </label>
       <label class="settings-option">
         <span>Exploration Log</span>
@@ -510,11 +519,16 @@
       </label>
       <div class="settings-option">
         <label for="settings-auto-tour-mode">Auto Tour start mode</label>
-        <select id="settings-auto-tour-mode" class="settings-select">
+        <select id="settings-auto-tour-mode" class="settings-select tour-mode-select">
           <option value="resume">Resume</option>
           <option value="beginning">Start from beginning</option>
+          <option value="short">Short Tour</option>
         </select>
       </div>
+      <details class="short-tour-itinerary">
+        <summary>Short Tour itinerary</summary>
+        <ol id="short-tour-itinerary-list"></ol>
+      </details>
       <footer class="settings-footer">
         <button id="btn-reset-settings" type="button" class="settings-action">Reset settings</button>
         <button type="submit" class="settings-action settings-done">Done</button>
@@ -526,6 +540,12 @@
     <span id="auto-tour-progress" role="status"></span>
     <button id="btn-stop-auto-tour" type="button" class="settings-action">Stop Auto Tour</button>
   </div>
+
+  <section id="short-tour-exhibit" class="glass-panel" aria-labelledby="short-tour-exhibit-title" hidden>
+    <h2 id="short-tour-exhibit-title"></h2>
+    <canvas id="short-tour-canvas" class="tour-canvas" role="img"></canvas>
+    <p id="short-tour-exhibit-description"></p>
+  </section>
 
   <dialog id="science-tour" class="tour-dialog" aria-labelledby="tour-title">
     <header class="tour-header">
@@ -616,6 +636,7 @@
       </div>
       <p id="passport-summary" class="text-xs text-slate-400 mb-3"></p>
       <p id="passport-tour-progress" class="text-xs text-slate-400 mb-3"></p>
+      <p id="passport-short-tour-progress" class="text-xs text-slate-400 mb-3"></p>
       <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mb-4">
         <div id="passport-bar" class="h-full bg-gradient-to-r from-sky-400 via-indigo-500 to-purple-500 transition-all duration-500" style="width: 4%;"></div>
       </div>

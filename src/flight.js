@@ -1,11 +1,12 @@
 import { ALL_DESTINATIONS, GALAXIES } from '../components/index.js';
 import { audioEngine } from './audio.js';
-import { getTourRoute, tourRoute } from './auto-tour-route.js';
+import { getTourRoute, shortTourStops, tourRoute } from './auto-tour-route.js';
 import { galaxyRadius } from './galaxy-light.js';
 import { applyFlightGravity } from './physics.js';
 import {
   buildDestinationDock, buildGalaxyQuickBar, getDisplayedScannerTarget, setFlightStatus, setScannerTarget, showToast, stopAutoTour,
-  updateAutoTourControls, updateDockUI, updateFirstFlightGuide, updateGalaxyLocationUI, updateModeUI, updateNavigationReadout,
+  updateAutoTourControls, updateDockUI, updateFirstFlightGuide, updateFlightNavigationVisibility,
+  updateGalaxyLocationUI, updateModeUI, updateNavigationReadout,
   updatePassportUI, updateTargetUI
 } from './interface.js';
 import {
@@ -14,6 +15,7 @@ import {
 } from './scene.js';
 import { getCurrentGalaxy, getDestination, mobileCockpit, preferences, saveLastVisit, saveTourLog, saveVisited, state } from './state.js';
 import { getSurfaceProfile } from './surface-profiles.js';
+import { drawTourVisual } from './science-tour-visuals.js';
 import { hideSurfaceScanner, showSurfaceScanner, updateSurfaceScannerVisibility } from './surface-scanner.js';
 import { createSurfaceScene } from './surface-scene.js';
 import { convertGalaxyPosition, findGalaxyAhead, getCosmicWebView, getGalaxyCenterInFrame, keepShipInBounds, locateGalaxy, rebaseShip, slowOuterApproach } from './universe.js';
@@ -75,12 +77,17 @@ let surfaceTransition = null;
 let pendingSurfaceScan = null;
 let surfaceStatusTimer;
 let landingTarget = null;
+let orbitActionTarget = null;
 let galaxyTransfer = null;
 let cosmicWebFlight = null;
 let tourPhase;
 let tourElapsed;
 let activeTourRoute = tourRoute;
+let shortTourStop = null;
+const shortTourExhibit = document.getElementById('short-tour-exhibit');
+const shortTourCanvas = document.getElementById('short-tour-canvas');
 const landingButton = document.getElementById('btn-land');
+const orbitButton = document.getElementById('btn-orbit-nearby');
 const surfaceHud = document.getElementById('surface-hud');
 const surfaceStatus = document.getElementById('surface-info');
 const warpVignette = document.getElementById('warp-vignette');
@@ -92,6 +99,7 @@ function canDescend() {
 }
 
 function updateLandingControl() {
+  if (state.flightMode !== 'free' || state.isWarping || jumpTimer !== null) setOrbitActionTarget(null);
   const target = canDescend() ? getDestination(state.currentTargetId) : null;
   if (target === landingTarget) return;
   landingTarget = target;
@@ -100,6 +108,19 @@ function updateLandingControl() {
   if (profile) {
     landingButton.title = `${profile.action} · ${target.name}`;
   }
+  updateFlightNavigationVisibility();
+}
+
+function setOrbitActionTarget(destination) {
+  if (orbitActionTarget === destination) return;
+  orbitActionTarget = destination;
+  orbitButton.hidden = !destination;
+  if (destination) orbitButton.title = `Orbit ${destination.name}`;
+  updateFlightNavigationVisibility();
+}
+
+export function orbitNearbyDestination() {
+  if (state.flightMode === 'free') orbitScannedDestination(orbitActionTarget, { directSelection: true });
 }
 
 function fadeSurfaceTransition() {
@@ -196,11 +217,11 @@ function finishLanding(target, profile, tour) {
 }
 
 export function lookAroundSurface(dx, dy, dragging) {
-  surfaceScene?.lookWithPointer(dx, dy, dragging);
+  if (!surfaceTransition) surfaceScene?.lookWithPointer(dx, dy, dragging);
 }
 
 export function jumpOnSurface() {
-  surfaceScene?.jump();
+  if (!surfaceTransition) surfaceScene?.jump();
 }
 
 export function returnToOrbit({ tour = false } = {}) {
@@ -211,6 +232,7 @@ export function returnToOrbit({ tour = false } = {}) {
     return;
   }
   surfaceTransition = { tour, elapsed: 0 };
+  surfaceScene.beginTakeoff();
   warpVignette.classList.add('active', 'surface-boost');
   audioEngine.playWarp(false);
 }
@@ -241,7 +263,8 @@ function finishReturnToOrbit(tour) {
 
 function advanceSurfaceTransition(dt) {
   const transition = surfaceTransition;
-  const progress = Math.min((transition.elapsed += dt) / 1.1, 1);
+  const duration = transition.target ? 1.1 : 1.45;
+  const progress = Math.min((transition.elapsed += dt) / duration, 1);
   const zoom = progress ** 2.4;
   if (progress === 1) {
     cancelSurfaceTransition();
@@ -250,7 +273,7 @@ function advanceSurfaceTransition(dt) {
     return false;
   }
   if (!transition.target) {
-    surfaceScene.render(renderer, dt, {}, {}, null, zoom);
+    surfaceScene.render(renderer, dt, {}, {}, null, progress);
     return true;
   }
   const { target, offset } = transition;
@@ -656,8 +679,8 @@ function getTourResumeDestination() {
 function setTourPhase(phase, label) {
   tourPhase = phase;
   tourElapsed = 0;
-  const destination = getDestination(state.tourCheckpoint.destinationId);
-  document.getElementById('auto-tour-progress').textContent = `${label} · ${destination.name}`;
+  const title = shortTourStop?.title ?? getDestination(state.tourCheckpoint.destinationId).name;
+  document.getElementById('auto-tour-progress').textContent = `${label} · ${title}`;
 }
 
 function goToTourStop(destination) {
@@ -667,9 +690,46 @@ function goToTourStop(destination) {
   warpToDestination(destination.id, { tour: true });
 }
 
+function goToShortTourStop(stop) {
+  shortTourStop = stop;
+  state.shortTourCheckpoint = { stopId: stop.id };
+  saveTourLog();
+  if (stop.view) {
+    if (state.isWarping) {
+      state.isWarping = false;
+      camera.fov = 58;
+      camera.updateProjectionMatrix();
+      updateWarpStreaks(0);
+      warpVignette.classList.remove('active');
+    }
+    setTourPhase('exhibit', 'Short Tour');
+    document.getElementById('short-tour-exhibit-title').textContent = stop.title;
+    document.getElementById('short-tour-exhibit-description').textContent = stop.text;
+    shortTourCanvas.setAttribute('aria-label', stop.title);
+    shortTourExhibit.hidden = false;
+  } else if (stop.destinationId) {
+    setTourPhase('travel', 'Hyper-boost');
+    if (stop.id === 'moon' && stop.galaxyId !== state.currentGalaxyId) {
+      cancelSurfaceTransition();
+      if (surfaceScene) finishReturnToOrbit(true);
+      beginGalaxyTransfer({ id: stop.destinationId, galaxyId: 'milky_way', galaxyName: 'Milky Way' }, { tour: true });
+    } else {
+      warpToDestination(stop.destinationId, { tour: true });
+    }
+  } else {
+    setTourPhase('finale', 'Hyper-boost');
+    beginCosmicWebFlight(true);
+  }
+}
+
+function nextShortTourStop() {
+  goToShortTourStop(shortTourStops[shortTourStops.indexOf(shortTourStop) + 1]);
+}
+
 export function startAutoTour() {
   if (!webglAvailable || state.autoTour) return false;
   const resume = preferences.autoTourStartMode === 'resume';
+  const short = preferences.autoTourStartMode === 'short';
   const checkpoint = resume ? state.tourCheckpoint : null;
   if (checkpoint?.complete && checkpoint.phase === 'cosmic-web') {
     showToast('Auto Tour is complete. Choose Start from beginning in Quick settings to run it again.', 'sky');
@@ -688,7 +748,10 @@ export function startAutoTour() {
   state.pointerOnSky = false;
   activeTourRoute = getTourRoute(resume ? state.tourCheckpoint?.startId ?? destination.id : 'earth');
   state.autoTour = true;
-  if (checkpoint?.complete || checkpoint?.phase === 'cosmic-web') beginCosmicWebFinale();
+  shortTourStop = null;
+  if (short) {
+    goToShortTourStop(shortTourStops.find(({ id }) => id === state.shortTourCheckpoint?.stopId) ?? shortTourStops[0]);
+  } else if (checkpoint?.complete || checkpoint?.phase === 'cosmic-web') beginCosmicWebFinale();
   else goToTourStop(destination);
   updateAutoTourControls();
   return true;
@@ -783,11 +846,13 @@ function advanceCosmicWebFlight(dt) {
     showToast('Arrived at the Cosmic Web observation point.', 'purple');
     return true;
   }
-  state.tourCheckpoint = { complete: true, phase: 'cosmic-web' };
+  const short = Boolean(shortTourStop);
+  if (short) state.shortTourCheckpoint = { complete: true };
+  else state.tourCheckpoint = { complete: true, phase: 'cosmic-web' };
   saveTourLog();
   updatePassportUI(warpToDestination);
   stopAutoTour();
-  showToast('Auto Tour complete · Cosmic Web', 'amber');
+  showToast(short ? 'Short Tour complete · Cosmic Web' : 'Auto Tour complete · Cosmic Web', 'amber');
   return true;
 }
 
@@ -836,7 +901,7 @@ function advanceGalaxyTransfer(dt) {
     state.nearestBodyId = destination.id;
     state.flightCourseId = null;
     buildGalaxyScene(getCurrentGalaxy());
-    refreshGalaxyControls(destination);
+    refreshGalaxyControls(getDestination(destination.id));
     warpToDestination(destination.id, { tour, orbitLock: !tour, galaxyArrival: true });
     return false;
   }
@@ -855,10 +920,20 @@ function advanceGalaxyTransfer(dt) {
 }
 
 function advanceAutoTour(dt) {
-  if (!state.autoTour || state.isWarping) return;
-  const destination = getDestination(state.tourCheckpoint.destinationId);
+  if (!state.autoTour) return;
+  if (tourPhase === 'exhibit') {
+    tourElapsed += dt;
+    const time = reducedMotion.matches ? 0 : tourElapsed;
+    drawTourVisual(shortTourCanvas, shortTourStop.view, { time, yaw: -0.25 + time * 0.16, pitch: 0.25 });
+    if (tourElapsed < shortTourStop.seconds) return true;
+    shortTourExhibit.hidden = true;
+    nextShortTourStop();
+    return;
+  }
+  if (state.isWarping) return;
+  const destination = getDestination(shortTourStop?.destinationId ?? state.tourCheckpoint.destinationId);
   if (tourPhase === 'travel') {
-    if (getSurfaceProfile(destination)) {
+    if ((!shortTourStop || shortTourStop.land) && getSurfaceProfile(destination)) {
       setTourPhase('descent', 'Descending');
       landOnDestination({ tour: true });
     } else {
@@ -882,7 +957,7 @@ function advanceAutoTour(dt) {
     tourElapsed += dt;
     if (tourElapsed < 1.2) return;
   } else {
-    const duration = tourPhase === 'panorama' ? 8 : 6;
+    const duration = tourPhase === 'panorama' ? (shortTourStop ? 5.5 : 8) : (shortTourStop ? 4 : 6);
     const step = Math.min(dt, duration - tourElapsed);
     const yaw = 2 * Math.PI * step / duration;
     if (tourPhase === 'panorama') surfaceScene.turn(yaw);
@@ -896,6 +971,10 @@ function advanceAutoTour(dt) {
     return;
   }
 
+  if (shortTourStop) {
+    nextShortTourStop();
+    return;
+  }
   const next = activeTourRoute[activeTourRoute.indexOf(destination) + 1];
   if (next) {
     goToTourStop(next);
@@ -1057,6 +1136,7 @@ function updateNearbyDestination(dt) {
   }
 
   nearby = jumpTimer === null ? hoveredNearby ?? nearby : null;
+  setOrbitActionTarget(nearby);
   if (jumpTimer !== null) candidate = null;
   setScannerTarget(nearby);
   if (nearby) trackFlyby(nearby);
@@ -1087,15 +1167,17 @@ function animate(now) {
   updateFirstFlightGuide();
 
   if (!webglAvailable || tourDialog.open) return;
+  updateLandingControl();
   if (galaxyTransfer && advanceGalaxyTransfer(worldDt)) return;
-  if (!quickSettingsDialog.open && !surfaceTransition && !cosmicWebFlight) advanceAutoTour(worldDt);
+  if (!quickSettingsDialog.open && !surfaceTransition && !cosmicWebFlight && advanceAutoTour(worldDt)) return;
   if (cosmicWebFlight && advanceCosmicWebFlight(worldDt)) return;
   if (surfaceTransition && advanceSurfaceTransition(worldDt)) return;
-  updateLandingControl();
   if (surfaceScene) {
-    const mouseLookX = !state.autoTour && state.pointerOnSky && !state.isDragging
-      ? 2 * state.lastPointerX / Math.max(1, container.clientWidth) - 1 : null;
-    const arrived = surfaceScene.render(renderer, dt, state.keys, state.surfaceKeys, mouseLookX);
+    const mouseLook = !state.autoTour && state.pointerOnSky && !state.isDragging ? {
+      x: 2 * state.lastPointerX / Math.max(1, container.clientWidth) - 1,
+      y: 2 * state.lastPointerY / Math.max(1, container.clientHeight) - 1
+    } : null;
+    const arrived = surfaceScene.render(renderer, dt, state.keys, state.surfaceKeys, mouseLook);
     if (arrived && pendingSurfaceScan) {
       pendingSurfaceScan();
       pendingSurfaceScan = null;

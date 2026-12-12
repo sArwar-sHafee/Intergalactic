@@ -1,10 +1,12 @@
-import { mobileCockpit, preferences, resetPreferences, savePreferences } from './state.js?v=61';
+import { mobileCockpit, preferences, resetPreferences, savePreferences } from './state.js?v=63';
+import { populateShortTourItinerary } from './auto-tour-route.js';
 
 const mode = document.getElementById('settings-flight-mode');
 const speed = document.getElementById('warp-speed-slider');
 const audio = document.getElementById('settings-audio');
 const music = document.getElementById('settings-milky-way-music');
 const autoTourMode = document.getElementById('settings-auto-tour-mode');
+populateShortTourItinerary(document.getElementById('short-tour-itinerary-list'));
 const displaySettings = document.querySelectorAll('[data-display-setting]');
 
 function syncForm() {

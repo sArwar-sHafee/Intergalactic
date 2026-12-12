@@ -11,6 +11,7 @@ const captions = {
   magnetar: 'Rotating neutron star with optional magnetic field lines and a burst replay.',
   supernova: 'Reconstruction of the Crab supernova and its expanding debris.',
   merger: 'Illustration of two black holes merging above a schematic gravitational wave trace.',
+  cluster: 'Schematic view of galaxies grouped together in a cluster.',
   web: 'Three-dimensional schematic of galaxy clusters, filaments, and voids. Drag or use the arrow keys to rotate.',
   string: 'Galaxy field with a hypothetical cosmic string. Toggle lensing to see paired images near the marked line.'
 };

@@ -14,7 +14,7 @@ Open [Intergalactic on localhost](http://localhost:8000/) in a WebGL-capable bro
 
 ## Settings
 
-The cockpit gear opens Quick settings for flight speed, space audio, simulated objects, and the aiming ring. The destination bar and the Galaxy Map, Auto Tour, and Exploration Log icons are visible by default. Their checkboxes control whether they appear in the cockpit.
+The cockpit gear opens Quick settings for flight speed, space audio, simulated objects, and the aiming ring. The destination bar and the Galaxy Map and Exploration Log icons are visible by default. Enable the Auto Tour checkbox to show its cockpit icon.
 
 ## First flight
 
@@ -28,11 +28,13 @@ The **Flight mode** switch changes your current mode and saves it for your next 
 
 ### Universe Tour
 
-In **Settings**, check **Universe Tour button**, then open **Universe Tour** in the cockpit to browse 15 science stops. Choose **Travel there** to enter orbit or **View galaxy** for a wider view. At Kepler-16 b, choose **Descend to clouds** to see both stars in the same sky. The tour includes interactive science illustrations for Neptune’s proposed diamond rain, a magnetar burst, the Crab supernova, and the GW150914 black hole merger. At the final two stops, drag the schematic cosmic web to rotate it, change the map scale, and toggle the predicted lensing in the hypothetical cosmic string scene. Each stop links to its scientific reference.
+In **Settings**, check **Universe Tour button**, then open **Universe Tour** in the cockpit to browse 16 science stops. Choose **Travel there** to enter orbit or **View galaxy** for a wider view. At Kepler-16 b, choose **Descend to clouds** to see both stars in the same sky. The tour includes interactive science illustrations for Neptune’s proposed diamond rain, a magnetar burst, the Crab supernova, and the GW150914 black hole merger. At the final two stops, drag the schematic cosmic web to rotate it, change the map scale, and toggle the predicted lensing in the hypothetical cosmic string scene. Each stop links to its scientific reference.
 
 ### Auto Tour
 
-Choose an **Auto Tour start mode** in Quick settings or on the Settings page, then select the **Auto Tour** icon. **Start from beginning** hyper-boosts to Earth first. **Resume** uses your checkpoint or the nearest eligible stop from your Exploration Log. With no progress, Resume starts at Earth. The tour visits the charted destinations in each galaxy before boosting to the next. It shows a 360° view after each available descent, returns to orbit, and circles destinations that have no descent. After the final object, the ship boosts to the outer flight boundary and turns to show the Cosmic Web.
+Choose an **Auto Tour start mode** in Quick settings or on the Settings page, then select the **Auto Tour** icon. **Start from beginning** hyper-boosts to Earth first. **Resume** uses your full-tour checkpoint or the nearest eligible stop from your Exploration Log. With no progress, Resume starts at Earth. The full tour visits the charted destinations in each galaxy before boosting to the next. It shows a 360° view after each available descent, returns to orbit, and circles destinations that have no descent. After the final object, the ship boosts to the outer flight boundary and turns to show the Cosmic Web.
+
+**Short Tour** follows the 13-stop itinerary listed in Settings. It includes descents on Earth, the Moon, the Sun’s modeled photosphere, Kepler-16 b’s cloud deck, and two worlds in other galaxies. It shows a black-hole merger and a galaxy cluster before the Cosmic Web finale. Select **Short Tour** again to resume an interrupted short run. The full tour has a separate checkpoint.
 
 Select **Stop Auto Tour** or press **Escape** to take over. The Exploration Log saves your checkpoint in this browser. Resuming revisits the interrupted stop. A **Landed** stamp marks a touchdown, and a check mark records exploration, including atmospheric or simulated stellar descents.
 
@@ -51,10 +53,10 @@ Generated survey systems have **Simulated Star** and **Simulated Planet** hover 
 | Action | Control |
 | --- | --- |
 | Orbit a destination | Drag the sky or use the arrow keys. Scroll or use the zoom buttons to change distance. |
-| Explore a surface | Select the descent button in the bottom-left corner while in orbit. Move the mouse to look around and hold it near either side of the scene to keep turning. You can also use the arrows or drag on touchscreens. Use WASD to move, hold Shift to run, press Space to jump, use Z/X to turn left or right, and use Q/E to move the view slightly up or down. **Free Fly Helm** shows on-screen camera controls. Select **Return to orbit** or press Escape to take off. |
+| Explore a surface | Select the descent button in the bottom-left corner while in orbit. Move the mouse to look around and hold it near any edge to keep turning horizontally or vertically. You can also use the arrows or drag on touchscreens. Use WASD to move, hold Shift to run, press Space to jump, use Z/X to turn left or right, and use Q/E to move the view slightly up or down. **Free Fly Helm** shows on-screen camera controls. Select **Takeoff** or press Escape to take off. |
 | Look around in free flight | Move the mouse crosshair over the sky to aim. Click and drag for direct steering, or drag on a touchscreen. Enable **Aiming ring** in Quick settings to see the selected direction as the view turns toward it. |
 | Face the last visited object | Press Space in space to turn gradually toward the last object you orbited or passed close enough to scan. This works across galaxies. From orbit or Galaxy View, it switches to Free Fly. |
-| Identify and orbit an object | Double-click or double-tap a visible destination to enter orbit. Your first click or tap locks onto the object, so a fast-moving moon can move before you finish the gesture. Distant targets get a short hyper-boost. In Free Fly, keeping a nearby object centered for two seconds also starts a gradual approach. |
+| Identify and orbit an object | Select **Orbit** near an object or double-click or double-tap a visible destination to enter orbit. Your first click or tap locks onto the object, so a fast-moving moon can move before you finish the gesture. Distant targets get a short hyper-boost. In Free Fly, keeping a nearby object centered for two seconds also starts a gradual approach. |
 | Fly forward, backward, or sideways | W/S thrust along or against the selected aim direction, and A/D strafe across it. In Free Fly the arrow keys work too. |
 | Roll the view | Hold Z to roll left or X to roll right around the view axis. The roll builds speed as you hold the key and eases to a stop when you release it. |
 | Ascend, descend, or boost | Use E to ascend, Q to descend, and hold Shift while moving to boost. On touchscreens, hold the on-screen thrust or boost controls. |
@@ -62,7 +64,7 @@ Generated survey systems have **Simulated Star** and **Simulated Planet** hover 
 | View the whole galaxy | Enable **Galaxy View button** in Settings, then select **Galaxy View**. Drag to rotate or scroll to zoom. |
 | Enter or exit Cinematic View | Select **Cinematic View** to enter and the exit icon to leave, or press H. The eye shows or hides cockpit controls while staying in Cinematic View. Fullscreen, eye, and scanner visibility can be changed in Settings. The landing button stays available in orbit. On the surface, Cinematic View hides the status card and follows the same scanner setting. |
 
-On phones, **Mobile controller** in Settings shows Boost on the left, direction controls on the right, and a **Space** button that faces your last visited object. The controller is available from orbit. The fullscreen button requests landscape orientation on supported browsers. On a surface, the movement and jump buttons appear beside **Return to orbit**. In Cinematic View, tap the eye to show or hide cockpit controls without leaving fullscreen. Drag to steer or orbit, and pinch to zoom in orbit or Galaxy View.
+On phones, **Mobile controller** in Settings shows Boost on the left, direction controls on the right, and a **Space** button that faces your last visited object. The controller is available from orbit. The fullscreen button requests landscape orientation on supported browsers. On a surface, the movement and jump buttons appear beside **Takeoff**. In Cinematic View, tap the eye to show or hide cockpit controls without leaving fullscreen. Drag to steer or orbit, and pinch to zoom in orbit or Galaxy View.
 
 The **Surface Scanner** opens after descent with site observations and catalog readings. Jump gravity is scaled for gameplay. For cataloged moons, surface gravity is calculated from mean radius and GM. [JPL planetary satellite parameters](https://ssd.jpl.nasa.gov/sats/phys_par/)
 

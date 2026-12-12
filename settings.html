@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Settings · Intergalactic</title>
-  <link rel="stylesheet" href="./styles.css?v=79">
+  <link rel="stylesheet" href="./styles.css?v=81">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body class="settings-page">
@@ -76,7 +76,7 @@
             </label>
             <label class="settings-option">
               <span>Auto Tour</span>
-              <input type="checkbox" data-display-setting="showAutoTour" data-requires-webgl class="settings-toggle" checked>
+              <input type="checkbox" data-display-setting="showAutoTour" data-requires-webgl class="settings-toggle">
             </label>
             <label class="settings-option">
               <span>Exploration Log</span>
@@ -84,11 +84,16 @@
             </label>
             <div class="settings-option">
               <label for="settings-auto-tour-mode">Auto Tour start mode</label>
-              <select id="settings-auto-tour-mode" class="settings-select">
+              <select id="settings-auto-tour-mode" class="settings-select tour-mode-select">
                 <option value="resume">Resume</option>
                 <option value="beginning">Start from beginning</option>
+                <option value="short">Short Tour</option>
               </select>
             </div>
+            <details class="short-tour-itinerary">
+              <summary>Short Tour itinerary</summary>
+              <ol id="short-tour-itinerary-list"></ol>
+            </details>
             <label class="settings-option">
               <span>Galaxy object counts</span>
               <input type="checkbox" data-display-setting="showGalaxyObjectCounts" class="settings-toggle">
@@ -143,6 +148,6 @@
       </footer>
     </form>
   </main>
-  <script type="module" src="./src/settings-page.js?v=59"></script>
+  <script type="module" src="./src/settings-page.js?v=61"></script>
 </body>
 </html>

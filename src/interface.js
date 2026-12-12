@@ -1,6 +1,7 @@
 import { ALL_DESTINATIONS, GALAXIES } from '../components/index.js';
 import { getDestinationDetails } from './destination-details.js';
 import { renderGalaxyCard } from './galaxy-card.js';
+import { shortTourStops } from './auto-tour-route.js';
 import { getActiveDestinations, getGalaxyObjectCounts, webglAvailable } from './scene.js';
 import { getCurrentGalaxy, getDestination, mobileCockpit, preferences, state } from './state.js';
 import { setStreamText, streamText } from './text-stream.js';
@@ -76,6 +77,13 @@ export function updateNavigationReadout(id, text) {
   if (readout.textContent === text) return;
   readout.textContent = text;
   revealFlightNavigation();
+}
+
+export function updateFlightNavigationVisibility() {
+  const showNavigation = webglAvailable && state.flightMode === 'free' && preferences.showFreeFlyNavigation &&
+    document.getElementById('btn-land').hidden && document.getElementById('btn-orbit-nearby').hidden;
+  if (showNavigation && flightNavigation.hidden) revealFlightNavigation();
+  flightNavigation.hidden = !showNavigation;
 }
 
 export function setFlightStatus(status) {
@@ -354,9 +362,7 @@ export function updateModeUI() {
 
   document.getElementById('flight-mode-buttons').hidden = !webglAvailable || mobileCockpit.matches || !preferences.showFlightModes;
   freePanel.hidden = !webglAvailable || !(mobileCockpit.matches ? preferences.showMobileController && (isOrbit || isFree || isOverview) : isFree && preferences.showFreeFlyHelm);
-  const showNavigation = webglAvailable && isFree && preferences.showFreeFlyNavigation;
-  if (showNavigation && flightNavigation.hidden) revealFlightNavigation();
-  flightNavigation.hidden = !showNavigation;
+  updateFlightNavigationVisibility();
   reticle.classList.toggle('visible', isFree && preferences.showFlightReticle);
   document.getElementById('space-container').classList.toggle('free-flight', isFree);
 }
@@ -406,6 +412,11 @@ export function updatePassportUI(onChooseDestination) {
   document.getElementById('passport-tour-progress').textContent = checkpoint?.complete
     ? ['Auto Tour complete', checkpointName].filter(Boolean).join(' · ')
     : checkpoint ? `Auto Tour checkpoint · ${checkpointName}` : '';
+  const shortCheckpoint = state.shortTourCheckpoint;
+  const shortStop = shortTourStops.find(({ id }) => id === shortCheckpoint?.stopId);
+  document.getElementById('passport-short-tour-progress').textContent = shortCheckpoint?.complete
+    ? 'Short Tour complete · Cosmic Web'
+    : shortStop ? `Short Tour checkpoint · ${shortStop.title}` : '';
   document.getElementById('passport-bar').style.width = `${(count / total) * 100}%`;
 
   const list = document.getElementById('passport-list');
@@ -470,5 +481,6 @@ export function updateAutoTourControls() {
 export function stopAutoTour() {
   if (!state.autoTour) return;
   state.autoTour = false;
+  document.getElementById('short-tour-exhibit').hidden = true;
   updateAutoTourControls();
 }

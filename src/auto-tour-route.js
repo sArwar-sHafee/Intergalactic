@@ -1,4 +1,5 @@
-import { GALAXIES } from '../components/index.js';
+import { ALL_DESTINATIONS, GALAXIES } from '../components/index.js';
+import { scienceStops } from './science-tour-stops.js';
 
 const earth = GALAXIES[0].destinations.find(({ id }) => id === 'earth');
 
@@ -8,6 +9,37 @@ export const tourRoute = [
     .sort((a, b) => a.distFromEarthKm - b.distFromEarthKm),
   ...GALAXIES.slice(1).flatMap(({ destinations }) => destinations)
 ];
+
+function destinationStop(id, land = false, title) {
+  const destination = ALL_DESTINATIONS.find((entry) => entry.id === id);
+  return { id, destinationId: id, galaxyId: destination.galaxyId, title: title ?? destination.name, land };
+}
+
+const exhibit = (id, seconds) => ({ ...scienceStops.find((stop) => stop.id === id), seconds });
+
+export const shortTourStops = [
+  destinationStop('earth', true),
+  { id: 'moon', destinationId: 'earth-satellite-1', galaxyId: 'milky_way', title: 'Moon', land: true },
+  destinationStop('sun', true),
+  destinationStop('asteroid_belt'),
+  destinationStop('saturn'),
+  destinationStop('kepler-16b', true, 'Kepler-16 b · Two suns'),
+  destinationStop('crab-nebula'),
+  destinationStop('m31_ocean', true, 'Mirach-IV · Andromeda'),
+  destinationStop('m104_ice', true, 'Cryo-Diamond World · Sombrero'),
+  destinationStop('m87-core'),
+  exhibit('gw150914', 8),
+  exhibit('cluster', 6),
+  { id: 'cosmic-web', title: 'Cosmic Web' }
+];
+
+export function populateShortTourItinerary(list) {
+  for (const stop of shortTourStops) {
+    const item = document.createElement('li');
+    item.textContent = stop.title;
+    list.appendChild(item);
+  }
+}
 
 export function getTourRoute(startId) {
   const offset = tourRoute.findIndex(({ id }) => id === startId);

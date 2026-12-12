@@ -220,9 +220,6 @@ html, body {
   inset-block-end: 0;
 }
 #free-flight-navigation {
-  position: absolute;
-  inset-inline-start: 0;
-  inset-block-start: calc(100% + 0.3rem);
   width: min(10.5rem, 46vw);
   padding: 0.3rem 0.4rem;
   font-size: 0.65rem;
@@ -357,7 +354,7 @@ html, body {
   content: '';
   background: repeating-conic-gradient(from 12deg, transparent 0 11deg, #bae6fd52 11deg 11.4deg, transparent 11.4deg 17deg);
   mask-image: radial-gradient(ellipse, transparent 27%, #000 63%, transparent 84%);
-  animation: surface-boost-streaks 1.1s ease-in both;
+  animation: surface-boost-streaks 0.97s 0.48s ease-in both;
 }
 @keyframes surface-boost-streaks {
   from { opacity: 0; transform: scale(0.7); }
@@ -492,6 +489,74 @@ html, body {
 .settings-done { margin-left: auto; padding-inline: 0.9rem; background: #8ad9ff; border-color: #8ad9ff; color: #08253b; font-weight: 700; }
 .settings-done:hover { background: #b1e7ff; }
 .settings-action:disabled { opacity: 0.5; cursor: default; }
+.tour-mode-select {
+  appearance: none;
+  min-width: 10rem;
+  min-height: 2.25rem;
+  padding-inline: 0.68rem 1.65rem;
+  border-color: #6b83c0;
+  border-radius: 0.68rem;
+  background: linear-gradient(45deg, transparent 50%, #a5c8ff 50%) right 0.85rem center / 0.28rem 0.28rem no-repeat,
+    linear-gradient(135deg, #a5c8ff 50%, transparent 50%) right 0.57rem center / 0.28rem 0.28rem no-repeat,
+    linear-gradient(145deg, #20395c, #172645);
+  font-weight: 650;
+  cursor: pointer;
+}
+.tour-mode-select:hover { border-color: #a5c8ff; }
+.tour-mode-select option { background: #14243e; color: #e5efff; }
+@supports (appearance: base-select) {
+  .tour-mode-select,
+  .tour-mode-select::picker(select) { appearance: base-select; }
+  .tour-mode-select {
+    padding-inline-end: 0.68rem;
+    background: linear-gradient(145deg, #20395c, #172645);
+  }
+  .tour-mode-select::picker-icon { color: #a5c8ff; }
+  .tour-mode-select:open::picker-icon { rotate: 180deg; }
+  .tour-mode-select::picker(select) {
+    margin-block: 0.25rem;
+    padding: 0.24rem;
+    border: 1px solid #5877aa;
+    border-radius: 0.68rem;
+    background: #101c33;
+    box-shadow: 0 10px 24px #0008;
+  }
+  .tour-mode-select option {
+    min-height: 2rem;
+    padding: 0.35rem 0.52rem;
+    border-radius: 0.4rem;
+    background: transparent;
+  }
+  .tour-mode-select option:hover,
+  .tour-mode-select option:focus-visible { background: #253e63; }
+  .tour-mode-select option:checked { color: #a5e8ff; }
+}
+.short-tour-itinerary {
+  margin: 0.4rem 0;
+  color: #c7dbf8;
+  font-size: 0.73rem;
+}
+.short-tour-itinerary summary { cursor: pointer; }
+.short-tour-itinerary ol {
+  margin: 0.35rem 0 0;
+  padding-inline-start: 1.2rem;
+  list-style: decimal;
+}
+#passport-short-tour-progress:empty { display: none; }
+#short-tour-exhibit {
+  position: fixed;
+  z-index: 39;
+  left: 50%;
+  top: 50%;
+  width: min(33rem, calc(100% - 1.5rem));
+  padding: 0.75rem;
+  transform: translate(-50%, -50%);
+  border-radius: 0.9rem;
+  background: #0b1428;
+  color: #dbeafe;
+}
+#short-tour-exhibit h2 { margin-bottom: 0.42rem; font-weight: 700; }
+#short-tour-exhibit p { margin-top: 0.45rem; font-size: 0.8rem; }
 #auto-tour-controls {
   position: fixed;
   z-index: 40;
@@ -752,22 +817,22 @@ input[type="range"].space-slider::-webkit-slider-thumb {
   outline: 2px solid #bae6fd;
   outline-offset: 2px;
 }
-#btn-land {
-  align-self: flex-start;
-}
 #btn-land,
+#btn-orbit-nearby,
 #btn-takeoff {
   font-size: 0.75rem;
 }
 .flight-dock > * {
   pointer-events: auto;
 }
-.flight-dock > .landing-slot {
+.landing-slot {
   display: flex;
-  min-block-size: 44px;
+  align-items: center;
+  block-size: 44px;
+  flex-shrink: 0;
   pointer-events: none;
 }
-#btn-land {
+:is(#btn-land, #btn-orbit-nearby) {
   pointer-events: auto;
 }
 .hud-hidden .flight-dock > #galaxy-quick-bar,

@@ -1,7 +1,8 @@
 import { audioEngine } from './audio.js';
 import {
   aimAtGalaxy, centerFlightAim, enterFreeFlight, enterGalaxyOverview, enterOrbitMode, jumpToGalaxy,
-  jumpOnSurface, landOnDestination, lookAroundSurface, orbitScannedDestination, recenterSpaceView, returnToOrbit, setFlightAim,
+  jumpOnSurface, landOnDestination, lookAroundSurface, orbitNearbyDestination, orbitScannedDestination, recenterSpaceView,
+  returnToOrbit, setFlightAim,
   startAutoTour, travelToCosmicWeb, updateSurfaceHudVisibility, warpToDestination
 } from './flight.js';
 import {
@@ -40,6 +41,7 @@ export function bindEvents() {
   flightStatus.addEventListener('focus', revealGalaxyObjectCounts);
   bindDestinationBar();
   document.getElementById('btn-land').addEventListener('click', landOnDestination);
+  document.getElementById('btn-orbit-nearby').addEventListener('click', orbitNearbyDestination);
   document.getElementById('btn-takeoff').addEventListener('click', returnToOrbit);
   document.getElementById('btn-touch-jump').addEventListener('click', () => {
     stopAutoTour();
@@ -253,6 +255,7 @@ export function bindEvents() {
     state.visitedIds = new Set([target.charted === false ? 'earth' : target.id]);
     state.landedIds.clear();
     state.tourCheckpoint = null;
+    state.shortTourCheckpoint = null;
     saveVisited();
     saveTourLog();
     updatePassportUI(warpToDestination);
