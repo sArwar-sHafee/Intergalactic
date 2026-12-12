@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Settings · ASTRALIS</title>
-  <link rel="stylesheet" href="./styles.css?v=52">
+  <link rel="stylesheet" href="./styles.css?v=68">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body class="settings-page">
@@ -51,10 +51,6 @@
           <h3 id="settings-cockpit-title">Show in cockpit</h3>
           <div class="settings-cockpit-options">
             <label class="settings-option">
-              <span>Aiming ring</span>
-              <input type="checkbox" data-display-setting="showFlightReticle" data-requires-webgl class="settings-toggle">
-            </label>
-            <label class="settings-option">
               <span>Galaxy View button</span>
               <input type="checkbox" data-display-setting="showGalaxyView" data-requires-webgl class="settings-toggle">
             </label>
@@ -63,17 +59,28 @@
               <input type="checkbox" data-display-setting="showGalaxyBar" class="settings-toggle">
             </label>
             <label class="settings-option">
-              <span>Destination bar</span>
-              <input type="checkbox" data-display-setting="showDestinationBar" class="settings-toggle">
-            </label>
-            <label class="settings-option">
               <span>Orbit and Free Fly buttons</span>
               <input type="checkbox" data-display-setting="showFlightModes" data-requires-webgl class="settings-toggle">
             </label>
             <label class="settings-option">
-              <span>Exploration counter</span>
-              <input type="checkbox" data-display-setting="showExplorationCounter" class="settings-toggle">
+              <span>Galaxy Map</span>
+              <input type="checkbox" data-display-setting="showGalaxyMap" class="settings-toggle" checked>
             </label>
+            <label class="settings-option">
+              <span>Auto Tour</span>
+              <input type="checkbox" data-display-setting="showAutoTour" data-requires-webgl class="settings-toggle" checked>
+            </label>
+            <label class="settings-option">
+              <span>Exploration Log</span>
+              <input type="checkbox" data-display-setting="showExplorationCounter" class="settings-toggle" checked>
+            </label>
+            <div class="settings-option">
+              <label for="settings-auto-tour-mode">Auto Tour start mode</label>
+              <select id="settings-auto-tour-mode" class="settings-select">
+                <option value="resume">Resume</option>
+                <option value="beginning">Start from beginning</option>
+              </select>
+            </div>
             <label class="settings-option">
               <span>Galaxy object counts</span>
               <input type="checkbox" data-display-setting="showGalaxyObjectCounts" class="settings-toggle">
@@ -119,17 +126,11 @@
       </div>
 
       <footer class="settings-footer">
-        <a href="./?open=galaxies" class="settings-action">
-          <span>Galaxy Map</span>
-        </a>
-        <a href="./?open=log" class="settings-action">
-          <span>Exploration Log</span>
-        </a>
         <button id="btn-reset-settings" type="button" class="settings-action">Reset settings</button>
         <a href="./" class="settings-action settings-done">Done</a>
       </footer>
     </form>
   </main>
-  <script type="module" src="./src/settings-page.js?v=54"></script>
+  <script type="module" src="./src/settings-page.js?v=57"></script>
 </body>
 </html>

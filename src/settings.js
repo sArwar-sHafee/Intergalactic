@@ -10,13 +10,15 @@ import { mobileCockpit, preferences, resetPreferences, savePreferences, state } 
 const cockpitControls = {
   showGalaxyView: 'btn-galaxy-overview',
   showGalaxyBar: 'galaxy-quick-bar',
+  showGalaxyMap: 'btn-galaxy-map',
+  showAutoTour: 'btn-tour-toggle',
   showScienceTour: 'btn-science-tour',
   showDestinationBar: 'destination-bar',
   showExplorationCounter: 'btn-passport',
   showScannerControls: 'scanner-controls'
 };
 
-export function bindSettings(openExplorationLog) {
+export function bindSettings() {
   const dialog = document.getElementById('settings-dialog');
   const speed = document.getElementById('quick-flight-speed');
   const speedValue = document.getElementById('quick-flight-speed-value');
@@ -29,12 +31,22 @@ export function bindSettings(openExplorationLog) {
 
   const audio = document.getElementById('settings-audio');
   const simulatedObjects = document.getElementById('settings-simulated-objects');
+  const autoTourMode = document.getElementById('settings-auto-tour-mode');
   simulatedObjects.disabled = !webglAvailable;
+  const displayOptions = dialog.querySelectorAll('[data-display-setting]');
+  for (const option of displayOptions) {
+    option.disabled = option.hasAttribute('data-requires-webgl') && !webglAvailable;
+    option.addEventListener('change', () => {
+      preferences[option.dataset.displaySetting] = option.checked;
+      syncControls();
+      savePreferences();
+    });
+  }
 
   function syncControls() {
     for (const [setting, id] of Object.entries(cockpitControls)) {
       document.getElementById(id).hidden = !preferences[setting] ||
-        (!webglAvailable && (setting === 'showGalaxyView' || setting === 'showScannerControls'));
+        (!webglAvailable && (setting === 'showGalaxyView' || setting === 'showAutoTour' || setting === 'showScannerControls'));
     }
     if (preferences.showGalaxyBar) revealActiveGalaxyChip();
     if (preferences.showDestinationBar) updateDockUI();
@@ -51,6 +63,10 @@ export function bindSettings(openExplorationLog) {
     updateSpeedLabel(multiplier);
     audio.checked = preferences.audioEnabled;
     simulatedObjects.checked = preferences.showSimulatedObjects;
+    autoTourMode.value = preferences.autoTourStartMode;
+    for (const option of displayOptions) {
+      option.checked = preferences[option.dataset.displaySetting];
+    }
   }
 
   function openSettings() {
@@ -99,9 +115,9 @@ export function bindSettings(openExplorationLog) {
     if (webglAvailable && state.flightMode !== 'orbit' && state.flightMode !== 'surface') enterOrbitMode();
     syncControls();
   });
-  document.getElementById('btn-settings-passport').addEventListener('click', () => {
-    dialog.close();
-    openExplorationLog();
+  autoTourMode.addEventListener('change', () => {
+    preferences.autoTourStartMode = autoTourMode.value;
+    savePreferences();
   });
   syncControls();
   return dialog;

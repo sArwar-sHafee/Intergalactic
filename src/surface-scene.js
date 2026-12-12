@@ -248,7 +248,8 @@ export function createSurfaceScene(destination, profile, parent, aspect, reduced
     uHaze: { value: color(profile.haze) }
   };
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(60, aspect(), 0.15, 850);
+  const surfaceFov = 60;
+  const camera = new THREE.PerspectiveCamera(surfaceFov, aspect(), 0.15, 850);
   const hostSize = parent ? Math.min(0.14, Math.max(0.036, parent.radius / destination.radius * 0.01)) : 0;
   const sky = new THREE.Mesh(new THREE.SphereGeometry(690, 36, 22), new THREE.ShaderMaterial({
     vertexShader: skyVertex, fragmentShader: skyFragment, side: THREE.BackSide, depthWrite: false,
@@ -292,8 +293,8 @@ export function createSurfaceScene(destination, profile, parent, aspect, reduced
   let jumpHeight = 0;
   let jumpVelocity = 0;
   let heightAdjustment = 0;
-  function updateCamera() {
-    const height = eyeHeight + 9 * descent ** 2 + jumpHeight + heightAdjustment;
+  function updateCamera(ascent = 0) {
+    const height = eyeHeight + 9 * descent ** 2 + jumpHeight + heightAdjustment + 130 * ascent;
     camera.position.set(position.x, siteFloor(position.x, position.z) + height, position.z);
     camera.quaternion.setFromEuler(direction);
     sky.position.copy(camera.position);
@@ -317,10 +318,11 @@ export function createSurfaceScene(destination, profile, parent, aspect, reduced
 
   return {
     lookWithPointer,
+    turn: (yaw) => look(yaw, 0),
     jump() {
       if (descent === 0 && jumpHeight === 0 && jumpVelocity === 0) jumpVelocity = jumpSpeed;
     },
-    render(renderer, dt, keys, heldControls, mouseLookX) {
+    render(renderer, dt, keys, heldControls, mouseLookX, ascent = 0) {
       if (mouseLookX === null) pendingMouseLook.set(0, 0);
       const mouseBlend = reducedMotion.matches ? 1 : -Math.expm1(-mouseLookResponse * dt);
       const edgePosition = mouseLookX ?? 0;
@@ -351,11 +353,13 @@ export function createSurfaceScene(destination, profile, parent, aspect, reduced
       }
       if (!reducedMotion.matches) uniforms.uTime.value += dt;
       const viewportAspect = aspect();
-      if (camera.aspect !== viewportAspect) {
+      const fov = surfaceFov + 26 * ascent;
+      if (camera.aspect !== viewportAspect || camera.fov !== fov) {
         camera.aspect = viewportAspect;
+        camera.fov = fov;
         camera.updateProjectionMatrix();
       }
-      updateCamera();
+      updateCamera(ascent);
       renderer.render(scene, camera);
       return descent === 0;
     },

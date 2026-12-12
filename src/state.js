@@ -5,6 +5,7 @@ export const mobileCockpit = window.matchMedia('(max-width: 680px), (hover: none
 const chartedDestinationsById = new Map(ALL_DESTINATIONS.map((destination) => [destination.id, destination]));
 let localDestinationsById = new Map();
 const lastVisitKey = 'astralis_last_visit_v1';
+const tourLogKey = 'astralis_tour_log_v1';
 
 const preferencesKey = 'astralis_preferences_v1';
 const defaultPreferences = {
@@ -15,10 +16,13 @@ const defaultPreferences = {
   showFlightReticle: false,
   showGalaxyView: false,
   showGalaxyBar: false,
+  showGalaxyMap: true,
+  showAutoTour: true,
+  autoTourStartMode: 'resume',
   showScienceTour: false,
-  showDestinationBar: mobileCockpit.matches,
+  showDestinationBar: true,
   showFlightModes: false,
-  showExplorationCounter: false,
+  showExplorationCounter: true,
   showGalaxyObjectCounts: false,
   showFreeFlyHelm: false,
   showMobileController: true,
@@ -33,6 +37,7 @@ try {
   const saved = JSON.parse(localStorage.getItem(preferencesKey));
   if (saved?.startupMode === 'orbit' || saved?.startupMode === 'free') preferences.startupMode = saved.startupMode;
   if (saved?.milkyWayMusic === 'cinematic') preferences.milkyWayMusic = saved.milkyWayMusic;
+  if (saved?.autoTourStartMode === 'beginning') preferences.autoTourStartMode = 'beginning';
   const speed = saved?.speedMultiplier;
   if (Number.isFinite(speed) && speed >= 0.25 && speed <= 3) {
     preferences.warpSpeedMultiplier = Math.round(speed * 4) / 4;
@@ -65,8 +70,9 @@ export const state = {
   telemetryOpen: !mobileCockpit.matches,
   cinematicTelemetryOpen: true,
   autoTour: false,
-  autoTourTimer: 0,
+  tourCheckpoint: null,
   visitedIds: new Set(['earth']),
+  landedIds: new Set(),
   lastVisit: null,
   orbitYaw: 0.65,
   orbitPitch: 0.22,
@@ -107,6 +113,25 @@ try {
   }
 } catch (e) {}
 
+try {
+  const log = JSON.parse(localStorage.getItem(tourLogKey));
+  if (Array.isArray(log?.landedIds)) {
+    for (const id of log.landedIds) {
+      if (!chartedDestinationsById.has(id)) continue;
+      state.landedIds.add(id);
+      state.visitedIds.add(id);
+    }
+  }
+  if (log?.checkpoint?.complete === true) {
+    state.tourCheckpoint = { complete: true };
+  } else if (chartedDestinationsById.has(log?.checkpoint?.destinationId)) {
+    const startId = chartedDestinationsById.has(log.checkpoint.startId)
+      ? log.checkpoint.startId : 'earth';
+    state.tourCheckpoint = { destinationId: log.checkpoint.destinationId, startId };
+  }
+  if (state.tourCheckpoint && log.checkpoint.phase === 'cosmic-web') state.tourCheckpoint.phase = 'cosmic-web';
+} catch (e) {}
+
 const mostRecentCharted = chartedDestinationsById.get(Array.from(state.visitedIds).at(-1));
 state.lastVisit = { id: mostRecentCharted.id, galaxyId: mostRecentCharted.galaxyId, position: mostRecentCharted.pos };
 try {
@@ -130,6 +155,15 @@ export function saveVisited() {
   } catch (e) {}
 }
 
+export function saveTourLog() {
+  try {
+    localStorage.setItem(tourLogKey, JSON.stringify({
+      landedIds: Array.from(state.landedIds),
+      checkpoint: state.tourCheckpoint
+    }));
+  } catch (e) {}
+}
+
 export function getCurrentGalaxy() {
   return GALAXIES.find((g) => g.id === state.currentGalaxyId) || GALAXIES[0];
 }
@@ -140,8 +174,4 @@ export function getDestination(id) {
 
 export function setLocalDestinations(destinations) {
   localDestinationsById = new Map(destinations.map((destination) => [destination.id, destination]));
-}
-
-export function getObservedDestinations() {
-  return Array.from(localDestinationsById.values()).filter((destination) => destination.observed);
 }

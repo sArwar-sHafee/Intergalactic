@@ -103,6 +103,17 @@ export function getGalaxyCenterInFrame(galaxyId, targetId, center = new THREE.Ve
   return convertGalaxyPosition(targetId, galaxyId, origin, center);
 }
 
+export function getCosmicWebView(galaxyId) {
+  const homeId = GALAXIES[0].id;
+  const direction = frames.get(galaxyId).center.clone();
+  if (direction.lengthSq() === 0) direction.set(1, 0.65, 1);
+  const position = direction.setLength(boundaryRadius - 10);
+  return {
+    position: convertGalaxyPosition(homeId, galaxyId, position, new THREE.Vector3()),
+    target: getGalaxyCenterInFrame(galaxyId, homeId)
+  };
+}
+
 export function convertGalaxyPosition(fromId, toId, position, output) {
   const from = frames.get(fromId), to = frames.get(toId);
   return output.copy(position).applyQuaternion(from.rotation).add(from.center).sub(to.center)

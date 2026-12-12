@@ -130,13 +130,12 @@ export function getDestinationPosition(destination) {
 }
 
 export function getActiveDestinations() {
-  return activeDestinations;
+  return webglAvailable ? activeDestinations : getCurrentGalaxy().destinations;
 }
 
 export function getGalaxyObjectCounts() {
   const counts = new Map(simulatedSystems?.visible ? simulatedObjectCounts : []);
-  const destinations = webglAvailable ? activeDestinations : getCurrentGalaxy().destinations;
-  for (const destination of destinations) {
+  for (const destination of getActiveDestinations()) {
     const category = getObjectCategory(destination.kind);
     if (category) counts.set(category, (counts.get(category) ?? 0) + 1);
   }

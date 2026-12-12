@@ -24,29 +24,29 @@
         "./src/cosmic-web.js": "./src/cosmic-web.js?v=51.3",
         "./src/destination-details.js": "./src/destination-details.js?v=51",
         "./src/destination-meshes.js": "./src/destination-meshes.js?v=51",
-        "./src/flight.js": "./src/flight.js?v=56",
+        "./src/flight.js": "./src/flight.js?v=62",
         "./src/galaxy-light.js": "./src/galaxy-light.js?v=51.1",
         "./src/galaxy-shape.js": "./src/galaxy-shape.js?v=50.3",
         "./src/asteroids.js": "./src/asteroids.js?v=50.18",
-        "./src/input.js": "./src/input.js?v=58",
-        "./src/interface.js": "./src/interface.js?v=56",
+        "./src/input.js": "./src/input.js?v=67",
+        "./src/interface.js": "./src/interface.js?v=64",
         "./src/local-destinations.js": "./src/local-destinations.js?v=51",
-        "./src/scene.js": "./src/scene.js?v=62",
-        "./src/settings.js": "./src/settings.js?v=60",
+        "./src/scene.js": "./src/scene.js?v=63",
+        "./src/settings.js": "./src/settings.js?v=64",
         "./src/space-assets.js": "./src/space-assets.js?v=50.18",
         "./src/starfield.js": "./src/starfield.js?v=50.3",
-        "./src/state.js": "./src/state.js?v=54",
+        "./src/state.js": "./src/state.js?v=59",
         "./src/survey-systems.js": "./src/survey-systems.js?v=50.22",
         "./src/surface-profiles.js": "./src/surface-profiles.js?v=51.6",
         "./src/surface-scanner.js": "./src/surface-scanner.js?v=54",
-        "./src/surface-scene.js": "./src/surface-scene.js?v=53",
+        "./src/surface-scene.js": "./src/surface-scene.js?v=55",
         "./src/surface-shaders.js": "./src/surface-shaders.js?v=51.6",
         "./src/text-stream.js": "./src/text-stream.js?v=50.17",
-        "./src/universe.js": "./src/universe.js?v=51.3"
+        "./src/universe.js": "./src/universe.js?v=51.4"
       }
     }
   </script>
-  <link rel="stylesheet" href="./styles.css?v=61" />
+  <link rel="stylesheet" href="./styles.css?v=72" />
 </head>
 <body class="antialiased selection:bg-sky-500/30">
   <!-- 3D Viewport -->
@@ -116,19 +116,19 @@
         <dl class="guide-controls guide-mouse">
           <dt>Orbit</dt><dd>Click and drag the sky. Scroll to zoom.</dd>
           <dt>Free Fly</dt><dd>Move the mouse to aim, or drag to steer. Use W A S D to fly and Shift to boost.</dd>
-          <dt>Lock on</dt><dd>Double-click a nearby object to orbit it. Press Space to face your last stop.</dd>
+          <dt>Lock on</dt><dd>Double-click a visible object to enter orbit. The first click locks onto moving targets. Press Space to face your last stop.</dd>
         </dl>
         <dl class="guide-controls guide-touch">
           <dt>Orbit</dt><dd>Drag to look around and pinch to zoom.</dd>
           <dt>Free Fly</dt><dd>Drag to steer. Hold Boost to fly forward or the back arrow to reverse. Tap Focus to face your last stop.</dd>
-          <dt>Travel</dt><dd>Tap a destination in the bottom strip. Double-tap a visible planet to enter its orbit.</dd>
+          <dt>Travel</dt><dd>Swipe the destination list to find an object, then tap it. Double-tap a visible object to enter its orbit.</dd>
         </dl>
         <details>
           <summary>Cockpit buttons and shortcuts</summary>
           <dl class="guide-controls">
             <dt>Land / Return</dt><dd>Explore a surface or cloud layer, then return to orbit.</dd>
             <dt class="desktop-flight-mode">Orbit / Free Fly</dt><dd class="desktop-flight-mode">Switch between following a destination and piloting the ship.</dd>
-            <dt>Scanner</dt><dd>Read the selected object’s details. Optional scanner controls add zoom, reset and Auto Tour.</dd>
+            <dt>Scanner</dt><dd>Read the selected object’s details. Optional scanner controls add zoom and camera reset.</dd>
             <dt>Galaxy View / Map</dt><dd>Zoom out around your galaxy or choose another from Settings.</dd>
             <dt>Tour / Log</dt><dd>Browse the science stops or review your discoveries.</dd>
             <dt>Cinematic View</dt><dd>Use the eye button or H for a clear view. Mobile flight controls stay available.</dd>
@@ -138,62 +138,71 @@
         </details>
       </aside>
 
-      <!-- Left: Free-Flight Pilot Pad (visible in Free-Flight mode) -->
-      <aside id="free-flight-panel" hidden class="hud-layer hud-fade pointer-events-auto glass-panel rounded-2xl p-3.5 w-56 sm:w-60 self-end mb-1 border-emerald-400/30">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
-            <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
-            Free Fly Helm
-          </span>
-          <span class="mouse-control-key text-[10px] text-slate-400">WASD · Z/X roll</span>
+      <div class="cockpit-left">
+        <!-- Destination List for Current Galaxy -->
+        <div id="destination-bar" hidden class="hud-fade">
+          <div id="destination-dock" class="no-scrollbar" role="navigation" aria-label="Celestial Destinations">
+            <!-- Populated dynamically -->
+          </div>
         </div>
 
-        <!-- On-Screen Directional Thrusters -->
-        <div id="flight-directions" class="grid grid-cols-3 gap-1.5 mb-2.5">
-          <button data-thrust="down" type="button" class="thrust-btn glass-pill rounded-lg py-2 text-[11px] font-medium text-slate-300 flex flex-col items-center justify-center cursor-pointer" title="Descend (Q)">
-            <span class="mouse-control-key">Q</span>
-            <span class="text-[9px] text-slate-400">Down</span>
-          </button>
-          <button data-thrust="forward" type="button" class="thrust-btn glass-pill rounded-lg py-2 text-xs font-semibold text-emerald-300 flex flex-col items-center justify-center cursor-pointer" title="Forward (W or ↑)">
-            <i data-lucide="chevron-up" class="w-4 h-4"></i>
-          </button>
-          <button data-thrust="up" type="button" class="thrust-btn glass-pill rounded-lg py-2 text-[11px] font-medium text-slate-300 flex flex-col items-center justify-center cursor-pointer" title="Ascend (E)">
-            <span class="mouse-control-key">E</span>
-            <span class="text-[9px] text-slate-400">Up</span>
-          </button>
-          <button data-thrust="left" type="button" class="thrust-btn glass-pill rounded-lg py-2 text-xs font-semibold text-emerald-300 flex items-center justify-center cursor-pointer" title="Strafe Left (A or ←)">
-            <i data-lucide="chevron-left" class="w-4 h-4"></i>
-          </button>
-          <button data-thrust="backward" type="button" class="thrust-btn glass-pill rounded-lg py-2 text-xs font-semibold text-emerald-300 flex items-center justify-center cursor-pointer" title="Reverse (S or ↓)">
-            <i data-lucide="chevron-down" class="w-4 h-4"></i>
-          </button>
-          <button data-thrust="right" type="button" class="thrust-btn glass-pill rounded-lg py-2 text-xs font-semibold text-emerald-300 flex items-center justify-center cursor-pointer" title="Strafe Right (D or →)">
-            <i data-lucide="chevron-right" class="w-4 h-4"></i>
-          </button>
-        </div>
+        <!-- Left: Free-Flight Pilot Pad (visible in Free-Flight mode) -->
+        <aside id="free-flight-panel" hidden class="hud-layer hud-fade pointer-events-auto glass-panel rounded-2xl p-3.5 w-56 sm:w-60 self-end mb-1 border-emerald-400/30">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+              <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
+              Free Fly Helm
+            </span>
+            <span class="mouse-control-key text-[10px] text-slate-400">WASD · Z/X roll</span>
+          </div>
 
-        <button id="btn-boost-hold" type="button" class="w-full py-2 rounded-xl bg-gradient-to-r from-emerald-500/30 to-sky-500/30 hover:from-emerald-500/45 hover:to-sky-500/45 border border-emerald-400/45 text-xs font-semibold text-emerald-100 flex items-center justify-center gap-1.5 transition-all cursor-pointer">
-          <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-300"></i>
-          <span>Boost<span class="mouse-control-key"> (Shift)</span></span>
-        </button>
+          <!-- On-Screen Directional Thrusters -->
+          <div id="flight-directions" class="grid grid-cols-3 gap-1.5 mb-2.5">
+            <button data-thrust="down" type="button" class="thrust-btn glass-pill rounded-lg py-2 text-[11px] font-medium text-slate-300 flex flex-col items-center justify-center cursor-pointer" title="Descend (Q)">
+              <span class="mouse-control-key">Q</span>
+              <span class="text-[9px] text-slate-400">Down</span>
+            </button>
+            <button data-thrust="forward" type="button" class="thrust-btn glass-pill rounded-lg py-2 text-xs font-semibold text-emerald-300 flex flex-col items-center justify-center cursor-pointer" title="Forward (W or ↑)">
+              <i data-lucide="chevron-up" class="w-4 h-4"></i>
+            </button>
+            <button data-thrust="up" type="button" class="thrust-btn glass-pill rounded-lg py-2 text-[11px] font-medium text-slate-300 flex flex-col items-center justify-center cursor-pointer" title="Ascend (E)">
+              <span class="mouse-control-key">E</span>
+              <span class="text-[9px] text-slate-400">Up</span>
+            </button>
+            <button data-thrust="left" type="button" class="thrust-btn glass-pill rounded-lg py-2 text-xs font-semibold text-emerald-300 flex items-center justify-center cursor-pointer" title="Strafe Left (A or ←)">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <button data-thrust="backward" type="button" class="thrust-btn glass-pill rounded-lg py-2 text-xs font-semibold text-emerald-300 flex items-center justify-center cursor-pointer" title="Reverse (S or ↓)">
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </button>
+            <button data-thrust="right" type="button" class="thrust-btn glass-pill rounded-lg py-2 text-xs font-semibold text-emerald-300 flex items-center justify-center cursor-pointer" title="Strafe Right (D or →)">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
 
-        <button id="btn-touch-reverse" data-thrust="backward" type="button" class="mobile-only thrust-btn surface-action" aria-label="Reverse">
-          <i data-lucide="arrow-down" aria-hidden="true"></i>
-        </button>
-        <div id="mobile-aim-label" class="mobile-only destination-hover-label" hidden>
-          <span class="destination-hover-width" aria-hidden="true"></span>
-          <span class="destination-hover-text"></span>
-        </div>
+          <button id="btn-boost-hold" type="button" class="w-full py-2 rounded-xl bg-gradient-to-r from-emerald-500/30 to-sky-500/30 hover:from-emerald-500/45 hover:to-sky-500/45 border border-emerald-400/45 text-xs font-semibold text-emerald-100 flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+            <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-300"></i>
+            <span>Boost<span class="mouse-control-key"> (Shift)</span></span>
+          </button>
 
-        <button id="btn-touch-space" type="button" class="mobile-only surface-action" aria-label="Focus on the last visited object">Focus</button>
-        <div class="mt-2.5 pt-2 border-t border-slate-700/50 flex items-center justify-between text-[11px]">
-          <span class="text-slate-400">Nearest Object:</span>
-          <button id="btn-lock-nearest" type="button" class="text-sky-300 hover:text-sky-200 font-medium underline decoration-sky-500/40 cursor-pointer">Earth</button>
-        </div>
-        <button id="btn-aim-galaxy" type="button" class="mt-2 w-full glass-pill rounded-lg px-2 py-1.5 text-left text-[11px] text-purple-200 cursor-pointer" title="Point the ship toward the next galaxy (G)">
-          <span id="galaxy-course-label">Aim at another galaxy</span>
-        </button>
-      </aside>
+          <button id="btn-touch-reverse" data-thrust="backward" type="button" class="mobile-only thrust-btn surface-action" aria-label="Reverse">
+            <i data-lucide="arrow-down" aria-hidden="true"></i>
+          </button>
+          <div id="mobile-aim-label" class="mobile-only destination-hover-label" hidden>
+            <span class="destination-hover-width" aria-hidden="true"></span>
+            <span class="destination-hover-text"></span>
+          </div>
+
+          <button id="btn-touch-space" type="button" class="mobile-only surface-action" aria-label="Focus on the last visited object">Focus</button>
+          <div class="mt-2.5 pt-2 border-t border-slate-700/50 flex items-center justify-between text-[11px]">
+            <span class="text-slate-400">Nearest Object:</span>
+            <button id="btn-lock-nearest" type="button" class="text-sky-300 hover:text-sky-200 font-medium underline decoration-sky-500/40 cursor-pointer">Earth</button>
+          </div>
+          <button id="btn-aim-galaxy" type="button" class="mt-2 w-full glass-pill rounded-lg px-2 py-1.5 text-left text-[11px] text-purple-200 cursor-pointer" title="Point the ship toward the next galaxy (G)">
+            <span id="galaxy-course-label">Aim at another galaxy</span>
+          </button>
+        </aside>
+      </div>
 
       <!-- Spacer -->
       <div class="flex-1"></div>
@@ -281,41 +290,22 @@
                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
               </button>
             </div>
-            <button id="btn-tour-toggle" type="button" class="px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/35 text-xs font-medium text-sky-200 flex items-center gap-1.5 transition-all cursor-pointer">
-              <i id="icon-tour-play" data-lucide="play" class="w-3.5 h-3.5"></i>
-              <i id="icon-tour-pause" data-lucide="pause" class="w-3.5 h-3.5 hidden"></i>
-              <span id="tour-btn-label">Auto Tour</span>
-            </button>
           </div>
         </div>
       </aside>
     </div>
 
-    <!-- BOTTOM DESTINATION & GALAXY WARP DOCK -->
+    <!-- BOTTOM COCKPIT CONTROLS -->
     <footer class="flight-dock flex flex-col gap-2">
       <button id="btn-land" type="button" hidden class="surface-action" aria-controls="surface-hud">
         <i data-lucide="arrow-down-to-line" aria-hidden="true"></i>
-        <span id="landing-action">Land on surface</span>
+        <span>Land</span>
       </button>
       <!-- Quick Galaxy Switcher Strip -->
       <div id="galaxy-quick-bar" hidden class="flex w-full items-center gap-1.5 min-w-0 overflow-x-auto no-scrollbar" role="navigation" aria-label="Quick Galaxy Selection">
         <!-- Populated dynamically -->
       </div>
 
-      <!-- Destination Strip for Current Galaxy -->
-      <div id="destination-bar" hidden class="glass-panel rounded-2xl p-1.5 sm:p-2 flex items-center gap-1.5">
-        <button id="btn-prev-dest" type="button" title="Previous Object ([)" aria-label="Previous Object" class="glass-pill rounded-xl p-2 text-slate-300 hover:text-white shrink-0 cursor-pointer">
-          <i data-lucide="chevron-left" class="w-4 h-4"></i>
-        </button>
-
-        <div id="destination-dock" class="flex-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 px-0.5" role="navigation" aria-label="Celestial Destinations">
-          <!-- Populated dynamically -->
-        </div>
-
-        <button id="btn-next-dest" type="button" title="Next Object (])" aria-label="Next Object" class="glass-pill rounded-xl p-2 text-slate-300 hover:text-white shrink-0 cursor-pointer">
-          <i data-lucide="chevron-right" class="w-4 h-4"></i>
-        </button>
-      </div>
       <div id="cockpit-actions" class="view-actions hud-layer hud-fade flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
         <button id="btn-science-tour" type="button" hidden aria-haspopup="dialog" aria-controls="science-tour" class="glass-pill rounded-xl px-2.5 py-2 text-xs font-medium text-sky-100 flex items-center gap-1.5 cursor-pointer">
           <i data-lucide="telescope" class="w-4 h-4" aria-hidden="true"></i>
@@ -339,10 +329,15 @@
           </button>
         </div>
 
-        <!-- Exploration Progress Pill -->
-        <button id="btn-passport" type="button" hidden title="Exploration Log" class="flex glass-pill rounded-xl px-3 py-2 text-xs font-medium text-slate-200 items-center gap-2 cursor-pointer">
-          <i data-lucide="compass" class="w-3.5 h-3.5 text-amber-400"></i>
-          <span id="passport-counter"></span>
+        <button id="btn-galaxy-map" type="button" hidden title="Galaxy Map" aria-label="Galaxy Map" aria-haspopup="dialog" aria-controls="galaxy-modal" class="cockpit-icon glass-pill">
+          <i data-lucide="telescope" aria-hidden="true"></i>
+        </button>
+        <button id="btn-tour-toggle" type="button" hidden title="Auto Tour" aria-label="Auto Tour" class="cockpit-icon glass-pill">
+          <i id="icon-tour-play" data-lucide="route" aria-hidden="true"></i>
+          <i id="icon-tour-pause" data-lucide="square" aria-hidden="true" class="hidden"></i>
+        </button>
+        <button id="btn-passport" type="button" hidden title="Exploration Log" aria-label="Exploration Log" aria-haspopup="dialog" aria-controls="passport-modal" class="cockpit-icon glass-pill">
+          <i data-lucide="book-open" aria-hidden="true"></i>
         </button>
 
         <button id="btn-settings" type="button" title="Settings" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings-dialog" class="glass-pill rounded-xl px-2.5 py-2 text-xs font-medium text-sky-200 flex items-center gap-1.5 cursor-pointer">
@@ -356,8 +351,8 @@
         </button>
 
         <!-- Cinematic View Toggle -->
-        <button id="btn-hide-hud" type="button" title="Cinematic View (H)" aria-label="Cinematic View" class="glass-pill rounded-xl p-2 text-slate-300 hover:text-white cursor-pointer">
-          <i data-lucide="eye-off" class="w-4 h-4"></i>
+        <button id="btn-hide-hud" type="button" title="Cinematic View (H)" aria-label="Cinematic View" class="glass-pill cinematic-trigger">
+          <i data-lucide="scan" aria-hidden="true"></i>
         </button>
       </div>
     </footer>
@@ -404,13 +399,13 @@
       </button>
       <div id="surface-cockpit-actions" class="flex gap-1.5" role="group" aria-label="Surface cockpit controls">
         <button id="btn-surface-settings" class="surface-action" type="button" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings-dialog" title="Settings"><i data-lucide="settings-2" aria-hidden="true"></i></button>
-        <button id="btn-surface-cinematic" class="surface-action" type="button" aria-label="Cinematic View" title="Cinematic View"><i data-lucide="eye-off" aria-hidden="true"></i></button>
+        <button id="btn-surface-cinematic" class="surface-action cinematic-trigger" type="button" aria-label="Cinematic View" title="Cinematic View (H)"><i data-lucide="scan" aria-hidden="true"></i></button>
       </div>
     </div>
     <div class="surface-controls">
-      <button id="btn-takeoff" type="button" class="surface-action">
+      <button id="btn-takeoff" type="button" class="surface-action" title="Return to orbit">
         <i data-lucide="arrow-up-to-line" aria-hidden="true"></i>
-        <span>Return to orbit</span>
+        <span>Return</span>
       </button>
       <div id="surface-adjustments" class="surface-adjustments" role="group" aria-label="Surface camera controls" hidden>
         <div class="surface-touch-controls" role="group" aria-label="Move on the surface">
@@ -461,13 +456,44 @@
         <span>Show simulated objects</span>
         <input id="settings-simulated-objects" type="checkbox" class="settings-toggle">
       </label>
+      <label class="settings-option">
+        <span>Aiming ring</span>
+        <input type="checkbox" data-display-setting="showFlightReticle" data-requires-webgl class="settings-toggle">
+      </label>
+      <label class="settings-option">
+        <span>Destination bar</span>
+        <input type="checkbox" data-display-setting="showDestinationBar" class="settings-toggle" checked>
+      </label>
+      <label class="settings-option">
+        <span>Galaxy Map</span>
+        <input type="checkbox" data-display-setting="showGalaxyMap" class="settings-toggle" checked>
+      </label>
+      <label class="settings-option">
+        <span>Auto Tour</span>
+        <input type="checkbox" data-display-setting="showAutoTour" data-requires-webgl class="settings-toggle" checked>
+      </label>
+      <label class="settings-option">
+        <span>Exploration Log</span>
+        <input type="checkbox" data-display-setting="showExplorationCounter" class="settings-toggle" checked>
+      </label>
+      <div class="settings-option">
+        <label for="settings-auto-tour-mode">Auto Tour start mode</label>
+        <select id="settings-auto-tour-mode" class="settings-select">
+          <option value="resume">Resume</option>
+          <option value="beginning">Start from beginning</option>
+        </select>
+      </div>
       <footer class="settings-footer">
-        <button id="btn-settings-passport" type="button" class="settings-action">Exploration Log</button>
         <button id="btn-reset-settings" type="button" class="settings-action">Reset settings</button>
         <button type="submit" class="settings-action settings-done">Done</button>
       </footer>
     </form>
   </dialog>
+
+  <div id="auto-tour-controls" class="glass-panel" hidden>
+    <span id="auto-tour-progress" role="status"></span>
+    <button id="btn-stop-auto-tour" type="button" class="settings-action">Stop Auto Tour</button>
+  </div>
 
   <dialog id="science-tour" class="tour-dialog" aria-labelledby="tour-title">
     <header class="tour-header">
@@ -526,10 +552,6 @@
       <div class="mb-3 shrink-0">
         <label for="galaxy-search" class="sr-only">Search galaxies by name, structure, or physics</label>
         <input id="galaxy-search" type="search" autocomplete="off" placeholder="Search by name, structure, or physics" class="w-full px-3 py-2 rounded-lg border border-slate-700 bg-slate-950 text-sm text-white">
-        <label id="galaxy-course-option" class="mt-3 flex items-center gap-2 text-sm text-slate-200">
-          <input id="galaxy-map-course" type="checkbox" class="accent-purple-400">
-          Set a Free Fly course
-        </label>
         <p id="galaxy-map-count" class="mt-2 text-xs text-slate-400" aria-live="polite"></p>
       </div>
       <div id="galaxy-modal-grid" class="grid grid-cols-1 sm:grid-cols-2 auto-rows-max gap-3 mb-4 min-h-0 overflow-y-auto overscroll-contain pr-1">
@@ -555,6 +577,7 @@
         </button>
       </div>
       <p id="passport-summary" class="text-xs text-slate-400 mb-3"></p>
+      <p id="passport-tour-progress" class="text-xs text-slate-400 mb-3"></p>
       <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mb-4">
         <div id="passport-bar" class="h-full bg-gradient-to-r from-sky-400 via-indigo-500 to-purple-500 transition-all duration-500" style="width: 4%;"></div>
       </div>

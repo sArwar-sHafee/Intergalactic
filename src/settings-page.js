@@ -1,9 +1,10 @@
-import { mobileCockpit, preferences, resetPreferences, savePreferences } from './state.js?v=54';
+import { mobileCockpit, preferences, resetPreferences, savePreferences } from './state.js?v=59';
 
 const mode = document.getElementById('settings-flight-mode');
 const speed = document.getElementById('warp-speed-slider');
 const audio = document.getElementById('settings-audio');
 const music = document.getElementById('settings-milky-way-music');
+const autoTourMode = document.getElementById('settings-auto-tour-mode');
 const displaySettings = document.querySelectorAll('[data-display-setting]');
 
 function syncForm() {
@@ -13,6 +14,7 @@ function syncForm() {
   document.getElementById('warp-speed-readout').value = preferences.warpSpeedMultiplier.toFixed(2) + '×';
   audio.checked = preferences.audioEnabled;
   music.value = preferences.milkyWayMusic;
+  autoTourMode.value = preferences.autoTourStartMode;
   for (const checkbox of displaySettings) {
     const setting = checkbox.dataset.displaySetting;
     checkbox.disabled = mobileCockpit.matches && setting === 'showFlightModes';
@@ -37,6 +39,10 @@ audio.addEventListener('change', () => {
 });
 music.addEventListener('change', () => {
   preferences.milkyWayMusic = music.value;
+  savePreferences();
+});
+autoTourMode.addEventListener('change', () => {
+  preferences.autoTourStartMode = autoTourMode.value;
   savePreferences();
 });
 for (const checkbox of displaySettings) {
