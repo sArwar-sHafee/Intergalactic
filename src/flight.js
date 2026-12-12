@@ -165,6 +165,7 @@ function finishLanding(target, profile, tour) {
   };
   setScannerTarget(null);
   state.flightMode = 'surface';
+  audioEngine.setSurfaceSoundtrack(target, profile);
   updateFirstFlightGuide();
   state.keys = {};
   state.surfaceKeys = {};
@@ -216,6 +217,7 @@ function finishReturnToOrbit(tour) {
   clearTimeout(surfaceStatusTimer);
   hideSurfaceScanner();
   state.flightMode = 'orbit';
+  audioEngine.setSoundtrack(state.currentGalaxyId);
   state.lastInteractionTime = Date.now();
   state.keys = {};
   state.surfaceKeys = {};

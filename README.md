@@ -72,6 +72,8 @@ The Sun’s descent shows modeled granulation and sunspots. [Inouye Solar Telesc
 
 Space audio starts after your first click, tap, or key press. In Settings, choose **Warm ambient** or **Cinematic ambient** for the Milky Way, or turn off **Space audio**. The tracks crossfade as you enter a galaxy or travel into intergalactic space. The Milky Way and intergalactic tracks are original compositions. M87 uses the intergalactic track. The other mixes combine original synth layers with excerpts from licensed recordings. [Soundtrack credits](./assets/audio/credits.html)
 
+Landings and simulated descents crossfade to a distinct ambient score for each destination. Earth has synthesized birdsong and wind, icy worlds have soft bells, and stars and volcanic worlds have low, warm pulses. Ocean worlds, cloud decks, rocky bodies, and pulsars have their own musical palettes. Returning to orbit crossfades back to the galaxy soundtrack. The **Space audio** setting controls both.
+
 Rebuild the two Milky Way loops with `python3 scripts/build_soundtracks.py --milky-way-only` using NumPy and FFmpeg. To rebuild the full set, run `python3 scripts/build_soundtracks.py /path/to/recordings` with Node.js and MP3 copies of the six source titles named in the credits.
 
 ## How it works
