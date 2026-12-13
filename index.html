@@ -29,33 +29,33 @@
         "./src/cosmic-web.js": "./src/cosmic-web.js?v=51.3",
         "./src/destination-details.js": "./src/destination-details.js?v=51",
         "./src/destination-meshes.js": "./src/destination-meshes.js?v=51",
-        "./src/flight.js": "./src/flight.js?v=70",
+        "./src/flight.js": "./src/flight.js?v=73",
         "./src/galaxy-light.js": "./src/galaxy-light.js?v=51.3",
         "./src/galaxy-shape.js": "./src/galaxy-shape.js?v=50.3",
         "./src/science-tour-visuals.js": "./src/science-tour-visuals.js?v=1",
         "./src/science-tour-stops.js": "./src/science-tour-stops.js?v=1",
-        "./src/science-tour.js": "./src/science-tour.js?v=1",
+        "./src/science-tour.js": "./src/science-tour.js?v=2",
         "./src/auto-tour-route.js": "./src/auto-tour-route.js?v=1",
         "./src/asteroids.js": "./src/asteroids.js?v=50.18",
         "./src/input.js": "./src/input.js?v=72",
         "./src/interface.js": "./src/interface.js?v=70",
         "./src/local-destinations.js": "./src/local-destinations.js?v=51",
         "./src/scene.js": "./src/scene.js?v=69",
-        "./src/settings.js": "./src/settings.js?v=68",
+        "./src/settings.js": "./src/settings.js?v=69",
         "./src/space-assets.js": "./src/space-assets.js?v=50.18",
         "./src/starfield.js": "./src/starfield.js?v=50.3",
         "./src/state.js": "./src/state.js?v=63",
         "./src/survey-systems.js": "./src/survey-systems.js?v=50.22",
         "./src/surface-profiles.js": "./src/surface-profiles.js?v=51.6",
         "./src/surface-scanner.js": "./src/surface-scanner.js?v=54",
-        "./src/surface-scene.js": "./src/surface-scene.js?v=57",
+        "./src/surface-scene.js": "./src/surface-scene.js?v=58",
         "./src/surface-shaders.js": "./src/surface-shaders.js?v=51.6",
         "./src/text-stream.js": "./src/text-stream.js?v=50.17",
         "./src/universe.js": "./src/universe.js?v=51.4"
       }
     }
   </script>
-  <link rel="stylesheet" href="./styles.css?v=81" />
+  <link rel="stylesheet" href="./styles.css?v=83" />
 </head>
 <body class="antialiased selection:bg-sky-500/30">
   <!-- 3D Viewport -->
@@ -526,10 +526,6 @@
           <option value="short">Short Tour</option>
         </select>
       </div>
-      <details class="short-tour-itinerary">
-        <summary>Short Tour itinerary</summary>
-        <ol id="short-tour-itinerary-list"></ol>
-      </details>
       <footer class="settings-footer">
         <button id="btn-reset-settings" type="button" class="settings-action">Reset settings</button>
         <button type="submit" class="settings-action settings-done">Done</button>
@@ -542,13 +538,14 @@
     <button id="btn-stop-auto-tour" type="button" class="settings-action">Stop Auto Tour</button>
   </div>
 
-  <section id="short-tour-exhibit" class="glass-panel" aria-labelledby="short-tour-exhibit-title" hidden>
-    <h2 id="short-tour-exhibit-title"></h2>
-    <canvas id="short-tour-canvas" class="tour-canvas" role="img"></canvas>
-    <p id="short-tour-exhibit-description"></p>
-  </section>
+  <div id="short-tour-exhibit" hidden>3D illustration</div>
 
   <dialog id="science-tour" class="tour-dialog" aria-labelledby="tour-title">
+    <div id="scene-controls" hidden>
+      <span>3D illustration · Drag to rotate</span>
+      <button type="button" class="tour-button" id="scene-replay">Replay</button>
+      <button type="button" class="tour-button" id="scene-back">Back to tour</button>
+    </div>
     <header class="tour-header">
       <div>
         <h2 id="tour-title">Universe Tour</h2>

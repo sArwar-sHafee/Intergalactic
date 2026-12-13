@@ -346,20 +346,20 @@ export function createSurfaceScene(destination, profile, parent, aspect, reduced
         * (keys.ShiftLeft || keys.ShiftRight ? runSpeedMultiplier : 1);
       position.addScaledVector(movement.normalize(), dt * movementSpeed);
       position.clampLength(0, siteRadius);
-      descent = reducedMotion.matches ? 0 : Math.max(0, descent - dt);
+      if (!takeoffProgress) descent = reducedMotion.matches ? 0 : Math.max(0, descent - dt);
       const verticalInput = Number(Boolean(keys.KeyQ || heldControls.KeyQ))
         - Number(Boolean(keys.KeyE || heldControls.KeyE));
       heightAdjustment = THREE.MathUtils.clamp(heightAdjustment + verticalInput * dt * heightAdjustSpeed,
         -heightAdjustLimit, heightAdjustLimit);
-      if (jumpHeight > 0 || jumpVelocity > 0) {
+      if (!takeoffProgress && (jumpHeight > 0 || jumpVelocity > 0)) {
         jumpHeight = Math.max(0, jumpHeight + jumpVelocity * dt - 0.5 * gravity * dt ** 2);
         jumpVelocity = jumpHeight > 0 ? jumpVelocity - gravity * dt : 0;
       }
       if (!reducedMotion.matches) uniforms.uTime.value += dt;
       const viewportAspect = aspect();
-      const ascent = THREE.MathUtils.smootherstep(takeoffProgress, 0.33, 1);
+      const ascent = THREE.MathUtils.smoothstep(takeoffProgress, 0, 1);
       const pitch = takeoffProgress > 0
-        ? THREE.MathUtils.lerp(takeoffPitch, -pitchLimit, THREE.MathUtils.smoothstep(takeoffProgress, 0, 0.33))
+        ? THREE.MathUtils.lerp(takeoffPitch, -pitchLimit, THREE.MathUtils.smoothstep(takeoffProgress, 0, 0.72))
         : direction.x;
       const fov = surfaceFov + 26 * ascent;
       if (camera.aspect !== viewportAspect || camera.fov !== fov) {
