@@ -103,9 +103,30 @@ export function getGalaxyCenterInFrame(galaxyId, targetId, center = new THREE.Ve
   return convertGalaxyPosition(targetId, galaxyId, origin, center);
 }
 
-export function getCosmicWebView(galaxyId) {
+// Fixed in atlas coordinates so a resumed tour can approach from any galaxy.
+const m87 = frames.get('m87').center;
+const outward = m87.clone().normalize();
+const sideways = new THREE.Vector3().crossVectors(outward, new THREE.Vector3(0, 1, 0)).normalize();
+// Move sideways past M87 so the final outward boost never crosses its core again.
+const clusterDirection = outward.clone().addScaledVector(sideways, 0.62).normalize();
+export const landmarkPositions = {
+  binary: m87.clone().addScaledVector(sideways, 3200),
+  cluster: clusterDirection.clone().multiplyScalar(29800)
+};
+
+export function getLandmarkView(galaxyId, waypoint, aspect) {
+  const center = landmarkPositions[waypoint];
+  const position = waypoint === 'binary'
+    ? center.clone().addScaledVector(sideways, -94).add(new THREE.Vector3(0, 66, 0))
+    : clusterDirection.clone().multiplyScalar(36500);
+  if (waypoint === 'binary') position.lerpVectors(center, position, 1 / Math.min(1, aspect));
+  const local = point => convertGalaxyPosition(GALAXIES[0].id, galaxyId, point, new THREE.Vector3());
+  return { position: local(position), target: local(center) };
+}
+
+export function getCosmicWebView(galaxyId, fromCluster = false) {
   const homeId = GALAXIES[0].id;
-  const direction = frames.get(galaxyId).center.clone();
+  const direction = fromCluster ? clusterDirection.clone() : frames.get(galaxyId).center.clone();
   if (direction.lengthSq() === 0) direction.set(1, 0.65, 1);
   const position = direction.setLength(boundaryRadius - 10);
   return {

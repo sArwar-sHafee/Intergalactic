@@ -42,7 +42,7 @@ function buildCluster(scene, rand) {
   return () => {};
 }
 
-function buildMerger(scene) {
+function buildBlackHoles(scene, merge = true) {
   const holes = [1, 0.84].map(radius => {
     const hole = new THREE.Group();
     const shadow = new THREE.Mesh(new THREE.SphereGeometry(radius, 64, 40),
@@ -58,8 +58,8 @@ function buildMerger(scene) {
     return hole;
   });
   return time => {
-    const p = Math.min(1, time / 7);
-    const angle = 14 * (1 - (1 - p) ** 0.62);
+    const p = merge ? Math.min(1, time / 7) : 0;
+    const angle = merge ? 14 * (1 - (1 - p) ** 0.62) : time * 0.95;
     const distance = 3.15 * (1 - p) ** 0.4;
     holes.forEach((hole, i) => {
       const r = distance * (i ? -1.1 : 0.9);
@@ -68,6 +68,37 @@ function buildMerger(scene) {
       hole.visible = !i || p < 1;
       hole.scale.setScalar(i ? 1 : 1 + 0.5 * p ** 18);
     });
+  };
+}
+
+// The flight scene shares these models with the independent science illustrations.
+export function addFlightLandmarks(sky, positions) {
+  const binary = new THREE.Group();
+  binary.name = 'Simulated binary black holes';
+  binary.position.copy(positions.binary);
+  binary.scale.setScalar(8);
+  const orbit = buildBlackHoles(binary, false);
+
+  const cluster = new THREE.Group();
+  cluster.name = 'Simulated galaxy cluster';
+  cluster.position.copy(positions.cluster);
+  const scale = 360;
+  cluster.scale.setScalar(scale);
+  buildCluster(cluster, mulberry32(150914));
+  for (const points of cluster.children) {
+    // Point sizes are in camera units, independent of the group's scale.
+    points.material.size *= scale;
+    points.material.fog = false;
+  }
+  sky.add(binary, cluster);
+  const center = new THREE.Vector3();
+  return (camera, time, visibility) => {
+    binary.visible = camera.position.distanceTo(binary.getWorldPosition(center)) < 4000;
+    if (binary.visible) orbit(time);
+    const distance = camera.position.distanceTo(cluster.getWorldPosition(center));
+    const opacity = visibility * (1 - THREE.MathUtils.smoothstep(distance, 8500, 14500));
+    cluster.visible = opacity > 0;
+    for (const points of cluster.children) points.material.opacity = opacity;
   };
 }
 
@@ -82,7 +113,7 @@ function build(view) {
     colors.push(light * 0.7, light * 0.85, light);
   }
   particles(scene, positions, colors, 0.13);
-  const update = view === 'merger' ? buildMerger(scene) : buildCluster(scene, rand);
+  const update = view === 'merger' ? buildBlackHoles(scene) : buildCluster(scene, rand);
   return { scene, update };
 }
 

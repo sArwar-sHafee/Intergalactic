@@ -9,7 +9,8 @@ import { createGlowSpriteTexture, getSoftPointTexture, mulberry32 } from './spac
 import { createDistantStars } from './starfield.js';
 import { streamText } from './text-stream.js';
 import { addSurveySystems } from './survey-systems.js';
-import { createGalaxyAtlas, getSkyRegion, setAtlasGalaxyAppearance, setAtlasOrigin } from './universe.js';
+import { addFlightLandmarks } from './tour-scenes.js';
+import { landmarkPositions, createGalaxyAtlas, getSkyRegion, setAtlasGalaxyAppearance, setAtlasOrigin } from './universe.js';
 import { getCurrentGalaxy, getDestination, mobileCockpit, preferences, setLocalDestinations, state } from './state.js';
 
 const THREE = window.THREE;
@@ -40,6 +41,7 @@ let distantStars;
 let galaxyAtlas;
 let cosmicWeb;
 let simulatedUniverses;
+let updateLandmarks;
 let outerSky;
 let galaxyPoints;
 let overviewPlanetRadius;
@@ -104,6 +106,7 @@ export function initThreeRenderer() {
   simulatedUniverses = createSimulatedUniverses();
   outerSky = new THREE.Group();
   outerSky.add(cosmicWeb, simulatedUniverses);
+  updateLandmarks = addFlightLandmarks(outerSky, landmarkPositions);
   scene.add(outerSky);
 }
 
@@ -357,6 +360,7 @@ export function renderScene() {
     const detail = entry.id === region.galaxyId ? 1 : backgroundExposure;
     setAtlasGalaxyAppearance(galaxy, distance, detail, unitsPerPixel, time, galaxyVisibility);
   }
+  updateLandmarks(camera, time, galaxyVisibility);
   setCosmicWebExposure(cosmicWeb, webExposure);
   setSimulatedUniversesExposure(simulatedUniverses, preferences.showSimulatedObjects
     ? THREE.MathUtils.smoothstep(webExposure, 0.52, 1) : 0);

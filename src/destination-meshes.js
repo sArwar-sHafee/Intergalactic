@@ -133,9 +133,9 @@ export function addDestinations(galaxyRoot, galaxy, animatedHooks, registerBody)
     } else {
       // Planet, Exoplanet, Star, or Galactic Core Black Hole
       const geo = new THREE.SphereGeometry(dest.radius, 52, 38);
-      const tex = getPlanetTexture(dest);
       const isBlackHole = dest.kind.startsWith('blackhole');
       const isStar = dest.kind.startsWith('star');
+      const tex = isBlackHole ? null : getPlanetTexture(dest);
 
       let mat;
       if (isStar) mat = new THREE.MeshBasicMaterial({ map: tex });

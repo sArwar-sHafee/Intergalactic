@@ -1,3 +1,4 @@
+import { preloadGalaxyTextures } from './space-assets.js';
 import { enterFreeFlight, jumpToGalaxy, positionCameraForOrbit, startFlightLoop, warpToDestination } from './flight.js';
 import { bindEvents } from './input.js';
 import {
@@ -10,6 +11,7 @@ import { getCurrentGalaxy, getDestination, preferences, state } from './state.js
 export function startApplication() {
   if (window.lucide) window.lucide.createIcons();
   initThreeRenderer();
+  if (webglAvailable) preloadGalaxyTextures(getCurrentGalaxy(), state.currentTargetId);
   buildGalaxyScene(getCurrentGalaxy());
   const target = getDestination(state.currentTargetId);
   if (webglAvailable) {

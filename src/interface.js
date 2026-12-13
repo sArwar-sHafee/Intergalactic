@@ -513,6 +513,5 @@ export function updateAutoTourControls() {
 export function stopAutoTour() {
   if (!state.autoTour) return;
   state.autoTour = false;
-  document.getElementById('short-tour-exhibit').hidden = true;
   updateAutoTourControls();
 }

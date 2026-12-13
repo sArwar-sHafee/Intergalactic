@@ -547,10 +547,10 @@ html, body {
   list-style: decimal;
 }
 #passport-short-tour-progress:empty { display: none; }
-body:has(#short-tour-exhibit:not([hidden]), #science-tour.scene-open) :is(#hud-root, #flight-reticle, #destination-hover-label, #galaxy-hover-card) {
+body:has(#science-tour.scene-open) :is(#hud-root, #flight-reticle, #destination-hover-label, #galaxy-hover-card) {
   display: none;
 }
-#short-tour-exhibit, #scene-controls {
+#scene-controls {
   position: fixed;
   bottom: max(1rem, env(safe-area-inset-bottom));
   left: 50%;
@@ -598,7 +598,7 @@ body:has(#short-tour-exhibit:not([hidden]), #science-tour.scene-open) :is(#hud-r
   min-height: 44px;
 }
 body.tour-active :is(#hud-root, #surface-hud, #flight-reticle, #toast-container,
-    #galaxy-flash, #destination-hover-label, #galaxy-hover-card, #short-tour-exhibit) {
+    #galaxy-flash, #destination-hover-label, #galaxy-hover-card) {
   display: none !important;
 }
 /* Keep gestures away from the flight canvas throughout the tour. */

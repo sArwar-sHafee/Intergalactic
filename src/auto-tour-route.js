@@ -1,5 +1,4 @@
 import { ALL_DESTINATIONS, GALAXIES } from '../components/index.js';
-import { scienceStops } from './science-tour-stops.js';
 
 const earth = GALAXIES[0].destinations.find(({ id }) => id === 'earth');
 
@@ -15,8 +14,6 @@ function destinationStop(id, land = false, title) {
   return { id, destinationId: id, galaxyId: destination.galaxyId, title: title ?? destination.name, land };
 }
 
-const exhibit = (id, seconds) => ({ ...scienceStops.find((stop) => stop.id === id), seconds });
-
 export const shortTourStops = [
   destinationStop('earth', true),
   { id: 'moon', destinationId: 'earth-satellite-1', galaxyId: 'milky_way', title: 'Moon', land: true },
@@ -29,8 +26,9 @@ export const shortTourStops = [
   destinationStop('m31_ocean', true, 'Mirach-IV · Fictional'),
   destinationStop('m104_ice', true, 'Cryo-Diamond World · Fictional'),
   destinationStop('m87-core'),
-  exhibit('gw150914', 8),
-  exhibit('cluster', 6),
+  // Keep the original checkpoint IDs for interrupted tours.
+  { id: 'gw150914', title: 'Orbiting black holes · Simulation', waypoint: 'binary', seconds: 8 },
+  { id: 'cluster', title: 'Galaxy cluster · Simulation', waypoint: 'cluster', seconds: 6 },
   { id: 'cosmic-web', title: 'Cosmic Web' }
 ];
 
