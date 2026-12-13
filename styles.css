@@ -547,20 +547,38 @@ html, body {
   list-style: decimal;
 }
 #passport-short-tour-progress:empty { display: none; }
-#short-tour-exhibit {
+body:has(#short-tour-exhibit:not([hidden]), #science-tour.scene-open) :is(#hud-root, #flight-reticle, #destination-hover-label, #galaxy-hover-card) {
+  display: none;
+}
+#short-tour-exhibit, #scene-controls {
   position: fixed;
-  z-index: 39;
+  bottom: max(1rem, env(safe-area-inset-bottom));
   left: 50%;
-  top: 50%;
-  width: min(33rem, calc(100% - 1.5rem));
-  padding: 0.75rem;
-  transform: translate(-50%, -50%);
-  border-radius: 0.9rem;
-  background: #0b1428;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: max-content;
+  max-width: 94vw;
+  padding: 0.5rem;
+  background: #07142be6;
+  border-radius: 0.8rem;
+  font-size: 0.8rem;
   color: #dbeafe;
 }
-#short-tour-exhibit h2 { margin-bottom: 0.42rem; font-weight: 700; }
-#short-tour-exhibit p { margin-top: 0.45rem; font-size: 0.8rem; }
+#science-tour.scene-open {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: none;
+  background: transparent;
+  touch-action: none;
+  cursor: grab;
+}
+#science-tour.scene-open::backdrop { background: transparent; backdrop-filter: none; }
+#science-tour.scene-open > :not(#scene-controls) { display: none; }
 #auto-tour-controls {
   position: fixed;
   z-index: 40;
@@ -1118,8 +1136,34 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
     margin: 0;
     border: 0;
     background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
     pointer-events: none;
+  }
+  /* Share the bottom row with the contextual flight action. */
+  .cockpit-left:has(#free-flight-panel:not([hidden])):has(.landing-slot > button:not([hidden])) {
+    .landing-slot {
+      position: absolute;
+      bottom: 0;
+      z-index: 1;
+    }
+    #mobile-aim-label {
+      grid-area: 3 / 1 / 4 / -1;
+      justify-self: center;
+      max-width: min(10rem, 45%);
+    }
+  }
+  @media (orientation: landscape) {
+    #hud-root.cinematic-mode #cockpit-actions {
+      position: absolute;
+      margin-inline-end: 6.25rem;
+      max-width: calc(100% - 28rem);
+      justify-content: flex-end;
+    }
+    #hud-root.cinematic-mode:has(#btn-open-cinematic-scanner:not([hidden]) + #btn-cinematic-eye:not([hidden])) #cockpit-actions {
+      margin-inline-end: 9.5rem;
+    }
   }
   #free-flight-panel > * { pointer-events: auto; }
   .cockpit-left:has(#destination-bar:not([hidden])) #free-flight-panel {
@@ -1171,6 +1215,10 @@ body:has(#surface-hud:not([hidden])) .galaxy-flash {
       #free-flight-panel {
         grid-template-columns: min(10rem, 42vw) auto minmax(0, 1fr) auto auto;
         grid-template-rows: minmax(2.8rem, auto);
+      }
+      &:has(.landing-slot > button:not([hidden])) {
+        #free-flight-panel { grid-template-rows: auto minmax(44px, auto); }
+        #mobile-aim-label { grid-area: 2 / 1 / 3 / -1; }
       }
       #btn-touch-reverse { grid-area: 1 / 2; }
       #mobile-aim-label {

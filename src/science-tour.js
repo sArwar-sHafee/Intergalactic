@@ -1,6 +1,7 @@
 import { jumpToGalaxy } from './flight.js';
 import { stopAutoTour } from './interface.js';
-import { webglAvailable } from './scene.js';
+import { renderTourScene, supportsTourScene } from './tour-scenes.js';
+import { renderer, webglAvailable } from './scene.js';
 import { scienceStops } from './science-tour-stops.js';
 import { drawTourVisual } from './science-tour-visuals.js';
 import { state } from './state.js';
@@ -54,13 +55,17 @@ export function bindScienceTour() {
   }
 
   function draw() {
+    if (!controls.hidden && dialog.open) {
+      renderTourScene(renderer, stop().view, settings.time, yaw, pitch);
+      return;
+    }
     if (dialog.open && stop().view) drawTourVisual(canvas, stop().view, settings);
   }
 
   function animate(now) {
     if (!dialog.open || !motion) return;
     if (start === null) start = now - settings.time * 1000;
-    const duration = durations[stop().view] ?? Infinity;
+    const duration = durations[stop().view] ?? (controls.hidden ? Infinity : 6);
     settings.time = Math.min(duration, (now - start) / 1000);
     draw();
     if (settings.time < duration) frame = requestAnimationFrame(animate);
@@ -121,9 +126,9 @@ export function bindScienceTour() {
     zoom.value = '1';
     setMotion(view === 'diamonds' && !reduceMotion.matches, true);
     if (rotates) setZoom();
-    visit.hidden = !(destination || galaxy);
+    visit.hidden = !(destination || galaxy || supportsTourScene(view));
     visit.disabled = !webglAvailable && (!destination || stop().id === 'trappist');
-    visit.textContent = visit.disabled ? 'Requires 3D view' : destination ? 'Travel there' : 'View galaxy';
+    visit.textContent = visit.disabled ? 'Requires 3D view' : supportsTourScene(view) ? 'Open 3D view' : destination ? 'Travel there' : 'View galaxy';
     previous.disabled = index === 0;
     next.disabled = index === scienceStops.length - 1;
   }
@@ -149,8 +154,50 @@ export function bindScienceTour() {
     select(selected + 1);
     if (next.disabled) buttons[selected].focus();
   });
+  const controls = document.getElementById('scene-controls');
+  const back = document.getElementById('scene-back');
+  let yaw = 0, pitch = 0, pointer = null;
+
+  function leaveScene() {
+    if (controls.hidden) return;
+    pointer = null;
+    controls.hidden = true;
+    dialog.classList.remove('scene-open');
+    setMotion(false, true);
+    visit.focus();
+  }
+
+  back.addEventListener('click', leaveScene);
+  dialog.addEventListener('close', leaveScene);
+  dialog.addEventListener('cancel', event => {
+    if (controls.hidden) return;
+    event.preventDefault();
+    leaveScene();
+  });
+  document.getElementById('scene-replay').addEventListener('click', () => setMotion(true, true));
+  dialog.addEventListener('pointerdown', event => {
+    if (controls.hidden || event.target !== dialog) return;
+    pointer = event;
+    dialog.setPointerCapture(event.pointerId);
+  });
+  dialog.addEventListener('pointermove', event => {
+    if (pointer?.pointerId !== event.pointerId) return;
+    yaw -= (event.clientX - pointer.clientX) * 0.009;
+    pitch = Math.max(-1.6, Math.min(0.95, pitch + (event.clientY - pointer.clientY) * 0.009));
+    pointer = event;
+    draw();
+  });
+  dialog.addEventListener('lostpointercapture', () => { pointer = null; });
   visit.addEventListener('click', () => {
-    const { galaxy, destination } = stop();
+    const { galaxy, destination, view } = stop();
+    if (supportsTourScene(view)) {
+      yaw = pitch = 0;
+      controls.hidden = false;
+      dialog.classList.add('scene-open');
+      back.focus();
+      setMotion(!reduceMotion.matches, true);
+      return;
+    }
     dialog.close();
     jumpToGalaxy(galaxy ?? 'milky_way', destination, { overview: !destination });
   });
@@ -188,5 +235,6 @@ export function bindScienceTour() {
     draw();
   });
   new ResizeObserver(draw).observe(canvas);
+  new ResizeObserver(() => { if (!controls.hidden) draw(); }).observe(dialog);
   return dialog;
 }

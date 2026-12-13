@@ -1,5 +1,4 @@
 import { audioEngine } from './audio.js';
-import { populateShortTourItinerary } from './auto-tour-route.js';
 import { enterOrbitMode } from './flight.js';
 import {
   revealActiveGalaxyChip, updateDockUI, updateGalaxyCountVisibility, updateGalaxyObjectCounts, updateModeUI,
@@ -33,7 +32,6 @@ export function bindSettings(syncCinematicControls) {
   const audio = document.getElementById('settings-audio');
   const simulatedObjects = document.getElementById('settings-simulated-objects');
   const autoTourMode = document.getElementById('settings-auto-tour-mode');
-  populateShortTourItinerary(document.getElementById('short-tour-itinerary-list'));
   simulatedObjects.disabled = !webglAvailable;
   const displayOptions = dialog.querySelectorAll('[data-display-setting]');
   for (const option of displayOptions) {

@@ -15,7 +15,7 @@ import {
 } from './scene.js';
 import { getCurrentGalaxy, getDestination, mobileCockpit, preferences, saveLastVisit, saveTourLog, saveVisited, state } from './state.js';
 import { getSurfaceProfile } from './surface-profiles.js';
-import { drawTourVisual } from './science-tour-visuals.js';
+import { renderTourScene } from './tour-scenes.js';
 import { hideSurfaceScanner, showSurfaceScanner, updateSurfaceScannerVisibility } from './surface-scanner.js';
 import { createSurfaceScene } from './surface-scene.js';
 import { convertGalaxyPosition, findGalaxyAhead, getCosmicWebView, getGalaxyCenterInFrame, keepShipInBounds, locateGalaxy, rebaseShip, slowOuterApproach } from './universe.js';
@@ -71,6 +71,7 @@ let captureTarget = null;
 let captureElapsed = 0;
 let releasedOrbitTargetId = null;
 let orbitSettleTime = 0;
+let takeoffPullback = 0;
 let orbitApproach = null;
 let surfaceScene = null;
 let surfaceTransition = null;
@@ -85,7 +86,6 @@ let tourElapsed;
 let activeTourRoute = tourRoute;
 let shortTourStop = null;
 const shortTourExhibit = document.getElementById('short-tour-exhibit');
-const shortTourCanvas = document.getElementById('short-tour-canvas');
 const landingButton = document.getElementById('btn-land');
 const orbitButton = document.getElementById('btn-orbit-nearby');
 const surfaceHud = document.getElementById('surface-hud');
@@ -237,7 +237,7 @@ export function returnToOrbit({ tour = false } = {}) {
   audioEngine.playWarp(false);
 }
 
-function finishReturnToOrbit(tour) {
+function finishReturnToOrbit(tour, animatePullback = false) {
   surfaceScene.dispose();
   surfaceScene = null;
   pendingSurfaceScan = null;
@@ -251,6 +251,7 @@ function finishReturnToOrbit(tour) {
   state.isDragging = false;
   orbitSettleTime = 0;
   const target = getDestination(state.currentTargetId);
+  takeoffPullback = animatePullback ? 1 : 0;
   positionCameraForOrbit(target, true);
   setFlightStatus('IN ORBIT');
   surfaceHud.hidden = true;
@@ -269,7 +270,7 @@ function advanceSurfaceTransition(dt) {
   if (progress === 1) {
     cancelSurfaceTransition();
     if (transition.target) finishLanding(transition.target, transition.profile, transition.tour);
-    else finishReturnToOrbit(transition.tour);
+    else finishReturnToOrbit(transition.tour, !reducedMotion.matches);
     return false;
   }
   if (!transition.target) {
@@ -466,7 +467,14 @@ export function positionCameraForOrbit(dest, snap) {
   if (!camera) return;
   const target = getDestinationPosition(dest);
   const pitch = state.orbitPitch;
-  const desired = computeOrbitOffset(state.orbitYaw, pitch, state.orbitDist).add(target);
+  let distance = state.orbitDist;
+  if (takeoffPullback > 0 && distance > dest.radius) {
+    // Projected radius scales as 1 / sqrt(distance² - radius²).
+    // Start at 5× apparent size, then ease out to the selected orbit.
+    const scale = 1 - 0.8 * takeoffPullback ** 3;
+    distance = Math.sqrt(dest.radius ** 2 + (distance ** 2 - dest.radius ** 2) * scale ** 2);
+  }
+  const desired = computeOrbitOffset(state.orbitYaw, pitch, distance).add(target);
   if (snap) camera.position.copy(desired);
   else camera.position.lerp(desired, 0.12);
   lookAtOrbitTarget(target, state.orbitYaw, pitch, state.orbitRoll);
@@ -703,9 +711,6 @@ function goToShortTourStop(stop) {
       warpVignette.classList.remove('active');
     }
     setTourPhase('exhibit', 'Short Tour');
-    document.getElementById('short-tour-exhibit-title').textContent = stop.title;
-    document.getElementById('short-tour-exhibit-description').textContent = stop.text;
-    shortTourCanvas.setAttribute('aria-label', stop.title);
     shortTourExhibit.hidden = false;
   } else if (stop.destinationId) {
     setTourPhase('travel', 'Hyper-boost');
@@ -924,7 +929,7 @@ function advanceAutoTour(dt) {
   if (tourPhase === 'exhibit') {
     tourElapsed += dt;
     const time = reducedMotion.matches ? 0 : tourElapsed;
-    drawTourVisual(shortTourCanvas, shortTourStop.view, { time, yaw: -0.25 + time * 0.16, pitch: 0.25 });
+    renderTourScene(renderer, shortTourStop.view, time);
     if (tourElapsed < shortTourStop.seconds) return true;
     shortTourExhibit.hidden = true;
     nextShortTourStop();
@@ -1193,6 +1198,7 @@ function animate(now) {
 
   const target = getDestination(state.currentTargetId);
   const followsTarget = !state.isWarping && !orbitApproach && state.flightMode === 'orbit';
+  if (!followsTarget) takeoffPullback = 0;
   if (followsTarget) orbitTargetMotion.copy(getDestinationPosition(target)).negate();
   advanceScene(worldDt);
   if (followsTarget) {
@@ -1281,7 +1287,10 @@ function animate(now) {
       advanceOrbitApproach(target, worldDt);
     } else {
       if (orbitSettleTime > 0) previousOrbitView.copy(camera.quaternion);
-      positionCameraForOrbit(target, false);
+      // Bypass normal camera lag so the boost finishes in one second.
+      const pullingBack = takeoffPullback > 0;
+      takeoffPullback = Math.max(0, takeoffPullback - worldDt);
+      positionCameraForOrbit(target, pullingBack);
       if (orbitSettleTime > 0) {
         previousOrbitView.slerp(camera.quaternion, -Math.expm1(-12 * worldDt));
         camera.quaternion.copy(previousOrbitView);
