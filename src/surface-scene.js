@@ -220,6 +220,41 @@ function selectLandingSite(sampleHeight) {
   return site;
 }
 
+// Wrap a single batch of faceted crystals around the observer as they travel.
+function addDiamondRain(scene, random) {
+  const outline = [[0, -1.15], [1, 0], [0.98, 0.1], [0.53, 0.62], [0, 0.62]];
+  const geometry = new THREE.LatheGeometry(outline.map(([r, y]) => new THREE.Vector2(r, y)), 8);
+  const material = new THREE.MeshPhongMaterial({
+    color: 0xb9edff, emissive: 0x204070, specular: 0xffffff, shininess: 18, flatShading: true
+  });
+  const rain = new THREE.InstancedMesh(geometry, material, 720);
+  rain.name = 'Diamond rain';
+  rain.frustumCulled = false;
+  rain.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  scene.add(rain);
+  const crystal = new THREE.Object3D();
+  const drops = Array.from({ length: rain.count }, () => ({
+    x: random() * 80, y: random() * 50, z: random() * 80,
+    size: 0.06 + random() ** 2 * 0.28, speed: 7 + random() * 9, spin: random() * 3 - 1.5
+  }));
+  const wrap = (value, center, span) =>
+    value - span * Math.round((value - center) / span);
+  return (eye, time) => {
+    drops.forEach(({ x, y, z, size, speed, spin }, i) => {
+      crystal.position.set(wrap(x + time * 1.6, eye.x, 80),
+        wrap(y - time * speed, eye.y, 50), wrap(z, eye.z, 80));
+      const distance = crystal.position.distanceTo(eye);
+      const fade = THREE.MathUtils.smoothstep(distance, 1, 5)
+        * (1 - THREE.MathUtils.smoothstep(distance, 26, 40));
+      crystal.scale.setScalar(size * fade);
+      crystal.rotation.set(0.55 * Math.sin(x + time * spin), z + time * spin, 0.35 * Math.cos(y + time));
+      crystal.updateMatrix();
+      rain.setMatrixAt(i, crystal.matrix);
+    });
+    rain.instanceMatrix.needsUpdate = true;
+  };
+}
+
 export function createSurfaceScene(destination, profile, parent, aspect, reducedMotion) {
   const seed = catalogSeed(destination.id);
   const random = mulberry32(seed);
@@ -278,6 +313,7 @@ export function createSurfaceScene(destination, profile, parent, aspect, reduced
   addLandmarks(scene, profile, random, sampleHeight);
   if (profile.belt) addBeltRocks(scene, random, profile);
 
+  const updateRain = profile.diamondRain ? addDiamondRain(scene, random) : null;
   const initialPitch = binarySunlight ? 0.09 : profile.materials === 'plasma' ? -0.17 : profile.vegetation ? -0.11 : 0.015;
   const direction = new THREE.Euler(initialPitch, 0, 0, 'YXZ');
   const pendingMouseLook = new THREE.Vector2();
@@ -368,6 +404,7 @@ export function createSurfaceScene(destination, profile, parent, aspect, reduced
         camera.updateProjectionMatrix();
       }
       updateCamera(ascent, pitch);
+      updateRain?.(camera.position, uniforms.uTime.value);
       renderer.render(scene, camera);
       return descent === 0;
     },

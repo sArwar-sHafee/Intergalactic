@@ -1,4 +1,4 @@
-import { mobileCockpit, preferences, resetPreferences, savePreferences } from './state.js?v=63';
+import { mobileCockpit, preferences, resetPreferences, savePreferences } from './state.js?v=64';
 import { populateShortTourItinerary } from './auto-tour-route.js';
 
 const mode = document.getElementById('settings-flight-mode');

@@ -18,7 +18,6 @@ const defaultPreferences = {
   showGalaxyView: false,
   showGalaxyBar: false,
   showGalaxyMap: true,
-  showAutoTour: false,
   autoTourStartMode: 'short',
   showScienceTour: false,
   showDestinationBar: true,

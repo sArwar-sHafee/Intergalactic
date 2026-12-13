@@ -96,7 +96,7 @@ const destinations = {
   jupiter: ['clouds', { title: 'Storm belts', sky: '#4b2934', haze: '#f0ba9e', land: '#8a3e3c', light: '#f1ceab', storm: true }],
   saturn: ['clouds', { title: 'Cloud deck beneath the rings', sky: '#5b4951', haze: '#f3d2a1', land: '#96734f', light: '#f9e0a8', relief: 7 }],
   uranus: ['clouds', { title: 'Pale cyan cloud deck', sky: '#255371', haze: '#99d6d9', land: '#3d859a', light: '#bfe4d7', relief: 7 }],
-  neptune: ['clouds', { title: 'Blue storm bands', sky: '#24285c', haze: '#8b99ed', land: '#303e8d', light: '#728bed', storm: true }],
+  neptune: ['clouds', { title: 'Simulated diamond rain', diamondRain: true, sky: '#24285c', haze: '#8b99ed', land: '#303e8d', light: '#728bed', storm: true }],
   'kepler-16b': ['clouds', {
     title: 'Cloud deck beneath two suns', sky: '#302747', haze: '#97798b', land: '#655775', light: '#f4bf95',
     binarySunlight: true

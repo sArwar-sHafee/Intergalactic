@@ -35,27 +35,27 @@
         "./src/science-tour-visuals.js": "./src/science-tour-visuals.js?v=1",
         "./src/science-tour-stops.js": "./src/science-tour-stops.js?v=1",
         "./src/science-tour.js": "./src/science-tour.js?v=2",
-        "./src/auto-tour-route.js": "./src/auto-tour-route.js?v=1",
+        "./src/auto-tour-route.js": "./src/auto-tour-route.js?v=2",
         "./src/asteroids.js": "./src/asteroids.js?v=50.18",
-        "./src/input.js": "./src/input.js?v=72",
-        "./src/interface.js": "./src/interface.js?v=70",
+        "./src/input.js": "./src/input.js?v=74",
+        "./src/interface.js": "./src/interface.js?v=72",
         "./src/local-destinations.js": "./src/local-destinations.js?v=51",
         "./src/scene.js": "./src/scene.js?v=69",
-        "./src/settings.js": "./src/settings.js?v=69",
+        "./src/settings.js": "./src/settings.js?v=71",
         "./src/space-assets.js": "./src/space-assets.js?v=50.18",
         "./src/starfield.js": "./src/starfield.js?v=50.3",
-        "./src/state.js": "./src/state.js?v=63",
+        "./src/state.js": "./src/state.js?v=64",
         "./src/survey-systems.js": "./src/survey-systems.js?v=50.22",
-        "./src/surface-profiles.js": "./src/surface-profiles.js?v=51.6",
-        "./src/surface-scanner.js": "./src/surface-scanner.js?v=54",
-        "./src/surface-scene.js": "./src/surface-scene.js?v=58",
+        "./src/surface-profiles.js": "./src/surface-profiles.js?v=52",
+        "./src/surface-scanner.js": "./src/surface-scanner.js?v=55",
+        "./src/surface-scene.js": "./src/surface-scene.js?v=59",
         "./src/surface-shaders.js": "./src/surface-shaders.js?v=51.6",
         "./src/text-stream.js": "./src/text-stream.js?v=50.17",
         "./src/universe.js": "./src/universe.js?v=51.4"
       }
     }
   </script>
-  <link rel="stylesheet" href="./styles.css?v=83" />
+  <link rel="stylesheet" href="./styles.css?v=85" />
 </head>
 <body class="antialiased selection:bg-sky-500/30">
   <!-- 3D Viewport -->
@@ -359,10 +359,6 @@
         <button id="btn-galaxy-map" type="button" hidden title="Galaxy Map" aria-label="Galaxy Map" aria-haspopup="dialog" aria-controls="galaxy-modal" class="cockpit-icon glass-pill">
           <i data-lucide="telescope" aria-hidden="true"></i>
         </button>
-        <button id="btn-tour-toggle" type="button" hidden title="Auto Tour" aria-label="Auto Tour" class="cockpit-icon glass-pill">
-          <i id="icon-tour-play" data-lucide="route" aria-hidden="true"></i>
-          <i id="icon-tour-pause" data-lucide="square" aria-hidden="true" class="hidden"></i>
-        </button>
         <button id="btn-passport" type="button" hidden title="Exploration Log" aria-label="Exploration Log" aria-haspopup="dialog" aria-controls="passport-modal" class="cockpit-icon glass-pill">
           <i data-lucide="book-open" aria-hidden="true"></i>
         </button>
@@ -507,10 +503,6 @@
         <input type="checkbox" data-display-setting="showGalaxyMap" class="settings-toggle" checked>
       </label>
       <label class="settings-option">
-        <span>Auto Tour</span>
-        <input type="checkbox" data-display-setting="showAutoTour" data-requires-webgl class="settings-toggle">
-      </label>
-      <label class="settings-option">
         <span>Exploration Log</span>
         <input type="checkbox" data-display-setting="showExplorationCounter" class="settings-toggle" checked>
       </label>
@@ -518,13 +510,18 @@
         <span>Eye icon in Cinematic View</span>
         <input type="checkbox" data-display-setting="showCinematicEye" class="settings-toggle" checked>
       </label>
-      <div class="settings-option">
-        <label for="settings-auto-tour-mode">Auto Tour start mode</label>
-        <select id="settings-auto-tour-mode" class="settings-select tour-mode-select">
-          <option value="resume">Resume</option>
-          <option value="beginning">Start from beginning</option>
-          <option value="short">Short Tour</option>
-        </select>
+      <div class="tour-settings">
+        <div class="settings-option">
+          <label for="settings-auto-tour-mode">Auto Tour start mode</label>
+          <select id="settings-auto-tour-mode" class="settings-select tour-mode-select">
+            <option value="resume">Resume</option>
+            <option value="beginning">Start from beginning</option>
+            <option value="short">Short Tour</option>
+          </select>
+        </div>
+        <button type="button" class="settings-action tour-launch" id="settings-tour-toggle">
+          <i data-lucide="route" aria-hidden="true"></i><span>Auto Tour</span>
+        </button>
       </div>
       <footer class="settings-footer">
         <button id="btn-reset-settings" type="button" class="settings-action">Reset settings</button>
@@ -533,8 +530,8 @@
     </form>
   </dialog>
 
-  <div id="auto-tour-controls" class="glass-panel" hidden>
-    <span id="auto-tour-progress" role="status"></span>
+  <div id="auto-tour-controls" tabindex="-1" role="group" aria-label="Auto Tour" hidden>
+    <span id="auto-tour-progress" class="sr-only" role="status"></span>
     <button id="btn-stop-auto-tour" type="button" class="settings-action">Stop Auto Tour</button>
   </div>
 

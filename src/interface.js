@@ -490,15 +490,24 @@ export function showToast(message, tone) {
   }, 2800);
 }
 
+let tourOwnsFullscreen = false;
+
 export function updateAutoTourControls() {
   const active = state.autoTour;
+  document.body.classList.toggle('tour-active', active);
+  document.querySelector('#settings-tour-toggle span').textContent = active ? 'Stop Auto Tour' : 'Auto Tour';
+  const page = document.documentElement;
+  if (active && !document.fullscreenElement && document.fullscreenEnabled && page.requestFullscreen) {
+    page.requestFullscreen().then(() => {
+      if (document.fullscreenElement !== page) return;
+      if (state.autoTour) tourOwnsFullscreen = true;
+      else document.exitFullscreen().catch(() => {});
+    }).catch(() => {}); // The tour still fills the viewport without native fullscreen.
+  } else if (!active && tourOwnsFullscreen) {
+    tourOwnsFullscreen = false;
+    if (document.fullscreenElement === page) document.exitFullscreen().catch(() => {});
+  }
   document.getElementById('auto-tour-controls').hidden = !active;
-  document.getElementById('icon-tour-play').classList.toggle('hidden', active);
-  document.getElementById('icon-tour-pause').classList.toggle('hidden', !active);
-  const label = active ? 'Stop Auto Tour' : 'Auto Tour';
-  const button = document.getElementById('btn-tour-toggle');
-  button.title = label;
-  button.setAttribute('aria-label', label);
 }
 
 export function stopAutoTour() {

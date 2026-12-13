@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Settings · Intergalactic</title>
-  <link rel="stylesheet" href="./styles.css?v=81">
+  <link rel="stylesheet" href="./styles.css?v=85">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body class="settings-page">
@@ -75,25 +75,9 @@
               <input type="checkbox" data-display-setting="showGalaxyMap" class="settings-toggle" checked>
             </label>
             <label class="settings-option">
-              <span>Auto Tour</span>
-              <input type="checkbox" data-display-setting="showAutoTour" data-requires-webgl class="settings-toggle">
-            </label>
-            <label class="settings-option">
               <span>Exploration Log</span>
               <input type="checkbox" data-display-setting="showExplorationCounter" class="settings-toggle" checked>
             </label>
-            <div class="settings-option">
-              <label for="settings-auto-tour-mode">Auto Tour start mode</label>
-              <select id="settings-auto-tour-mode" class="settings-select tour-mode-select">
-                <option value="resume">Resume</option>
-                <option value="beginning">Start from beginning</option>
-                <option value="short">Short Tour</option>
-              </select>
-            </div>
-            <details class="short-tour-itinerary">
-              <summary>Short Tour itinerary</summary>
-              <ol id="short-tour-itinerary-list"></ol>
-            </details>
             <label class="settings-option">
               <span>Galaxy object counts</span>
               <input type="checkbox" data-display-setting="showGalaxyObjectCounts" class="settings-toggle">
@@ -114,6 +98,24 @@
               <span>Scanner controls</span>
               <input type="checkbox" data-display-setting="showScannerControls" data-requires-webgl class="settings-toggle">
             </label>
+            <div class="tour-settings">
+              <div class="settings-option">
+                <label for="settings-auto-tour-mode">Auto Tour start mode</label>
+                <select id="settings-auto-tour-mode" class="settings-select tour-mode-select">
+                  <option value="resume">Resume</option>
+                  <option value="beginning">Start from beginning</option>
+                  <option value="short">Short Tour</option>
+                </select>
+              </div>
+              <a class="settings-action tour-launch" href="./?open=auto-tour">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="19" r="3"/><circle cx="18" cy="5" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/></svg>
+                Auto Tour
+              </a>
+              <details class="short-tour-itinerary">
+                <summary>Short Tour itinerary</summary>
+                <ol id="short-tour-itinerary-list"></ol>
+              </details>
+            </div>
           </div>
         </section>
 
@@ -148,6 +150,9 @@
       </footer>
     </form>
   </main>
-  <script type="module" src="./src/settings-page.js?v=61"></script>
+  <script type="importmap">
+    { "imports": { "./src/auto-tour-route.js": "./src/auto-tour-route.js?v=2" } }
+  </script>
+  <script type="module" src="./src/settings-page.js?v=62"></script>
 </body>
 </html>

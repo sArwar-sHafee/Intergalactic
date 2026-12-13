@@ -23,6 +23,7 @@ export const shortTourStops = [
   destinationStop('sun', true),
   destinationStop('asteroid_belt'),
   destinationStop('saturn'),
+  destinationStop('neptune', true, 'Neptune · Simulated diamond rain'),
   destinationStop('kepler-16b', true, 'Kepler-16 b · Two suns'),
   destinationStop('crab-nebula'),
   destinationStop('m31_ocean', true, 'Mirach-IV · Fictional'),

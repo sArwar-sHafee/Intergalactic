@@ -222,6 +222,10 @@ export function bindEvents() {
   cinematicEye.addEventListener('click', toggleCinematicControls);
   surfaceCinematicEye.addEventListener('click', toggleCinematicControls);
   document.addEventListener('fullscreenchange', () => {
+    if (state.autoTour) {
+      if (document.fullscreenElement) void requestLandscape();
+      else stopAutoTour();
+    }
     if (!document.fullscreenElement && landscapeLocked) {
       screen.orientation.unlock?.();
       landscapeLocked = false;
@@ -270,7 +274,9 @@ export function bindEvents() {
       return;
     }
     audioEngine.playClick();
-    if (startAutoTour()) stopTourButton.focus();
+    skyTouches.clear();
+    firstSkyClick = lastSkyTap = undefined;
+    if (startAutoTour()) document.getElementById('auto-tour-controls').focus({ preventScroll: true });
   };
   stopTourButton.addEventListener('click', () => {
     stopAutoTour();
@@ -280,8 +286,18 @@ export function bindEvents() {
     document.getElementById(id).focus();
   });
   const settingsDialog = bindSettings(syncCinematicControls);
+  const settingsTour = document.getElementById('settings-tour-toggle');
+  settingsTour.addEventListener('click', () => {
+    settingsDialog.close();
+    toggleAutoTour();
+  });
   const scienceTour = bindScienceTour();
   const requestedPanel = new URLSearchParams(location.search).get('open');
+  if (requestedPanel === 'auto-tour') {
+    history.replaceState(null, '', location.pathname + location.hash);
+    document.getElementById('btn-settings').click();
+    settingsTour.focus();
+  }
   if (requestedPanel === 'galaxies' || requestedPanel === 'log') {
     history.replaceState(null, '', location.pathname + location.hash);
     if (requestedPanel === 'galaxies') openGalaxyMap();
@@ -315,7 +331,6 @@ export function bindEvents() {
     if (state.flightMode !== 'orbit') enterOrbitMode();
   });
 
-  document.getElementById('btn-tour-toggle').addEventListener('click', toggleAutoTour);
 
   document.getElementById('btn-lock-nearest').addEventListener('click', () => {
     warpToDestination(state.nearestBodyId);
@@ -370,7 +385,7 @@ export function bindEvents() {
   container.addEventListener('pointerenter', recordPointer);
   container.addEventListener('pointerleave', () => { state.pointerOnSky = false; });
   container.addEventListener('pointerdown', (e) => {
-    stopAutoTour();
+    if (state.autoTour) return;
     if (state.flightMode === 'surface' && e.pointerType === 'mouse') return;
     if (e.pointerType === 'touch') {
       skyTouches.set(e.pointerId, { x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, moved: false });
@@ -482,11 +497,13 @@ export function bindEvents() {
 
   window.addEventListener('keydown', (e) => {
     if (settingsDialog.open || scienceTour.open || !passport.classList.contains('hidden') || !gModal.classList.contains('hidden')) return;
-    if (state.autoTour && e.key === 'Escape') {
-      stopAutoTour();
+    if (state.autoTour) {
+      if (e.code === 'Comma' && !e.repeat) {
+        document.getElementById('btn-settings').click();
+        settingsTour.focus();
+      }
       return;
     }
-    if (surfaceMovementKeys.has(e.code)) stopAutoTour();
     if (state.flightMode === 'surface') {
       if (e.key === 'Escape') returnToOrbit();
       else if (e.code === 'Space') {

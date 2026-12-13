@@ -14,7 +14,7 @@ Open [Intergalactic on localhost](http://localhost:8000/) in a WebGL-capable bro
 
 ## Settings
 
-The cockpit gear opens Quick settings for flight speed, space audio, simulated objects, and the aiming ring. The destination bar and the Galaxy Map and Exploration Log icons are visible by default. Enable the Auto Tour checkbox to show its cockpit icon.
+The cockpit gear opens Quick settings for flight speed, space audio, simulated objects, and the aiming ring. The destination bar and the Galaxy Map and Exploration Log icons are visible by default. Start Auto Tour from Quick settings.
 
 ## First flight
 
@@ -32,11 +32,11 @@ In **Settings**, check **Universe Tour button**, then open **Universe Tour** in 
 
 ### Auto Tour
 
-Choose an **Auto Tour start mode** in Quick settings or on the Settings page, then select the **Auto Tour** icon. **Start from beginning** hyper-boosts to Earth first. **Resume** uses your full-tour checkpoint or the nearest eligible stop from your Exploration Log. With no progress, Resume starts at Earth. The full tour visits the charted destinations in each galaxy before boosting to the next. It shows a 360° view after each available descent, returns to orbit, and circles destinations that have no descent. After the final object, the ship boosts to the outer flight boundary and turns to show the Cosmic Web.
+Choose an **Auto Tour start mode** in Quick settings or on the Settings page, then select the **Auto Tour** button. **Start from beginning** hyper-boosts to Earth first. **Resume** uses your full-tour checkpoint or the nearest eligible stop from your Exploration Log. With no progress, Resume starts at Earth. The full tour visits the charted destinations in each galaxy before boosting to the next. It shows a 360° view after each available descent, returns to orbit, and circles destinations that have no descent. After the final object, the ship boosts to the outer flight boundary and turns to show the Cosmic Web.
 
-**Short Tour** follows the 13-stop itinerary listed in Settings. It includes descents on Earth, the Moon, the Sun’s modeled photosphere, Kepler-16 b’s cloud deck, and two fictional worlds in other galaxies. It shows a black-hole merger and a galaxy cluster before the Cosmic Web finale. Select **Short Tour** again to resume an interrupted short run. The full tour has a separate checkpoint.
+**Short Tour** follows the 14-stop itinerary listed in Settings. It includes descents on Earth, the Moon, the Sun’s modeled photosphere, Neptune’s simulated diamond rain, Kepler-16 b’s cloud deck, and two fictional worlds in other galaxies. It shows a black-hole merger and a galaxy cluster before the Cosmic Web finale. Select **Short Tour** again to resume an interrupted short run. The full tour has a separate checkpoint.
 
-Select **Stop Auto Tour** or press **Escape** to take over. The Exploration Log saves your checkpoint in this browser. Resuming revisits the interrupted stop. A **Landed** stamp marks a touchdown, and a check mark records exploration, including atmospheric or simulated stellar descents.
+The tour requests fullscreen and ignores flight controls. Select **Stop Auto Tour**, exit fullscreen, or press **,** to open Quick settings and stop the tour. The Exploration Log saves your checkpoint in this browser. Resuming revisits the interrupted stop. A **Landed** stamp marks a touchdown, and a check mark records exploration, including atmospheric or simulated stellar descents.
 
 ### Fly between galaxies
 
