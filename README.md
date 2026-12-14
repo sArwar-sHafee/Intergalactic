@@ -2,6 +2,10 @@
 
 Intergalactic is a browser-based 3D space explorer. Start in orbit around Earth and explore 219 charted destinations across 51 galaxies. Real galaxy names identify stylized models. Invented destinations are labeled fictional. One Earth day of simulation takes 24 seconds. Body sizes and distances are stylized for gameplay. Browse the [galaxy roster](./GALAXIES.md) for their shapes and physics profiles.
 
+## Play
+
+[Play Intergalactic](https://sarwar-shafee.github.io/Intergalactic/)
+
 ## Run locally
 
 From the directory containing the HTML file, start a static server with Python 3:
