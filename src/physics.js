@@ -1,7 +1,16 @@
 import { catalogSeed } from '../components/physics-profiles.js';
 
-// One Earth day every 24 seconds. Preserve relative periods even at game scale.
+// Spin and orbital motion use independent clocks. Signed periods preserve retrograde motion.
 export const angularRate = days => 2 * Math.PI / (24 * days);
+const secondsPerOrbitalDay = 146 / 365.256;
+export const orbitalRate = days => 2 * Math.PI / (secondsPerOrbitalDay * days);
+
+export const simulatedOrbitScale = 3;
+
+export function destinationOrbitRate(destination, physics) {
+  if (destination.periodDays) return -orbitalRate(destination.periodDays);
+  return simulatedOrbitScale * destination.orbitalVelKms * 0.16 * physics.orbitRate / destination.orbitRingR;
+}
 
 export function createOrbit(destination, physics) {
   const { orbitAround: center, orbitRingR: radius, pos } = destination;
@@ -29,7 +38,7 @@ export function createOrbit(destination, physics) {
   }
 
   let meanAnomaly = phase - eccentricity * Math.sin(phase);
-  const angularSpeed = destination.periodDays ? -angularRate(destination.periodDays) : destination.orbitalVelKms * 0.16 * physics.orbitRate / radius;
+  const angularSpeed = destinationOrbitRate(destination, physics);
   return {
     positionAt,
     advance(dt, output) {

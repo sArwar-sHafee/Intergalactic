@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { GALAXIES, ALL_DESTINATIONS } from '../components/index.js';
 import { createMoonDestination } from '../src/local-destinations.js';
-import { createOrbit } from '../src/physics.js';
+import { createOrbit, destinationOrbitRate, orbitalRate } from '../src/physics.js';
 
 const home = GALAXIES[0];
 const byId = Object.fromEntries(home.destinations.map(body => [body.id, body]));
@@ -19,12 +19,32 @@ assert.equal(mercury.orbitRingR, 84);
 assert.equal(neptune.orbitRingR, 960);
 assert.equal(createMoonDestination(home, earth, earth.satellites[0], 0).radius, 1.45);
 assert(neptune.satellites[0].periodDays < 0);
-for (const body of home.destinations.filter(b => b.periodDays)) {
-  const orbit = createOrbit(body, home.physics);
-  const start = orbit.advance(0, output);
-  const halfway = orbit.advance(body.periodDays * 12, output);
-  assert(distance(start, halfway) > body.orbitRingR);
-  assert(distance(start, orbit.advance(body.periodDays * 12, output)) < 1e-6);
-  for (const moon of body.satellites ?? []) assert(Number.isFinite(moon.periodDays));
+const yearSeconds = 146;
+function checkPeriod(days) {
+  const seconds = 2 * Math.PI / orbitalRate(days);
+  assert(Math.abs(seconds - yearSeconds * days / earth.periodDays) < 1e-8);
+}
+for (const galaxy of GALAXIES) {
+  for (const system of galaxy.observedSystems ?? []) {
+    for (const planet of system.planets) checkPeriod(planet.periodDays);
+  }
+  for (const body of galaxy.destinations) {
+    if (body.binaryPeriodDays) checkPeriod(body.binaryPeriodDays);
+    for (const moon of body.satellites ?? []) {
+      if (moon.periodDays) checkPeriod(moon.periodDays);
+      else assert(Number.isFinite(moon.angularSpeed));
+    }
+    if (!body.orbitRingR) continue;
+    const rate = destinationOrbitRate(body, galaxy.physics);
+    const expected = body.periodDays
+      ? -yearSeconds * body.periodDays / earth.periodDays
+      : 2 * Math.PI * body.orbitRingR / (3 * body.orbitalVelKms * 0.16 * galaxy.physics.orbitRate);
+    assert(Math.abs(2 * Math.PI / rate - expected) < 1e-8, body.id);
+    const orbit = createOrbit(body, galaxy.physics);
+    const start = orbit.advance(0, output);
+    const halfPeriod = Math.abs(expected) / 2;
+    assert(distance(start, orbit.advance(halfPeriod, output)) > body.orbitRingR, body.id);
+    assert(distance(start, orbit.advance(halfPeriod, output)) < 1e-6, body.id);
+  }
 }
 console.log('Catalog, orbital periods and scale checks passed.');

@@ -1,4 +1,3 @@
-import { preloadGalaxyTextures } from './space-assets.js';
 import { ALL_DESTINATIONS, GALAXIES } from '../components/index.js';
 import { audioEngine } from './audio.js';
 import { getTourRoute, shortTourStops, tourRoute } from './auto-tour-route.js';
@@ -80,7 +79,6 @@ let surfaceStatusTimer;
 let landingTarget = null;
 let orbitActionTarget = null;
 let galaxyTransfer = null;
-let approachingGalaxyId = null;
 let scenicFlight = null;
 let tourPhase;
 let tourElapsed;
@@ -392,8 +390,6 @@ export function aimAtGalaxy(galaxyId = state.flightCourseId) {
   updateFlightAxes();
   const course = findGalaxyAhead(state.currentGalaxyId, camera.position, aimDirection, galaxyId);
   state.flightCourseId = course.galaxy.id;
-  approachingGalaxyId = course.galaxy.id;
-  preloadGalaxyTextures(course.galaxy);
   camera.lookAt(course.localCenter);
   centerFlightAim();
   updateFlightAngles();
@@ -554,7 +550,6 @@ export function jumpToGalaxy(galaxyId, targetDestId, { overview = false, boost =
   document.getElementById('warp-vignette').classList.remove('active');
   audioEngine.playWarp(true);
   setScannerTarget(null);
-  if (webglAvailable) preloadGalaxyTextures(galaxy, chartedTarget.id);
   flash.classList.add('active');
   setFlightStatus('INTERGALACTIC JUMP');
 
@@ -885,7 +880,6 @@ function advanceScenicFlight(dt) {
 }
 
 function beginGalaxyTransfer(destination, { tour = false } = {}) {
-  preloadGalaxyTextures(GALAXIES.find(g => g.id === destination.galaxyId), destination.id);
   const toCenter = getGalaxyCenterInFrame(state.currentGalaxyId, destination.galaxyId);
   const from = camera.position.clone();
   galaxyTransfer = {
@@ -1367,9 +1361,6 @@ function animate(now) {
     }
 
     const nav = findGalaxyAhead(galaxy.id, camera.position, aimDirection, state.flightCourseId);
-    const approaching = state.flightCourseId || (nav.inSight && nav.distance < galaxyRadius(nav.galaxy) + 3000);
-    if (approaching && approachingGalaxyId !== nav.galaxy.id) preloadGalaxyTextures(nav.galaxy);
-    approachingGalaxyId = approaching ? nav.galaxy.id : null;
     const range = nav.distance >= 1000 ? `${(nav.distance / 1000).toFixed(1)}k` : String(Math.round(nav.distance));
     const bearing = !nav.inSight && state.flightCourseId === nav.galaxy.id ? 'Course' : 'Ahead';
     const courseText = `${bearing} · ${nav.galaxy.name} · ${range} units`;

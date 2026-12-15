@@ -1,8 +1,9 @@
+import { simulatedOrbitScale } from './physics.js';
 import { getSculptedRockGeometry, mulberry32 } from './space-assets.js';
 
 const THREE = window.THREE;
 
-export function addAsteroidFields(galaxyRoot, group, destination, orbitalSpeed, animatedHooks) {
+export function addAsteroidFields(galaxyRoot, group, destination, orbitRate, animatedHooks) {
   const random = mulberry32(destination.id.length * 97);
   const material = new THREE.MeshStandardMaterial({
     color: new THREE.Color(destination.color).multiplyScalar(0.5),
@@ -51,13 +52,13 @@ export function addAsteroidFields(galaxyRoot, group, destination, orbitalSpeed, 
     return field;
   }
 
-  const nearby = createField(150, 0, 16, 23, 8, 0.085);
+  const nearby = createField(150, 0, 16, 23, 8, 0.085 * simulatedOrbitScale);
   nearby.name = 'Nearby asteroids';
   group.add(nearby);
   const fields = [nearby];
 
   if (destination.orbitAround && destination.orbitRingR) {
-    const belt = createField(240, 2, destination.orbitRingR, 24, 10, orbitalSpeed / destination.orbitRingR);
+    const belt = createField(240, 2, destination.orbitRingR, 24, 10, orbitRate);
     belt.name = 'Orbiting asteroid belt';
     belt.position.fromArray(destination.orbitAround);
     galaxyRoot.add(belt);

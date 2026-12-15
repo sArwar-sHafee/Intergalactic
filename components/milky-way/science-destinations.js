@@ -13,7 +13,7 @@ const keplerBinary = {
   moons: 'Eclipses', source: keplerSource,
   desc: 'An orange dwarf and a smaller red dwarf orbit a shared center of mass. Kepler measured dips in brightness as the stars and the planet passed in front of one another.',
   scanNote: 'The orange star follows the tighter path. The visual model compresses distances and speeds up the orbits.',
-  angularSpeed: 2 * Math.PI / (24 * 41),
+  binaryPeriodDays: 41,
   stars: [
     {
       id: 'kepler-16-a', kind: 'star', type: 'Orange dwarf', color: '#ffd290', radius: 8.5, offset: -5.8,

@@ -1,7 +1,7 @@
 import { addAsteroidFields } from './asteroids.js';
 import { createBinaryComponent, createMoonDestination } from './local-destinations.js';
 import { addPulsar } from './pulsar.js';
-import { angularRate, createOrbit } from './physics.js';
+import { angularRate, createOrbit, destinationOrbitRate, orbitalRate, simulatedOrbitScale } from './physics.js';
 import { addCrabFilaments, addMagnetar, addRelativisticJet } from './science-meshes.js';
 import {
   createGlowSpriteTexture, createOrbitLine, createRadialRingMesh, generateCloudTexture,
@@ -18,7 +18,6 @@ export function addDestinations(galaxyRoot, galaxy, animatedHooks, registerBody)
     const group = new THREE.Group();
     group.name = dest.id;
     group.position.fromArray(dest.pos);
-    const orbitalSpeed = dest.periodDays ? -angularRate(dest.periodDays) * dest.orbitRingR : dest.orbitalVelKms * 0.16 * physics.orbitRate;
 
     if (dest.orbitAround && dest.orbitRingR) {
       const isBelt = dest.kind === 'asteroids';
@@ -31,7 +30,7 @@ export function addDestinations(galaxyRoot, galaxy, animatedHooks, registerBody)
     }
 
     if (dest.kind === 'asteroids') {
-      for (const field of addAsteroidFields(galaxyRoot, group, dest, orbitalSpeed, animatedHooks)) {
+      for (const field of addAsteroidFields(galaxyRoot, group, dest, destinationOrbitRate(dest, physics), animatedHooks)) {
         asteroidFields.push({ field, destination: dest });
       }
     } else if (dest.kind === 'comet') {
@@ -102,7 +101,8 @@ export function addDestinations(galaxyRoot, galaxy, animatedHooks, registerBody)
         registerBody(createBinaryComponent(galaxy, dest, star, index), mesh);
       }
       group.add(binPivot);
-      animatedHooks.push((dt) => { binPivot.rotation.y += dest.angularSpeed * dt; });
+      const rate = dest.binaryPeriodDays ? orbitalRate(dest.binaryPeriodDays) : dest.angularSpeed * simulatedOrbitScale;
+      animatedHooks.push((dt) => { binPivot.rotation.y += rate * dt; });
     } else if (dest.id === 'crab-nebula') {
       addCrabFilaments(group, dest);
     } else if (dest.kind === 'nebula') {
@@ -133,9 +133,9 @@ export function addDestinations(galaxyRoot, galaxy, animatedHooks, registerBody)
     } else {
       // Planet, Exoplanet, Star, or Galactic Core Black Hole
       const geo = new THREE.SphereGeometry(dest.radius, 52, 38);
+      const tex = getPlanetTexture(dest);
       const isBlackHole = dest.kind.startsWith('blackhole');
       const isStar = dest.kind.startsWith('star');
-      const tex = isBlackHole ? null : getPlanetTexture(dest);
 
       let mat;
       if (isStar) mat = new THREE.MeshBasicMaterial({ map: tex });
@@ -192,7 +192,7 @@ export function addDestinations(galaxyRoot, galaxy, animatedHooks, registerBody)
         moonMesh.position.set(dest.radius * moon.orbitRadiusMultiplier, moon.orbitHeight, 0);
         moonPivot.add(moonMesh);
         (moon.periodDays && dest.id !== 'earth' ? axis : group).add(moonPivot);
-        const rate = moon.periodDays ? angularRate(moon.periodDays) : moon.angularSpeed;
+        const rate = moon.periodDays ? orbitalRate(moon.periodDays) : moon.angularSpeed * simulatedOrbitScale;
         animatedHooks.push((dt) => { moonPivot.rotation.y += rate * dt; });
         registerBody(satellite, moonMesh);
       }

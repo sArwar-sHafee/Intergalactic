@@ -1,6 +1,6 @@
 # Intergalactic
 
-Intergalactic is a browser-based 3D space explorer. Start in orbit around Earth and explore 219 charted destinations across 51 galaxies. Real galaxy names identify stylized models. Invented destinations are labeled fictional. One Earth day of simulation takes 24 seconds. Body sizes and distances are stylized for gameplay. Browse the [galaxy roster](./GALAXIES.md) for their shapes and physics profiles.
+Intergalactic is a browser-based 3D space explorer. Start in orbit around Earth and explore 219 charted destinations across 51 galaxies. Real galaxy names identify stylized models. Invented destinations are labeled fictional. Earth completes an orbit in 146 seconds. All known orbital periods use that same scale (365.256 days per Earth year), including moons and binary stars. Fictional systems use three times their original orbital speeds. Axial rotation retains its separate timing. Body sizes and distances are stylized for gameplay. Browse the [galaxy roster](./GALAXIES.md) for their shapes and physics profiles.
 
 ## Play
 
