@@ -59,12 +59,12 @@ function buildBlackHoles(scene, merge = true) {
   });
   return time => {
     const p = merge ? Math.min(1, time / 7) : 0;
-    const angle = merge ? 14 * (1 - (1 - p) ** 0.62) : time * 0.95;
+    const angle = merge ? 14 * (1 - (1 - p) ** 0.62) : time * 0.55;
     const distance = 3.15 * (1 - p) ** 0.4;
     holes.forEach((hole, i) => {
       const r = distance * (i ? -1.1 : 0.9);
       hole.position.set(r * Math.cos(angle), 0, r * Math.sin(angle));
-      hole.children[1].rotation.z = -time;
+      hole.children[1].rotation.z = merge ? -time : -time * 0.55;
       hole.visible = !i || p < 1;
       hole.scale.setScalar(i ? 1 : 1 + 0.5 * p ** 18);
     });

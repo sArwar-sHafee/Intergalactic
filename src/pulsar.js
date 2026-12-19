@@ -108,5 +108,5 @@ export function addPulsar(group, dest, animatedHooks) {
   };
 
   // Slow the displayed rotation so the observer can follow a single sweep.
-  animatedHooks.push((dt) => { spin.rotation.y += 2.0 * dt; });
+  animatedHooks.push((dt) => { spin.rotation.y += 0.9 * dt; });
 }

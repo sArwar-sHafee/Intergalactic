@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { GALAXIES, ALL_DESTINATIONS } from '../components/index.js';
 import { createMoonDestination } from '../src/local-destinations.js';
-import { createOrbit, destinationOrbitRate, orbitalRate } from '../src/physics.js';
+import { createOrbit, destinationOrbitRate, orbitalPeriodSeconds, orbitalRate, simulatedOrbitScale } from '../src/physics.js';
 
 const home = GALAXIES[0];
 const byId = Object.fromEntries(home.destinations.map(body => [body.id, body]));
@@ -22,8 +22,11 @@ assert(neptune.satellites[0].periodDays < 0);
 const yearSeconds = 146;
 function checkPeriod(days) {
   const seconds = 2 * Math.PI / orbitalRate(days);
-  assert(Math.abs(seconds - yearSeconds * days / earth.periodDays) < 1e-8);
+  const expected = orbitalPeriodSeconds(days);
+  assert(Math.abs(seconds - expected) < 1e-8);
 }
+checkPeriod(earth.periodDays);
+assert(Math.abs(2 * Math.PI / orbitalRate(earth.periodDays) - yearSeconds) < 1e-8);
 for (const galaxy of GALAXIES) {
   for (const system of galaxy.observedSystems ?? []) {
     for (const planet of system.planets) checkPeriod(planet.periodDays);
@@ -37,8 +40,8 @@ for (const galaxy of GALAXIES) {
     if (!body.orbitRingR) continue;
     const rate = destinationOrbitRate(body, galaxy.physics);
     const expected = body.periodDays
-      ? -yearSeconds * body.periodDays / earth.periodDays
-      : 2 * Math.PI * body.orbitRingR / (3 * body.orbitalVelKms * 0.16 * galaxy.physics.orbitRate);
+      ? -orbitalPeriodSeconds(body.periodDays)
+      : 2 * Math.PI * body.orbitRingR / (simulatedOrbitScale * body.orbitalVelKms * 0.16 * galaxy.physics.orbitRate);
     assert(Math.abs(2 * Math.PI / rate - expected) < 1e-8, body.id);
     const orbit = createOrbit(body, galaxy.physics);
     const start = orbit.advance(0, output);

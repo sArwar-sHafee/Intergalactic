@@ -27,7 +27,7 @@ export function addAsteroidFields(galaxyRoot, group, destination, orbitRate, ani
         radius,
         height: (random() - 0.5) * thickness,
         phase: random() * Math.PI * 2,
-        angularSpeed: angularSpeed * Math.pow(orbitRadius / radius, 1.5),
+        angularSpeed: angularSpeed * Math.min(2.2, Math.pow(orbitRadius / radius, 1.5)),
         tilt: random() * Math.PI * 2,
         spin: (random() - 0.5) * 0.85,
         scale: new THREE.Vector3(scale, scale * (0.65 + 0.5 * random()), scale * (0.75 + 0.5 * random()))

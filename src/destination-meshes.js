@@ -66,7 +66,7 @@ export function addDestinations(galaxyRoot, galaxy, animatedHooks, registerBody)
       group.add(tail);
       let tailPhase = 0;
       function flowTail(dt) {
-        tailPhase = (tailPhase + dt * 0.16) % 1;
+        tailPhase = (tailPhase + dt * 0.10) % 1;
         grains.forEach(({ phase, offsetY, offsetZ }, i) => {
           const t = (phase + tailPhase) % 1;
           const spread = 0.8 + t * 6.5;
@@ -209,7 +209,7 @@ export function addDestinations(galaxyRoot, galaxy, animatedHooks, registerBody)
         disk.rotation.x = Math.PI / 2.25;
         disk.rotation.y = 0.25;
         group.add(disk);
-        animatedHooks.push((dt) => { disk.rotation.z -= 0.9 * dt; });
+        animatedHooks.push((dt) => { disk.rotation.z -= 0.55 * dt; });
         if (dest.jet) addRelativisticJet(group, disk, animatedHooks);
 
         const lensMid = dest.kind === 'blackhole_violet' ? 'rgba(168,85,247,0.65)'

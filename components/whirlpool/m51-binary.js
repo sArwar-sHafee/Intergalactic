@@ -8,5 +8,5 @@ export default {
   gravLabel: 'Pair', gravity: 'Blue + Gold Star', orbitLabel: 'Dynamics', orbit: 'Mutual Orbit', moonsLabel: 'Region', moons: 'Tidal Arm',
   desc: 'A radiant blue giant and warm golden star orbiting each other at the center of a Whirlpool spiral-arm planetary system.',
   stars: [bin_a, bin_b],
-  angularSpeed: 0.55
+  angularSpeed: 0.38
 };

@@ -3,9 +3,14 @@ import { catalogSeed } from '../components/physics-profiles.js';
 // Spin and orbital motion use independent clocks. Signed periods preserve retrograde motion.
 export const angularRate = days => 2 * Math.PI / (24 * days);
 const secondsPerOrbitalDay = 146 / 365.256;
-export const orbitalRate = days => 2 * Math.PI / (secondsPerOrbitalDay * days);
+// Gently stretch very short orbital periods while preserving order and keeping Mercury–Neptune exact.
+export const orbitalPeriodSeconds = days => {
+  const absDays = Math.abs(days);
+  return Math.sign(days) * Math.max(secondsPerOrbitalDay * absDays, 7.2 * Math.pow(absDays, 0.23));
+};
+export const orbitalRate = days => 2 * Math.PI / orbitalPeriodSeconds(days);
 
-export const simulatedOrbitScale = 3;
+export const simulatedOrbitScale = 2;
 
 export function destinationOrbitRate(destination, physics) {
   if (destination.periodDays) return -orbitalRate(destination.periodDays);
